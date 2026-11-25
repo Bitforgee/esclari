@@ -51,7 +51,7 @@ public class FluxoSubirTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     public async Task Sem_proxima_etapa_409()
     {
         var c = await Cadeia.Criar(f);
-        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var daTriagem = await f.Atendente(c.I, triagem);
         var direto = await c.Direto();
         Assert.Equal(HttpStatusCode.Conflict, (await c.Subir(daTriagem.Cliente, direto)).StatusCode);
@@ -148,7 +148,7 @@ public class FluxoSubirTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         await c.Subir(c.A.Cliente, numero);
         Assert.DoesNotContain("subir", Acoes(await c.Detalhe(c.B.Cliente, numero)));
 
-        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var daTriagem = await f.Atendente(c.I, triagem);
         Assert.DoesNotContain("subir", Acoes(await c.Detalhe(daTriagem.Cliente, await c.Direto())));
 

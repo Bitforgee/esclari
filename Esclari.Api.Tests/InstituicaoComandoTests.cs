@@ -57,7 +57,8 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
         {
             var setor = await db.Setores.SingleAsync();
             Assert.Equal("Triagem", setor.Nome);
-            Assert.True(setor.Triagem);
+            var geral = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync();
+            Assert.Equal((1, setor.Id), (geral.Vigente!.Numero, geral.Vigente.Etapas.Single().SetorId));
             Assert.Equal("Não classificado", (await db.Categorias.SingleAsync()).Nome);
             var admin = await db.Usuarios.Include(u => u.Tipo).SingleAsync();
             Assert.Equal(cpf, admin.Cpf.Valor);
@@ -157,7 +158,7 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
             Assert.Equal((await db.Setores.SingleAsync(s => s.Nome == "Coordenação ADS")).Id, curso.SetorCoordenacaoId);
             Assert.Equal(3, await db.Categorias.CountAsync());
             var fluxos = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).ToListAsync();
-            Assert.Equal(2, fluxos.Count);
+            Assert.Equal(3, fluxos.Count);
             Assert.All(fluxos, x => Assert.Equal((null, null, 1, 1), (x.CursoId, x.Semestre, x.Vigente!.Numero, x.Vigente.Etapas.Count)));
             var etapas = fluxos.Select(x => x.Vigente!.Etapas.Single()).ToList();
             Assert.Contains(etapas, e => e.Destino == "SETOR" && e.SetorId != null);
@@ -181,8 +182,8 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
         foreach (var linha in new[] { "setores: 2", "cursos: 1", "categorias: 2", "regras: 2", "artigos: 3" })
             Assert.Contains(linha, saida);
         var i = await f.Db(null, db => db.Instituicoes.SingleAsync(x => x.Slug == slug));
-        Assert.Equal(2, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync(v => v.PublicadaEm != null)));
-        Assert.Equal(2, await f.Db(i.Id, db => db.EtapasFluxo.CountAsync()));
+        Assert.Equal(3, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync(v => v.PublicadaEm != null)));
+        Assert.Equal(3, await f.Db(i.Id, db => db.EtapasFluxo.CountAsync()));
     }
     [Fact]
     public async Task Carga_cada_recusa_sai_1()

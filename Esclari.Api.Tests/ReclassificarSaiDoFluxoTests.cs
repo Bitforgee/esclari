@@ -33,21 +33,21 @@ public class ReclassificarSaiDoFluxoTests(EsclariFactory f) : IClassFixture<Escl
     }
 
     [Fact]
-    public async Task Reclassificar_fora_de_fluxo_so_troca_a_categoria()
+    public async Task Reclassificar_chamado_da_triagem_sai_do_fluxo_geral_e_mantem_o_setor()
     {
         var c = await Cadeia.Criar(f);
-        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var atendente = await f.Atendente(c.I, triagem);
         var nova = await f.Categoria(c.I, "Matrícula");
         var numero = await c.Direto();
         var antes = await c.Ler(numero);
-        Assert.Equal((null, null, null), (antes.VersaoFluxoId, antes.EtapaOrdem, antes.EtapaDesde));
+        Assert.Equal((true, 1), (antes.VersaoFluxoId is not null, antes.EtapaOrdem));
 
         var r = await Reclassificar(atendente.Cliente, numero, nova.Id);
 
         Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}");
         var depois = await c.Ler(numero);
-        Assert.Equal((nova.Id, antes.SetorId, (long?)null, (int?)null, (DateTime?)null), (depois.CategoriaId, depois.SetorId, depois.VersaoFluxoId, depois.EtapaOrdem, depois.EtapaDesde));
+        Assert.Equal((nova.Id, antes.SetorId, antes.VersaoFluxoId, (int?)null, (DateTime?)null), (depois.CategoriaId, depois.SetorId, depois.VersaoFluxoId, depois.EtapaOrdem, depois.EtapaDesde));
         Assert.Single(await c.Eventos(numero), e => e.Tipo == "RECLASSIFICACAO");
     }
 

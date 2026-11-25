@@ -42,10 +42,10 @@ public class FluxoRastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
-    public async Task Fora_de_fluxo_traz_null()
+    public async Task Direto_entra_no_fluxo_geral_e_encaminhado_fica_sem_fluxo()
     {
         var c = await Cadeia.Criar(f);
-        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var daTriagem = await f.Atendente(c.I, triagem);
         var direto = await c.Direto();
         var encaminhado = await c.Transferir();
@@ -54,7 +54,7 @@ public class FluxoRastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var doDireto = await c.Detalhe(daTriagem.Cliente, direto);
         var doEncaminhado = await c.Detalhe(c.C.Cliente, encaminhado);
 
-        Assert.Equal(JsonValueKind.Null, doDireto.GetProperty("fluxo").ValueKind);
+        Assert.Equal(JsonValueKind.Object, doDireto.GetProperty("fluxo").ValueKind);
         Assert.Equal(JsonValueKind.Null, doEncaminhado.GetProperty("fluxo").ValueKind);
         Assert.Equal(JsonValueKind.Null, (await c.Detalhe(c.Aluno.Cliente, direto)).GetProperty("fluxo").ValueKind);
     }

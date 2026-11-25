@@ -15,7 +15,7 @@ public record Balcao(EsclariFactory F, Instituicao Instituicao, Aluno Aluno, Set
     public static async Task<Balcao> Criar(EsclariFactory f, Instituicao? i = null)
     {
         i ??= await f.Instituicao(nome: "Univag");
-        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var outro = await f.Setor(i, "Financeiro");
         return new Balcao(f, i, await f.AlunoLogado(i), triagem, outro,
             await f.Atendente(i, triagem), await f.Atendente(i, triagem), await f.Atendente(i, outro));
@@ -111,10 +111,13 @@ public static class SementeAtendimento
     public static Task<Fluxo> Fluxo(this EsclariFactory f, Instituicao i, Categoria c, long? cursoId, int? semestre, bool publicar, params EtapaFluxo.Dados[] etapas) =>
         f.Db(i.Id, async db =>
         {
-            var fluxo = Esclari.Api.Dados.Fluxos.Fluxo.Criar(c.Id, cursoId, semestre);
+            var geral = c.Padrao && cursoId is null && semestre is null
+                ? await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync(x => x.CategoriaId == c.Id && x.CursoId == null && x.Semestre == null)
+                : null;
+            var fluxo = geral ?? Esclari.Api.Dados.Fluxos.Fluxo.Criar(c.Id, cursoId, semestre);
             fluxo.SalvarRascunho(etapas);
             if (publicar) fluxo.Publicar(f.Relogio.GetUtcNow().UtcDateTime);
-            db.Fluxos.Add(fluxo);
+            if (geral is null) db.Fluxos.Add(fluxo);
             await db.SaveChangesAsync();
             return fluxo;
         });

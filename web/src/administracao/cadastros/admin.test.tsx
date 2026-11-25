@@ -108,7 +108,7 @@ describe('administração', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Fluxos' }))
     await userEvent.click(screen.getByRole('button', { name: /Novo/ }))
     const d = within(await screen.findByRole('dialog'))
-    expect(within(d.getByLabelText('Categoria')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha a categoria', 'Notas'])
+    expect(within(d.getByLabelText('Categoria')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha a categoria', 'Notas', 'Não classificado'])
     await userEvent.selectOptions(d.getByLabelText('Categoria'), '7')
     expect(d.queryByLabelText('Curso')).not.toBeInTheDocument()
     await userEvent.click(d.getByRole('button', { name: 'Salvar fluxo' }))

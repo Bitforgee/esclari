@@ -23,11 +23,14 @@ public sealed class SalvarRascunhoHandler(EsclariDb db) : IRequestHandler<Salvar
         var etapas = m.Corpo.Etapas?.Select(e => new EtapaFluxo.Dados(e.Destino ?? "", e.SetorId, e.PrazoHoras, e.X, e.Y)).ToList();
         var pedidos = Fluxo.SetoresPedidos(etapas);
         var ativos = (await db.Setores.Where(s => s.Ativo && s.CursoId == null && pedidos.Contains(s.Id)).Select(s => s.Id).ToListAsync()).ToHashSet();
-        if (Fluxo.Validar(etapas, ativos) is { } erro) return Problemas.Invalido(erro.Motivo, Campo(erro));
+        if (Fluxo.Validar(etapas, ativos, await EhGeralDeNaoClassificado(fluxo)) is { } erro) return Problemas.Invalido(erro.Motivo, Campo(erro));
         fluxo.SalvarRascunho(etapas!);
         await db.SaveChangesAsync();
         return Results.Ok(FluxoResposta.VersaoResposta.De(fluxo.Rascunho));
     }
+
+    Task<bool> EhGeralDeNaoClassificado(Fluxo fluxo) =>
+        fluxo is { CursoId: null, Semestre: null } ? db.Categorias.AnyAsync(c => c.Id == fluxo.CategoriaId && c.Padrao) : Task.FromResult(false);
 
     static string Campo(Invalido erro) => erro.Motivo switch
     {

@@ -1,5 +1,5 @@
 export type Id = { id: number }
-export type Setor = Id & { nome: string; triagem: boolean; ativo: boolean; cursoId?: number | null; semestre?: number | null }
+export type Setor = Id & { nome: string; ativo: boolean; cursoId?: number | null; semestre?: number | null }
 export const semLideranca = (s: Setor) => !s.cursoId
 export type Categoria = Id & { nome: string; ativa: boolean; padrao: boolean }
 export type Curso = Id & { nome: string; setorCoordenacaoId: number | null }

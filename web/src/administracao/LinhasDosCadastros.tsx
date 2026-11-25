@@ -45,13 +45,16 @@ export function MiniCadeia({ versao, setores }: { versao: VersaoDoFluxo | null; 
   )
 }
 
+const geralDeNaoClassificado = (f: Fluxo, dados: Listas) => !f.cursoId && !f.semestre && !!dados.categorias.find((c) => c.id === f.categoriaId)?.padrao
+
 function DetalheDoFluxo({ f, dados }: { f: Fluxo; dados: Listas }) {
   const emEdicao = f.vigente && f.rascunho
+  const destinoFinal: [string, Variante][] = geralDeNaoClassificado(f, dados) ? [['Destino final', 'outline']] : []
   return (
     <span className="flex flex-col gap-1.5">
       <span>{abrangenciaDoFluxo(f, dados.cursos)}</span>
       <MiniCadeia versao={f.vigente ?? f.rascunho} setores={dados.setores} />
-      <Selos itens={[[estadoDoFluxo(f), f.vigente ? 'secondary' : 'outline'], ...(emEdicao ? [['Rascunho em edição', 'outline'] as [string, Variante]] : [])]} />
+      <Selos itens={[...destinoFinal, [estadoDoFluxo(f), f.vigente ? 'secondary' : 'outline'], ...(emEdicao ? [['Rascunho em edição', 'outline'] as [string, Variante]] : [])]} />
     </span>
   )
 }
@@ -60,7 +63,7 @@ const nomeDe = (lista: { id: number; nome: string }[], id: number | null) => lis
 
 function selosDoSetor(s: Setor, dados: Listas): [string, Variante][] {
   const lideranca: [string, Variante][] = s.cursoId ? [[`Liderança de ${abrangenciaDoFluxo({ cursoId: s.cursoId, semestre: s.semestre ?? null }, dados.cursos)}`, 'outline']] : []
-  return [...(s.triagem ? ([['Triagem', 'outline']] as [string, Variante][]) : []), ...lideranca, ...(s.ativo ? [] : ([['Inativo', 'secondary']] as [string, Variante][]))]
+  return [...lideranca, ...(s.ativo ? [] : ([['Inativo', 'secondary']] as [string, Variante][]))]
 }
 
 export function linhas(dados: Listas): Record<Aba, (x: any) => Linha> {

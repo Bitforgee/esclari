@@ -50,7 +50,7 @@ public class RateLimitTests : IAsyncLifetime
         await using var g = new EsclariFactoryComLimites();
         await g.InitializeAsync();
         var i = await g.Instituicao();
-        var triagem = await g.Db(i.Id, db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Setores, s => s.Triagem));
+        var triagem = await g.Db(i.Id, db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Setores, s => s.Nome == "Triagem"));
         var a = await g.Atendente(i, triagem);
 
         for (var n = 1; n <= 5; n++)

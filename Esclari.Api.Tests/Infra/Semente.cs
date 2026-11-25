@@ -35,8 +35,12 @@ public static class Semente
             await db.SaveChangesAsync();
             db.InstituicaoAtual = i.Id;
             db.TiposDeUsuario.AddRange(new[] { TipoDeUsuario.Aluno, TipoDeUsuario.Gestor, TipoDeUsuario.Atendente }.Select(TipoDeUsuario.DeSistema));
-            db.Setores.Add(Setor.CriarTriagem());
-            db.Categorias.Add(Esclari.Api.Dados.Cadastros.Categoria.CriarPadrao());
+            var triagem = Setor.Criar("Triagem");
+            var padrao = Esclari.Api.Dados.Cadastros.Categoria.CriarPadrao();
+            db.Setores.Add(triagem);
+            db.Categorias.Add(padrao);
+            await db.SaveChangesAsync();
+            db.Fluxos.Add(Esclari.Api.Dados.Fluxos.Fluxo.CriarGeral(padrao.Id, triagem.Id, f.Relogio.GetUtcNow().UtcDateTime));
             await db.SaveChangesAsync();
             return i;
         });

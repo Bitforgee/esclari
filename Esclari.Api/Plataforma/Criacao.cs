@@ -37,8 +37,12 @@ public static partial class Criacao
         await db.SaveChangesAsync();
         db.InstituicaoAtual = instituicao.Id;
 
-        db.Setores.Add(Setor.CriarTriagem());
-        db.Categorias.Add(Categoria.CriarPadrao());
+        var triagem = Setor.Criar("Triagem");
+        var padrao = Categoria.CriarPadrao();
+        db.Setores.Add(triagem);
+        db.Categorias.Add(padrao);
+        await db.SaveChangesAsync();
+        db.Fluxos.Add(Fluxo.CriarGeral(padrao.Id, triagem.Id, agora));
         var tipos = new[] { TipoDeUsuario.Aluno, TipoDeUsuario.Gestor, TipoDeUsuario.Atendente }.Select(TipoDeUsuario.DeSistema).ToList();
         db.TiposDeUsuario.AddRange(tipos);
         var admin = Usuario.Criar(n.Cpf!, n.AdminNome, n.Email);

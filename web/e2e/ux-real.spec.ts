@@ -85,7 +85,7 @@ test('aluno navega pelas abas e sai pela Conta', async ({ browser, playwright, b
     expect((await entrarAdmin()).status()).toBe(200)
   }
   const setores = await (await admin.get('/api/admin/setores')).json()
-  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { triagem: boolean }) => s.triagem)
+  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { nome: string }) => s.nome === 'Triagem')
   const curso = `Curso e2e ${rodada}`
   expect((await admin.post('/api/admin/cursos', { data: { nome: curso, setorCoordenacaoId: triagem.id } })).status()).toBe(201)
   const csv = `cpf;nome;email;matricula;curso;semestre;situacao\n${alunoCpf};Aluno E2E ${rodada};${alunoEmail};E${rodada};${curso};1;ATIVA\n`
@@ -142,7 +142,7 @@ test('atendente assume, responde e resolve no celular', async ({ browser, playwr
     expect((await entrarAdmin()).status()).toBe(200)
   }
   const setores = await (await admin.get('/api/admin/setores')).json()
-  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { triagem: boolean }) => s.triagem)
+  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { nome: string }) => s.nome === 'Triagem')
   const curso = `Curso e2e ${rodada}`
   expect((await admin.post('/api/admin/cursos', { data: { nome: curso, setorCoordenacaoId: triagem.id } })).status()).toBe(201)
   const csv = `cpf;nome;email;matricula;curso;semestre;situacao

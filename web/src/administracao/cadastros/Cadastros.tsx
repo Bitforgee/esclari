@@ -27,7 +27,7 @@ const CamposComErro = ['nome', 'titulo', 'texto', 'setorId', 'categoriaId', 'set
 const Titulos: Record<Aba, string> = { setores: 'Setores', categorias: 'Categorias', cursos: 'Cursos', fluxos: 'Fluxos', prontas: 'Respostas prontas' }
 const Rotas: Record<Aba, string> = { setores: 'setores', categorias: 'categorias', cursos: 'cursos', fluxos: 'fluxos', prontas: 'respostas-prontas' }
 const Novos: Record<Aba, Ficha> = {
-  setores: { nome: '', triagem: false, ativo: true, lideranca: false, cursoId: '', semestre: '' },
+  setores: { nome: '', ativo: true, lideranca: false, cursoId: '', semestre: '' },
   categorias: { nome: '', ativa: true },
   cursos: { nome: '', setorCoordenacaoId: '' },
   fluxos: { categoriaId: '', abrangencia: 'TODOS', cursoId: '', semestre: '' },
@@ -37,7 +37,7 @@ const ficha = (x: object): Ficha => Object.fromEntries(Object.entries(x).map(([k
 const num = (v: string | number) => (v === '' ? null : Number(v))
 
 const Corpos: Record<Aba, (r: Ficha) => unknown> = {
-  setores: (r) => ({ nome: r.nome, triagem: r.triagem, ativo: r.ativo, ...(r.lideranca ? { cursoId: num(r.cursoId), semestre: num(r.semestre) } : {}) }),
+  setores: (r) => ({ nome: r.nome, ativo: r.ativo, ...(r.lideranca ? { cursoId: num(r.cursoId), semestre: num(r.semestre) } : {}) }),
   categorias: (r) => ({ nome: r.nome, ativa: r.ativa }),
   cursos: (r) => ({ nome: r.nome, setorCoordenacaoId: num(r.setorCoordenacaoId) }),
   fluxos: (r) => ({ categoriaId: num(r.categoriaId), cursoId: r.abrangencia === 'TODOS' ? null : num(r.cursoId), semestre: r.abrangencia === 'SEMESTRE' ? num(r.semestre) : null }),
@@ -52,7 +52,7 @@ const Ajudas: Record<Aba, string> = {
   fluxos: 'O caminho que o chamado percorre, etapa por etapa, até alguém responder.',
   prontas: 'Textos prontos que o atendente insere ao responder.',
 }
-const SemFluxo: Vazio = { Icone: Workflow, titulo: 'Nenhum fluxo', frase: 'Sem fluxo, os chamados vão para a Triagem.' }
+const SemFluxo: Vazio = { Icone: Workflow, titulo: 'Nenhum fluxo', frase: 'Sem fluxo, os chamados seguem o fluxo de Não classificado.' }
 const Botoes: Record<Aba, string> = { setores: 'Novo setor', categorias: 'Nova categoria', cursos: 'Novo curso', fluxos: 'Novo fluxo', prontas: 'Nova resposta pronta' }
 const Salvares: Record<Aba, string> = { setores: 'Salvar setor', categorias: 'Salvar categoria', cursos: 'Salvar curso', fluxos: 'Salvar fluxo', prontas: 'Salvar resposta pronta' }
 const simples = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -179,7 +179,6 @@ const CamposDeSetor = (c: Campos) => (
     <NomeEMarcas
       c={c}
       marcas={[
-        ['cad-triagem', 'Setor de triagem (exatamente um na instituição)', 'triagem'],
         ['cad-ativo', 'Ativo', 'ativo'],
       ]}
     />
@@ -202,7 +201,7 @@ function Escolha({ c, id, rotulo, chave, vazio, itens }: { c: Campos; id: string
 const CamposDeCurso = (c: Campos) => (
   <>
     <CampoNome {...c} />
-    <Escolha c={c} id="cad-coordenacao" rotulo="Setor de coordenação" chave="setorCoordenacaoId" vazio="Sem coordenação (vai para a triagem)" itens={c.dados?.setores.filter(semLideranca)} />
+    <Escolha c={c} id="cad-coordenacao" rotulo="Setor de coordenação" chave="setorCoordenacaoId" vazio="Sem coordenação (segue o fluxo de Não classificado)" itens={c.dados?.setores.filter(semLideranca)} />
   </>
 )
 
@@ -216,7 +215,7 @@ function CamposDeFluxo(c: Campos) {
   const abrangencia = c.editando.abrangencia
   return (
     <>
-      <Escolha c={c} id="cad-categoria" rotulo="Categoria" chave="categoriaId" vazio="Escolha a categoria" itens={c.dados?.categorias.filter((x) => !x.padrao)} />
+      <Escolha c={c} id="cad-categoria" rotulo="Categoria" chave="categoriaId" vazio="Escolha a categoria" itens={c.dados?.categorias} />
       <Rotulado id="cad-abrangencia" rotulo="Abrangência" erro={c.erros.abrangencia}>
         <NativeSelect id="cad-abrangencia" className="w-full" {...campo(c, 'abrangencia', 'cad-abrangencia')}>
           {Abrangencias.map(([valor, rotulo]) => (

@@ -40,7 +40,7 @@ describe('erro de campo da API abaixo do campo', () => {
       abrirForm: async () => void (await userEvent.click(await screen.findByRole('button', { name: 'Novo usuário' }))),
     },
     {
-      nome: 'Cadastros, Setores', caminho: '/univag/cadastros', eu: admin, texto: 'Informe o nome do setor.', rotulo: 'Nome', proximo: 'Setor de triagem (exatamente um na instituição)', enviar: 'Salvar setor',
+      nome: 'Cadastros, Setores', caminho: '/univag/cadastros', eu: admin, texto: 'Informe o nome do setor.', rotulo: 'Nome', proximo: 'Ativo', enviar: 'Salvar setor',
       rotas: {
         ...Object.fromEntries(['setores', 'categorias', 'cursos', 'regras', 'respostas-prontas'].map((k) => [`GET /api/admin/${k}`, ok([])])),
         'POST /api/admin/setores': campo400('nome', 'Informe o nome do setor.'),

@@ -107,7 +107,7 @@ public class AtribuirTipoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var (i, gestor, _) = await Gestor();
         var financeiro = await f.Setor(i, "Financeiro");
-        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var aluno = await f.TipoId(i, TipoDeUsuario.Aluno);
         var semFila = await f.Tipo(i, "Só indicadores", "indicadores.ver");
 

@@ -66,7 +66,7 @@ public static class SementeLideranca
     public static Task<Setor> Lideranca(this EsclariFactory f, Instituicao i, Curso curso, int semestre, string nome, bool ativo = true) =>
         f.Db(i.Id, async db =>
         {
-            var s = Setor.Criar(nome, null, ativo, curso.Id, semestre);
+            var s = Setor.Criar(nome, ativo, curso.Id, semestre);
             db.Setores.Add(s);
             await db.SaveChangesAsync();
             return s;

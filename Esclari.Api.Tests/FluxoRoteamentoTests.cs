@@ -23,7 +23,7 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
             return (a, d);
         });
         return new Mundo(i, ads, direito, await f.Categoria(i, "Dúvida"), await f.Setor(i, "Financeiro"), await f.Setor(i, "Secretaria"), await f.Setor(i, "Biblioteca"),
-            await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Triagem)));
+            await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem")));
     }
 
     async Task<Aluno> AlunoDe(Mundo m, Curso curso, int semestre)
@@ -80,7 +80,7 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
         var m = await Montar();
         await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Financeiro.Id));
         await f.Fluxo(m.I, m.Duvida, m.Ads.Id, 3, false, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
-        var dosCursos = await f.Db(m.I.Id, db => db.VersoesFluxo.Where(v => db.Fluxos.Any(x => x.Id == v.FluxoId && x.CursoId == null)).SingleAsync());
+        var dosCursos = await f.Db(m.I.Id, db => db.VersoesFluxo.Where(v => db.Fluxos.Any(x => x.Id == v.FluxoId && x.CursoId == null && x.CategoriaId == m.Duvida.Id)).SingleAsync());
 
         var (numero, setor) = await Transferir(await AlunoDe(m, m.Ads, 3), m.Duvida);
 
@@ -89,7 +89,7 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
     }
 
     [Fact]
-    public async Task Sem_fluxo_publicado_vai_para_a_triagem()
+    public async Task Sem_fluxo_publicado_segue_o_fluxo_geral_de_nao_classificado()
     {
         var m = await Montar();
         var padrao = await f.Db(m.I.Id, db => db.Categorias.SingleAsync(c => c.Padrao));
@@ -102,8 +102,8 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
         {
             var (numero, setor) = await Transferir(aluno, categoria);
             var chamado = await Ler(m, numero);
-            Assert.Equal("Triagem", setor);
-            Assert.Equal((null, null, null), (chamado.VersaoFluxoId, chamado.EtapaOrdem, chamado.EtapaDesde));
+            Assert.Equal("Financeiro", setor);
+            Assert.Equal((true, 1), (chamado.VersaoFluxoId is not null, chamado.EtapaOrdem));
         }
     }
 
@@ -147,6 +147,6 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
         Assert.Equal(2, chamado.EtapaOrdem);
         var semSaida = await Ler(m, numeroSemSaida);
         Assert.Equal("Triagem", setorSemSaida);
-        Assert.Equal((null, null), (semSaida.EtapaOrdem, semSaida.VersaoFluxoId));
+        Assert.Equal((1, true), (semSaida.EtapaOrdem, semSaida.VersaoFluxoId is not null));
     }
 }

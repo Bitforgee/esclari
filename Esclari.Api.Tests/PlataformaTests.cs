@@ -162,7 +162,8 @@ public class PlataformaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         await f.Db(demo.Id, async db =>
         {
             var setor = await db.Setores.SingleAsync();
-            Assert.Equal(("Triagem", true), (setor.Nome, setor.Triagem));
+            var geral = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync();
+            Assert.Equal(("Triagem", 1, setor.Id), (setor.Nome, geral.Vigente!.Numero, geral.Vigente.Etapas.Single().SetorId));
             var categoria = await db.Categorias.SingleAsync();
             Assert.Equal(("Não classificado", true), (categoria.Nome, categoria.Padrao));
             var admin = await db.Usuarios.Include(u => u.Tipo).SingleAsync();

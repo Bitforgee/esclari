@@ -91,7 +91,7 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.CoordenacaoCurso), Etapa(DestinosEtapa.Setor, m.Financeiro.Id));
         await f.Fluxo(m.I, m.Duvida, m.Ads.Id, null, Etapa(DestinosEtapa.CoordenacaoCurso));
         await f.Fluxo(m.I, m.Duvida, m.Ads.Id, 3, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id), Etapa(DestinosEtapa.CoordenacaoCurso));
-        var todos = await f.Db(m.I.Id, db => db.Fluxos.SingleAsync(x => x.CursoId == null));
+        var todos = await f.Db(m.I.Id, db => db.Fluxos.SingleAsync(x => x.CursoId == null && x.CategoriaId == m.Duvida.Id));
         var alunos = new (Curso curso, int semestre)[] { (m.Ads, 3), (m.Ads, 5), (m.Ads, 1), (m.Direito, 3), (m.Direito, 12), (m.Direito, 1) };
 
         foreach (var (curso, semestre) in alunos)

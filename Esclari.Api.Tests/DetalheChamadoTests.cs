@@ -40,6 +40,7 @@ public class DetalheChamadoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         using var escopo = f.Services.CreateScope();
         var opcoes = new DbContextOptionsBuilder<EsclariDb>(escopo.ServiceProvider.GetRequiredService<DbContextOptions<EsclariDb>>()).AddInterceptors(contador).Options;
         await using var db = new EsclariDb(opcoes) { InstituicaoAtual = b.Instituicao.Id };
+        await f.Db(b.Instituicao.Id, d => d.Chamados.Where(x => x.Numero == numero).ExecuteUpdateAsync(s => s.SetProperty(x => x.VersaoFluxoId, (long?)null).SetProperty(x => x.EtapaOrdem, (int?)null).SetProperty(x => x.EtapaDesde, (DateTime?)null)));
         var chamado = await db.Chamados.SingleAsync(c => c.Numero == numero);
         var antes = contador.Total;
 
@@ -54,7 +55,7 @@ public class DetalheChamadoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         var c = await Cadeia.Criar(f);
         var outra = await f.Categoria(c.I, "Outra");
         var categoria = comFluxo ? c.Duvida : outra;
-        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var atendente = comFluxo ? c.A : await f.Atendente(c.I, triagem);
         string numero;
         if (comCitacao)
@@ -78,6 +79,7 @@ public class DetalheChamadoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         Assert.True((await atendente.Cliente.PostAsync($"/api/chamados/{numero}/assumir", null)).IsSuccessStatusCode);
         Assert.True((await Balcao.Mensagem(atendente.Cliente, numero, "Aluno ligou.", "NOTA")).IsSuccessStatusCode);
         Assert.True((await Balcao.Mensagem(c.Aluno.Cliente, numero, "Segue o comprovante.")).IsSuccessStatusCode);
+        if (!comFluxo) await f.Db(c.I.Id, db => db.Chamados.Where(x => x.Numero == numero).ExecuteUpdateAsync(s => s.SetProperty(x => x.VersaoFluxoId, (long?)null).SetProperty(x => x.EtapaOrdem, (int?)null).SetProperty(x => x.EtapaDesde, (DateTime?)null)));
         var chamado = await c.Ler(numero);
         Assert.Equal(comFluxo, chamado.VersaoFluxoId is not null);
         var contador = new ContadorDeConsultas();

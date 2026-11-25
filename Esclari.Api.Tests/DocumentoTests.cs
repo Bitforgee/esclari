@@ -249,7 +249,7 @@ public class DocumentoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var m = await Criar();
         var aluno = await f.AlunoLogado(m.I);
-        var triagem = await f.Db(m.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(m.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var atendente = await f.Atendente(m.I, triagem);
         var artigo = await f.Artigo(m.I, "Estágio obrigatório", "O estágio obrigatório precisa de termo de compromisso assinado.", categoriaId: (await f.Categoria(m.I, "Bolsas")).Id);
         var pdf = Pdfs.Criar(Estagio);

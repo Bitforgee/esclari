@@ -40,7 +40,7 @@ public sealed class SimularFluxoHandler(EsclariDb db) : IRequestHandler<SimularF
         var etapas = versao.Etapas.OrderBy(e => e.Ordem).Select(e => Etapa(e, contexto)).ToList();
         var primeira = RoteamentoDeFluxo.Proximo(versao.Etapas, 0, contexto, true);
         var escolhido = RoteamentoDeFluxo.Escolher(await ConsultasDeFluxo.Candidatos(db, fluxo.CategoriaId, i.CursoId.Value), i.CursoId.Value, i.Semestre!.Value);
-        var inicial = primeira?.SetorId ?? contexto.Setores.Values.Single(s => s.Triagem).Id;
+        var inicial = primeira?.SetorId ?? (await ConsultasDeFluxo.NaoClassificado(db, contexto, i.CursoId.Value, i.Semestre!.Value, true)).SetorId;
         return Results.Ok(new SimularFluxo.Resposta(etapas, contexto.Setores[inicial].Nome,
             escolhido is null ? null : new SimularFluxo.Resposta.DoFluxo(escolhido.Id, escolhido.CursoId, escolhido.Semestre)));
     }

@@ -54,7 +54,7 @@ public class LeituraDoAdministradorTests(EsclariFactory f) : IClassFixture<Escla
     async Task<(Cenario c, string numero)> Transferido()
     {
         var c = await Cenario.Criar(f);
-        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var atendente = await f.Atendente(c.Instituicao, triagem);
         f.Llm.Devolver(c.RespostaBoletoValida());
         var (id, _) = await c.Primeira();

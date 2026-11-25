@@ -72,7 +72,7 @@ test('aluno novo envia um PDF anexo e baixa os mesmos bytes do MinIO', async ({ 
   await entrar(admin, adminCpf, senhaAdmin)
 
   const setores = await (await admin.get('/api/admin/setores')).json()
-  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { triagem: boolean }) => s.triagem)
+  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { nome: string }) => s.nome === 'Triagem')
   const curso = `Curso e2e ${rodada}`
   expect((await admin.post('/api/admin/cursos', { data: { nome: curso, setorCoordenacaoId: triagem.id } })).status()).toBe(201)
   const csv = `cpf;nome;email;matricula;curso;semestre;situacao\n${alunoCpf};Aluno E2E ${rodada};${alunoEmail};E${rodada};${curso};1;ATIVA\n`
@@ -133,7 +133,7 @@ test('aluno anexa foto na conversa e a equipe baixa no chamado', async ({ browse
 
   const eu = await (await admin.get('/api/auth/me')).json()
   const setores = await (await admin.get('/api/admin/setores')).json()
-  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { triagem: boolean }) => s.triagem)
+  const triagem = (Array.isArray(setores) ? setores : setores.itens).find((s: { nome: string }) => s.nome === 'Triagem')
   const { tipos } = await (await admin.get('/api/admin/tipos')).json()
   const gestor = tipos.find((t: { sistema: string | null }) => t.sistema === 'GESTOR')
   const atualizado = await admin.put(`/api/admin/usuarios/${eu.id}`, { data: { cpf: adminCpf, nome: eu.nome, email: adminEmail, tipoId: gestor.id, setores: [triagem.id] } })

@@ -6,9 +6,9 @@ import { abrir, api, me, type Rota } from '../../test/util'
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
 const listas: Record<string, unknown[]> = {
   setores: [
-    { id: 1, nome: 'Triagem', triagem: true, ativo: true },
-    { id: 2, nome: 'Financeiro', triagem: false, ativo: true },
-    { id: 3, nome: 'Antigo', triagem: false, ativo: false },
+    { id: 1, nome: 'Triagem', ativo: true },
+    { id: 2, nome: 'Financeiro', ativo: true },
+    { id: 3, nome: 'Antigo', ativo: false },
   ],
   categorias: [
     { id: 7, nome: 'Notas', ativa: true, padrao: false },
@@ -51,7 +51,7 @@ describe('cadastros', () => {
   it('cada aba lista o nome e o que distingue o registro', async () => {
     cadastros()
     await screen.findByRole('button', { name: 'Triagem' })
-    expect(linhas('Setores')).toEqual([['Triagem', 'Triagem'], ['Financeiro'], ['Antigo', 'Inativo']])
+    expect(linhas('Setores')).toEqual([['Triagem'], ['Financeiro'], ['Antigo', 'Inativo']])
     await aba('Categorias')
     expect(linhas('Categorias')).toEqual([['Notas'], ['Não classificado', 'Padrão'], ['Velha', 'Inativa']])
     await aba('Cursos')
@@ -62,26 +62,26 @@ describe('cadastros', () => {
     expect(linhas('Respostas prontas')).toEqual([['Boleto', 'Financeiro']])
   })
 
-  it('editar setor grava triagem e ativo', async () => {
+  it('editar setor grava nome e ativo', async () => {
     const chamadas = cadastros({ 'PUT /api/admin/setores/1': () => [200, {}] })
     await userEvent.click(await screen.findByRole('button', { name: 'Triagem' }))
     const d = within(await screen.findByRole('dialog'))
     expect(d.getByText('Editar: Setores')).toBeInTheDocument()
     expect(d.getByLabelText('Nome')).toHaveValue('Triagem')
-    expect(d.getByLabelText(/Setor de triagem/)).toBeChecked()
+    expect(d.queryByLabelText(/Setor de triagem/)).not.toBeInTheDocument()
     expect(d.getByLabelText('Ativo')).toBeChecked()
     await userEvent.click(d.getByLabelText('Ativo'))
     await userEvent.click(d.getByRole('button', { name: 'Salvar setor' }))
-    await waitFor(() => expect(gravadas(chamadas)).toEqual([['PUT', '/api/admin/setores/1', { nome: 'Triagem', triagem: true, ativo: false }]]))
+    await waitFor(() => expect(gravadas(chamadas)).toEqual([['PUT', '/api/admin/setores/1', { nome: 'Triagem', ativo: false }]]))
   })
 
-  it('setor e categoria novos nascem ativos e fora da triagem', async () => {
+  it('setor e categoria novos nascem ativos', async () => {
     const chamadas = cadastros({ 'POST /api/admin/setores': () => [201, {}], 'POST /api/admin/categorias': () => [201, {}] })
     await screen.findByRole('button', { name: 'Triagem' })
     await userEvent.click(screen.getByRole('button', { name: /^Nov[oa] / }))
     let d = within(await screen.findByRole('dialog'))
     expect(d.getByText('Novo: Setores')).toBeInTheDocument()
-    expect(d.getByLabelText(/Setor de triagem/)).not.toBeChecked()
+    expect(d.queryByLabelText(/Setor de triagem/)).not.toBeInTheDocument()
     await userEvent.type(d.getByLabelText('Nome'), 'Secretaria')
     await userEvent.click(d.getByRole('button', { name: 'Salvar setor' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -94,7 +94,7 @@ describe('cadastros', () => {
     await userEvent.click(d.getByRole('button', { name: 'Salvar categoria' }))
     await waitFor(() =>
       expect(gravadas(chamadas)).toEqual([
-        ['POST', '/api/admin/setores', { nome: 'Secretaria', triagem: false, ativo: true }],
+        ['POST', '/api/admin/setores', { nome: 'Secretaria', ativo: true }],
         ['POST', '/api/admin/categorias', { nome: 'Estágio', ativa: true }],
       ]),
     )
@@ -149,7 +149,7 @@ describe('cadastros', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     for (const [nome, campo, vazio] of [
-      ['Cursos', 'Setor de coordenação', 'Sem coordenação (vai para a triagem)'],
+      ['Cursos', 'Setor de coordenação', 'Sem coordenação (segue o fluxo de Não classificado)'],
       ['Respostas prontas', 'Setor', 'Escolha o setor'],
     ]) {
       await aba(nome)
@@ -172,18 +172,18 @@ describe('cadastros', () => {
   it('toast de cadastro só no sucesso', async () => {
     await new Promise((r) => setTimeout(r, 50))
     let tentativa = 0
-    cadastros({ 'PUT /api/admin/setores/1': () => (++tentativa === 1 ? [422, { status: 422, detail: 'Já existe um setor de triagem.' }] : [200, {}]) })
+    cadastros({ 'PUT /api/admin/setores/1': () => (++tentativa === 1 ? [422, { status: 422, detail: 'Já existe um setor com este nome.' }] : [200, {}]) })
     const avisos = () => screen.getByRole('region', { name: /^Notificações/ })
     await userEvent.click(await screen.findByRole('button', { name: 'Triagem' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Salvar setor' }))
-    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Já existe um setor de triagem.')
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Já existe um setor com este nome.')
     expect(avisos()).not.toHaveTextContent('Cadastro salvo.')
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar setor' }))
     await waitFor(() => expect(avisos()).toHaveTextContent('Cadastro salvo.'))
   })
 
   it('liderança de semestre: curso e semestre na criação, só leitura na edição', async () => {
-    const lideranca = { id: 10, nome: 'Líderes ADS 3º', triagem: false, ativo: true, cursoId: 4, semestre: 3 }
+    const lideranca = { id: 10, nome: 'Líderes ADS 3º', ativo: true, cursoId: 4, semestre: 3 }
     listas.setores.push(lideranca)
     try {
       const chamadas = cadastros({ 'POST /api/admin/setores': () => [201, {}], 'PUT /api/admin/setores/10': () => [200, {}] })
@@ -198,7 +198,7 @@ describe('cadastros', () => {
       await userEvent.selectOptions(d.getByLabelText('Curso'), '5')
       await userEvent.selectOptions(d.getByLabelText('Semestre'), '1')
       await userEvent.click(d.getByRole('button', { name: 'Salvar setor' }))
-      await waitFor(() => expect(gravadas(chamadas)).toEqual([['POST', '/api/admin/setores', { nome: 'Líderes Direito 1º', triagem: false, ativo: true, cursoId: 5, semestre: 1 }]]))
+      await waitFor(() => expect(gravadas(chamadas)).toEqual([['POST', '/api/admin/setores', { nome: 'Líderes Direito 1º', ativo: true, cursoId: 5, semestre: 1 }]]))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       await userEvent.click(screen.getByText('Líderes ADS 3º'))
@@ -207,20 +207,20 @@ describe('cadastros', () => {
       expect(d.queryByLabelText('Curso')).not.toBeInTheDocument()
       expect(d.queryByLabelText('Liderança de semestre')).not.toBeInTheDocument()
       await userEvent.click(d.getByRole('button', { name: 'Salvar setor' }))
-      await waitFor(() => expect(gravadas(chamadas)[1]).toEqual(['PUT', '/api/admin/setores/10', { nome: 'Líderes ADS 3º', triagem: false, ativo: true }]))
+      await waitFor(() => expect(gravadas(chamadas)[1]).toEqual(['PUT', '/api/admin/setores/10', { nome: 'Líderes ADS 3º', ativo: true }]))
     } finally {
       listas.setores.pop()
     }
   })
 
   it('listas de destino sem lideranças', async () => {
-    listas.setores.push({ id: 10, nome: 'Líderes ADS 3º', triagem: false, ativo: true, cursoId: 4, semestre: 3 })
+    listas.setores.push({ id: 10, nome: 'Líderes ADS 3º', ativo: true, cursoId: 4, semestre: 3 })
     try {
       cadastros()
       await aba('Cursos')
       await userEvent.click(await screen.findByText('Direito'))
       const opcoes = within(within(await screen.findByRole('dialog')).getByLabelText('Setor de coordenação')).getAllByRole('option').map((o) => o.textContent)
-      expect(opcoes).toEqual(['Sem coordenação (vai para a triagem)', 'Triagem', 'Financeiro', 'Antigo'])
+      expect(opcoes).toEqual(['Sem coordenação (segue o fluxo de Não classificado)', 'Triagem', 'Financeiro', 'Antigo'])
     } finally {
       listas.setores.pop()
     }

@@ -34,11 +34,26 @@ public static class ConsultasDeFluxo
     public static async Task<Rota> Rotear(EsclariDb db, Categoria categoria, Matricula matricula, bool comLideranca)
     {
         var contexto = await CarregarContexto(db, matricula.CursoId, matricula.Semestre, matricula.UsuarioId);
-        var triagem = contexto.Setores.Values.Single(s => s.Triagem).Id;
-        if (categoria.Padrao) return new Rota(null, null, triagem);
-        var fluxo = Escolher(await Candidatos(db, categoria.Id, matricula.CursoId), matricula.CursoId, matricula.Semestre);
-        var passo = fluxo is null ? null : Proximo(fluxo.Vigente!.Etapas, 0, contexto, comLideranca);
-        return new Rota(passo is null ? null : fluxo, passo, passo?.SetorId ?? triagem);
+        if (!categoria.Padrao)
+        {
+            var fluxo = Escolher(await Candidatos(db, categoria.Id, matricula.CursoId), matricula.CursoId, matricula.Semestre);
+            if (fluxo is not null && Proximo(fluxo.Vigente!.Etapas, 0, contexto, comLideranca) is { } passo) return new Rota(fluxo, passo, passo.SetorId);
+        }
+        return await NaoClassificado(db, contexto, matricula.CursoId, matricula.Semestre, comLideranca);
+    }
+
+    public static async Task<Rota> NaoClassificado(EsclariDb db, Contexto contexto, long cursoId, int semestre, bool comLideranca)
+    {
+        var padrao = await db.Categorias.Where(c => c.Padrao).Select(c => c.Id).SingleAsync();
+        var fluxos = await Candidatos(db, padrao, cursoId);
+        if (Escolher(fluxos, cursoId, semestre) is { } escolhido && Proximo(escolhido.Vigente!.Etapas, 0, contexto, comLideranca) is { } primeiro)
+            return new Rota(escolhido, primeiro, primeiro.SetorId);
+        var geral = fluxos.FirstOrDefault(f => f.CursoId is null && f.Semestre is null && f.Vigente is not null)
+            ?? throw new InvalidOperationException("A instituição não tem o fluxo geral de Não classificado.");
+        var etapas = geral.Vigente!.Etapas;
+        return Proximo(etapas, 0, contexto, comLideranca) is { } passo
+            ? new Rota(geral, passo, passo.SetorId)
+            : new Rota(null, null, etapas.MaxBy(e => e.Ordem)!.SetorId!.Value);
     }
 
     public static async Task<Passo?> Seguinte(EsclariDb db, Chamado chamado)

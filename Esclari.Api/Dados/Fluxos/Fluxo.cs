@@ -19,6 +19,15 @@ public class Fluxo : IDaInstituicao
     public static Fluxo Criar(long categoriaId, long? cursoId, int? semestre) =>
         new() { CategoriaId = categoriaId, CursoId = cursoId, Semestre = semestre };
 
+    public static Fluxo CriarGeral(long categoriaId, long setorId, DateTime agora)
+    {
+        var fluxo = Criar(categoriaId, null, null);
+        fluxo.SalvarRascunho([new EtapaFluxo.Dados(DestinosEtapa.Setor, setorId, null, null, null)]);
+        fluxo.Publicar(agora);
+        return fluxo;
+    }
+
+    public const string MotivoGeralTerminaEmSetor = "O fluxo geral de \"Não classificado\" precisa terminar num setor.";
     public const string MotivoDestino = "O destino deve ser SETOR, COORDENACAO_CURSO ou LIDERANCA_SEMESTRE.";
     public const string MotivoLideranca = "A liderança do semestre só pode ser a primeira etapa e nunca a última.";
     public const string MotivoSetorAtivo = "Escolha um setor ativo da instituição.";
@@ -28,10 +37,11 @@ public class Fluxo : IDaInstituicao
     public static List<long> SetoresPedidos(IEnumerable<EtapaFluxo.Dados>? etapas) =>
         [.. (etapas ?? []).Where(e => e.Destino == DestinosEtapa.Setor && e.SetorId is not null).Select(e => e.SetorId!.Value)];
 
-    public static Invalido? Validar(IReadOnlyList<EtapaFluxo.Dados>? etapas, IReadOnlySet<long> setoresValidos)
+    public static Invalido? Validar(IReadOnlyList<EtapaFluxo.Dados>? etapas, IReadOnlySet<long> setoresValidos, bool geralDeNaoClassificado = false)
     {
         if (etapas is null || etapas.Count is < 1 or > 5) return new Invalido("O fluxo precisa de 1 a 5 etapas.");
-        return etapas.Select((e, i) => ErroDaEtapa(e, i, etapas.Count, setoresValidos)).FirstOrDefault(erro => erro is not null);
+        var erroDaEtapa = etapas.Select((e, i) => ErroDaEtapa(e, i, etapas.Count, setoresValidos)).FirstOrDefault(erro => erro is not null);
+        return erroDaEtapa ?? (geralDeNaoClassificado && etapas[^1].Destino != DestinosEtapa.Setor ? new Invalido(MotivoGeralTerminaEmSetor) : null);
     }
 
     static Invalido? ErroDaEtapa(EtapaFluxo.Dados e, int indice, int total, IReadOnlySet<long> setoresValidos) =>

@@ -28,7 +28,7 @@ public sealed class CriarFluxoHandler(EsclariDb db) : IRequestHandler<CriarFluxo
 
     async Task<IResult?> Validar(CriarFluxo.Entrada i)
     {
-        if (!await db.Categorias.AnyAsync(c => c.Id == i.CategoriaId && !c.Padrao)) return Problemas.Invalido("Escolha uma categoria que não seja \"Não classificado\".", "categoriaId");
+        if (!await db.Categorias.AnyAsync(c => c.Id == i.CategoriaId)) return Problemas.Invalido("Escolha uma categoria da instituição.", "categoriaId");
         if (i.Semestre is not null && i.CursoId is null) return Problemas.Invalido("O semestre só vale junto com o curso.", "semestre");
         if (i.Semestre is < 1 or > 12) return Problemas.Invalido("O semestre deve ficar entre 1 e 12.", "semestre");
         if (i.CursoId is not null && !await db.Cursos.AnyAsync(c => c.Id == i.CursoId)) return Problemas.Invalido("Escolha um curso da instituição.", "cursoId");

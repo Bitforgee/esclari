@@ -89,7 +89,7 @@ public class OrdemDasRecusasTests(EsclariFactory f) : IClassFixture<EsclariFacto
     public async Task Cadastro_400_antes_de_409()
     {
         var (i, admin) = await Admin.Criar(f);
-        var setor = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var setor = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var padrao = await f.Db(i.Id, db => db.Categorias.SingleAsync(c => c.Padrao));
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/categorias", new { nome = "Boleto" })).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/cursos", new { nome = "Direito" })).StatusCode);
@@ -97,7 +97,7 @@ public class OrdemDasRecusasTests(EsclariFactory f) : IClassFixture<EsclariFacto
 
         foreach (var (metodo, rota, corpo, campo) in new (string, string, object, string)[]
         {
-            ("POST", "/api/admin/setores", new { nome = setor.Nome, triagem = true }, "triagem"),
+            ("POST", "/api/admin/setores", new { nome = setor.Nome, cursoId = 999999, semestre = 3 }, "cursoId"),
             ("PUT", $"/api/admin/categorias/{padrao.Id}", new { nome = "Boleto" }, "nome"),
             ("POST", "/api/admin/cursos", new { nome = "Direito", setorCoordenacaoId = 999999 }, "setorCoordenacaoId"),
             ("POST", "/api/admin/respostas-prontas", new { setorId = setor.Id, titulo = "Boleto", texto = "" }, "texto"),
@@ -278,7 +278,7 @@ public class OrdemDasRecusasTests(EsclariFactory f) : IClassFixture<EsclariFacto
     public async Task Cadeia_dos_cadastros()
     {
         var (i, admin) = await Admin.Criar(f);
-        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var padrao = await f.Db(i.Id, db => db.Categorias.SingleAsync(c => c.Padrao));
         async Task<long> Criar(string rota, object corpo)
         {
@@ -302,7 +302,7 @@ public class OrdemDasRecusasTests(EsclariFactory f) : IClassFixture<EsclariFacto
             ("PUT", $"/api/admin/respostas-prontas/{resposta}", new { setorId = 999999, titulo = "", texto = "x" }, "setorId"),
             ("POST", "/api/admin/respostas-prontas", new { setorId = triagem.Id, titulo = "", texto = "" }, "titulo"),
             ("PUT", $"/api/admin/respostas-prontas/{resposta}", new { setorId = triagem.Id, titulo = "", texto = "" }, "titulo"),
-            ("POST", "/api/admin/fluxos", new { categoriaId = padrao.Id }, "categoriaId"),
+            ("POST", "/api/admin/fluxos", new { categoriaId = 999999 }, "categoriaId"),
             ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { etapas = new object[] { } }, "etapas"),
             ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { etapas = new[] { new { destino = "X" } } }, "destino"),
         })

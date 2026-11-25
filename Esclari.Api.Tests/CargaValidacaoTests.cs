@@ -6,7 +6,7 @@ namespace Esclari.Api.Tests;
 public class CargaValidacaoTests
 {
     static Existentes Existentes() => new(
-        Setores: new() { ["Triagem"] = Setor.CriarTriagem() },
+        Setores: new() { ["Triagem"] = Setor.Criar("Triagem") },
         Categorias: new() { ["Não classificado"] = Categoria.CriarPadrao(), ["Boletos"] = Categoria.Criar("Boletos") },
         Cursos: ["Direito"],
         CategoriasComRegra: ["Boletos"]);

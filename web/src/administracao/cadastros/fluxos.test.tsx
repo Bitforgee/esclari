@@ -48,6 +48,14 @@ async function abrirFluxo(nome: string) {
 }
 
 describe('fluxos', () => {
+  it('o fluxo geral de Não classificado traz o selo Destino final', async () => {
+    cadastros({}, { fluxos: [{ id: 20, categoriaId: 8, cursoId: null, semestre: null, rascunho: null, vigente: { numero: 1, etapas: [etapa('SETOR', 1)] } }, { id: 21, categoriaId: 8, cursoId: 4, semestre: 3, rascunho: null, vigente: { numero: 1, etapas: [etapa('LIDERANCA_SEMESTRE'), etapa('SETOR', 1)] } }] })
+    const painel = within(await abaFluxos())
+    await painel.findAllByText('Não classificado')
+
+    expect(new Set(painel.getAllByText('Destino final').map((x) => x.closest('tr'))).size).toBe(1)
+  })
+
   it('lista com abrangência e cadeia', async () => {
     cadastros()
     const painel = within(await abaFluxos())
@@ -67,7 +75,7 @@ describe('fluxos', () => {
     await abaFluxos()
     await userEvent.click(screen.getByRole('button', { name: 'Novo fluxo' }))
     const d = within(await screen.findByRole('dialog', { name: 'Novo: Fluxos' }))
-    expect(opcoes(d.getByLabelText('Categoria'))).toEqual(['Escolha a categoria', 'Notas', 'Boletos'])
+    expect(opcoes(d.getByLabelText('Categoria'))).toEqual(['Escolha a categoria', 'Notas', 'Não classificado', 'Boletos'])
     expect(opcoes(d.getByLabelText('Abrangência'))).toEqual(['Todos os cursos', 'Um curso', 'Um semestre de um curso'])
     expect(d.queryByLabelText('Curso')).not.toBeInTheDocument()
     expect(d.queryByLabelText('Semestre')).not.toBeInTheDocument()
@@ -154,7 +162,7 @@ describe('fluxos', () => {
   it('estado vazio', async () => {
     cadastros({}, { fluxos: [] })
     const painel = within(await abaFluxos())
-    expect(await painel.findByText('Sem fluxo, os chamados vão para a Triagem.')).toBeInTheDocument()
+    expect(await painel.findByText('Sem fluxo, os chamados seguem o fluxo de Não classificado.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Novo fluxo' })).toBeInTheDocument()
   })
 

@@ -101,7 +101,7 @@ public class AutorizacaoPorFuncaoTests(EsclariFactory f) : IClassFixture<Esclari
     public async Task Gestor_com_setor_atende_nos_seus_e_le_nos_demais()
     {
         var t = await Turma.Criar(f);
-        var comum = await f.Db(t.I.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var comum = await f.Db(t.I.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var gestor = await f.Usuario(t.I, [Papeis.Administrador]);
         await f.Db(t.I.Id, db => db.VincularSetores(gestor.Id, comum.Id, t.Lideranca!.Id));
         var naLideranca = await t.NaLideranca();

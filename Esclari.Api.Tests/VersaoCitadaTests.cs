@@ -42,7 +42,7 @@ public class VersaoCitadaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.Equal(System.Text.Json.JsonValueKind.Null, atual.GetProperty("versaoAtivaAtualId").ValueKind);
 
         var numero = (await (await c.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).Json()).GetProperty("numero").GetString();
-        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var equipe = await f.Atendente(c.Instituicao, triagem);
         var detalhe = await (await equipe.Cliente.GetAsync($"/api/chamados/{numero}")).Json();
         var fonte = Assert.Single(detalhe.GetProperty("transcricao")[1].GetProperty("fontes").EnumerateArray());

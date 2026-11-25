@@ -53,7 +53,7 @@ public class TransferenciaTests(EsclariFactory f) : IClassFixture<EsclariFactory
     }
 
     [Fact]
-    public async Task Atendimento_direto_sem_fluxo_na_triagem()
+    public async Task Atendimento_direto_segue_o_fluxo_geral_de_nao_classificado()
     {
         var aluno = await f.AlunoLogado();
         var i = aluno.Instituicao;
@@ -66,10 +66,10 @@ public class TransferenciaTests(EsclariFactory f) : IClassFixture<EsclariFactory
 
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var j = await r.Json();
-        Assert.Equal("Triagem", j.GetProperty("setor").GetString());
+        Assert.Equal("Financeiro", j.GetProperty("setor").GetString());
         var chamado = await f.Db(i.Id, db => db.Chamados.SingleAsync(c => c.Numero == j.GetProperty("numero").GetString()));
-        Assert.Equal((null, null, null), (chamado.VersaoFluxoId, chamado.EtapaOrdem, chamado.EtapaDesde));
-        Assert.Equal(await f.Db(i.Id, db => db.Setores.Where(s => s.Triagem).Select(s => s.Id).SingleAsync()), chamado.SetorId);
+        Assert.Equal((true, 1), (chamado.VersaoFluxoId is not null, chamado.EtapaOrdem));
+        Assert.Equal(financeiro.Id, chamado.SetorId);
     }
     [Fact]
     public async Task Atendimento_direto_descricao_invalida_400()

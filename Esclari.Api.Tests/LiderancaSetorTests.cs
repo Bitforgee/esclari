@@ -40,7 +40,7 @@ public class LiderancaSetorTests(EsclariFactory f) : IClassFixture<EsclariFactor
         var id = criado.GetProperty("id").GetInt64();
         var listado = (await (await m.Admin.GetAsync("/api/admin/setores")).Json()).EnumerateArray().Single(s => s.GetProperty("id").GetInt64() == id);
         Assert.Equal((m.Ads.Id, 3), (listado.GetProperty("cursoId").GetInt64(), listado.GetProperty("semestre").GetInt32()));
-        var triagem = (await (await m.Admin.GetAsync("/api/admin/setores")).Json()).EnumerateArray().Single(s => s.GetProperty("triagem").GetBoolean());
+        var triagem = (await (await m.Admin.GetAsync("/api/admin/setores")).Json()).EnumerateArray().Single(s => s.GetProperty("nome").GetString() == "Triagem");
         Assert.Equal(JsonValueKind.Null, triagem.GetProperty("cursoId").ValueKind);
         Assert.Equal(JsonValueKind.Null, triagem.GetProperty("semestre").ValueKind);
     }
@@ -55,7 +55,7 @@ public class LiderancaSetorTests(EsclariFactory f) : IClassFixture<EsclariFactor
     }
 
     [Fact]
-    public async Task Bordas_e_triagem_400()
+    public async Task Bordas_400()
     {
         var m = await Montar();
         var outra = await f.Instituicao(nome: "Outra");
@@ -65,7 +65,6 @@ public class LiderancaSetorTests(EsclariFactory f) : IClassFixture<EsclariFactor
         await Recusa400(await Criar(m.Admin, "Treze", m.Ads.Id, 13), "semestre", "semestre 13");
         await Recusa400(await Criar(m.Admin, "Alheio", cursoAlheio.Id, 3), "cursoId", "curso de outra instituição");
         await Recusa400(await Criar(m.Admin, "Inexistente", 999_999, 3), "cursoId", "curso inexistente");
-        await Recusa400(await Criar(m.Admin, "Triagem", m.Ads.Id, 3, triagem: true), "triagem", "triagem com curso");
         Assert.Equal(HttpStatusCode.Created, (await Criar(m.Admin, "Primeiro", m.Ads.Id, 1)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await Criar(m.Admin, "Doze", m.Ads.Id, 12)).StatusCode);
     }

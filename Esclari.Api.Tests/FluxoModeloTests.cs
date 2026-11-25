@@ -100,7 +100,7 @@ public class FluxoModeloTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     static async Task SetorRecusadoPeloBanco(NpgsqlConnection con, Instituicao i, long cursoId)
     {
         string Setor(string nome, string curso, string semestre, string ativo = "true") =>
-            $"INSERT INTO setor (instituicao_id, nome, triagem, ativo, curso_id, semestre) VALUES ({i.Id}, '{nome}', false, {ativo}, {curso}, {semestre})";
+            $"INSERT INTO setor (instituicao_id, nome, ativo, curso_id, semestre) VALUES ({i.Id}, '{nome}', {ativo}, {curso}, {semestre})";
         Assert.Equal("ck_setor_curso_e_semestre", await Violou(con, Setor("so curso", $"{cursoId}", "NULL")));
         Assert.Equal("ck_setor_curso_e_semestre", await Violou(con, Setor("so semestre", "NULL", "3")));
         Assert.Equal("ck_setor_semestre", await Violou(con, Setor("semestre 0", $"{cursoId}", "0")));

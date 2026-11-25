@@ -325,20 +325,11 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("integer")
                         .HasColumnName("semestre");
 
-                    b.Property<bool>("Triagem")
-                        .HasColumnType("boolean")
-                        .HasColumnName("triagem");
-
                     b.HasKey("Id")
                         .HasName("pk_setor");
 
                     b.HasIndex("CursoId")
                         .HasDatabaseName("ix_setor_curso_id");
-
-                    b.HasIndex("InstituicaoId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_setor_triagem")
-                        .HasFilter("triagem");
 
                     b.HasIndex("InstituicaoId", "Nome")
                         .IsUnique()

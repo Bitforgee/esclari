@@ -473,30 +473,18 @@ public class UsuarioAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 {
     [Fact]
-    public async Task Triagem_zero_ou_duas_400()
+    public async Task Setor_ignora_triagem_no_corpo_e_nao_devolve_o_campo()
     {
         var (i, admin) = await Admin.Criar(f);
         var triagem = await f.Db(i.Id, db => db.Setores.SingleAsync());
-        var outro = await f.Setor(i, "Financeiro");
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/admin/setores/{triagem.Id}", new { nome = "Triagem", triagem = false })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/admin/setores/{outro.Id}", new { nome = "Financeiro", triagem = true })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/admin/setores", new { nome = "Nova triagem", triagem = true })).StatusCode);
-        Assert.Equal([triagem.Id], await f.Db(i.Id, db => db.Setores.Where(s => s.Triagem).Select(s => s.Id).ToListAsync()));
-        Assert.Equal(2, await f.Db(i.Id, db => db.Setores.CountAsync()));
-    }
+        var criado = await admin.PostAsJsonAsync("/api/admin/setores", new { nome = "Recepção", triagem = true });
+        var alterado = await admin.PutAsJsonAsync($"/api/admin/setores/{triagem.Id}", new { nome = "Triagem geral", triagem = false });
 
-    [Fact]
-    public async Task Indice_recusa_segundo_setor_de_triagem()
-    {
-        var i = await f.Instituicao();
-        await using var con = new Npgsql.NpgsqlConnection(f.ConnectionString);
-        await con.OpenAsync();
-        await using var cmd = new Npgsql.NpgsqlCommand($"INSERT INTO setor (instituicao_id, nome, triagem, ativo) VALUES ({i.Id}, 'Outra triagem', true, true)", con);
-
-        var e = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => cmd.ExecuteNonQueryAsync());
-
-        Assert.Equal("ux_setor_triagem", e.ConstraintName);
+        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.OK], [criado.StatusCode, alterado.StatusCode]);
+        Assert.False((await criado.Json()).TryGetProperty("triagem", out _));
+        Assert.False((await alterado.Json()).TryGetProperty("triagem", out _));
+        Assert.Equal(["Recepção", "Triagem geral"], await f.Db(i.Id, db => db.Setores.OrderBy(s => s.Nome).Select(s => s.Nome).ToListAsync()));
     }
 
     [Fact]
@@ -526,7 +514,7 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var r = await admin.PutAsJsonAsync($"/api/admin/fluxos/{id}/rascunho", new { etapas = new[] { new { destino = "SETOR" } } });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal(0, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync()));
+        Assert.Equal(0, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync(v => v.FluxoId == id)));
     }
 
     [Fact]
@@ -565,8 +553,7 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             ("cursos", "nome", new { nome = new string('c', 201) }),
             ("cursos", "setorCoordenacaoId", new { nome = "Direito", setorCoordenacaoId = 999999 }),
             ("fluxos", "categoriaId", new { categoriaId = 999999 }),
-            ("fluxos", "categoriaId", new { categoriaId = padrao.Id }),
-            ("fluxos", "semestre", new { categoriaId = categoria.Id, semestre = 3 }),
+                        ("fluxos", "semestre", new { categoriaId = categoria.Id, semestre = 3 }),
             ("fluxos", "cursoId", new { categoriaId = categoria.Id, cursoId = 999999 }),
             ("respostas-prontas", "setorId", new { setorId = 999999, titulo = "Boleto", texto = "x" }),
             ("respostas-prontas", "titulo", new { setorId = setor.Id, titulo = " ", texto = "x" }),
@@ -580,7 +567,7 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             Assert.True(r.StatusCode == HttpStatusCode.BadRequest, $"{rota}.{campo}: {(int)r.StatusCode}");
             Assert.True((await r.Json()).GetProperty("errors").TryGetProperty(campo, out _), $"{rota}.{campo}");
         }
-        Assert.Equal(0, await f.Db(i.Id, db => db.Fluxos.CountAsync()));
+        Assert.Equal(1, await f.Db(i.Id, db => db.Fluxos.CountAsync()));
         Assert.Equal(0, await f.Db(i.Id, db => db.RespostasProntas.CountAsync()));
         Assert.Equal(0, await f.Db(i.Id, db => db.Cursos.CountAsync()));
         Assert.Equal(["Financeiro", "Triagem"], await f.Db(i.Id, db => db.Setores.OrderBy(x => x.Nome).Select(x => x.Nome).ToListAsync()));

@@ -49,15 +49,7 @@ public class ImplantacaoProntidaoTests(EsclariFactory f) : IClassFixture<Esclari
         await f.Db(i.Id, db => db.Usuarios.Where(x => x.Id == atendente.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Ativo, true)));
 
         Assert.False(Itens(await Prontidao(i))["CATEGORIA_COM_REGRA"]);
-        await f.Db(i.Id, async db =>
-        {
-            var padrao = await db.Categorias.SingleAsync(x => x.Padrao);
-            var fluxo = Fluxo.Criar(padrao.Id, null, null);
-            fluxo.SalvarRascunho([new EtapaFluxo.Dados(DestinosEtapa.Setor, (await db.Setores.FirstAsync()).Id, null, null, null)]);
-            fluxo.Publicar(f.Relogio.GetUtcNow().UtcDateTime);
-            db.Fluxos.Add(fluxo);
-            await db.SaveChangesAsync();
-        });
+
         Assert.False(Itens(await Prontidao(i))["CATEGORIA_COM_REGRA"]);
         await c.PostAsync($"/api/plataforma/instituicoes/{i.Slug}/carga/modelo/padrao-esclari", null);
         Assert.True(Itens(await Prontidao(i))["CATEGORIA_COM_REGRA"]);

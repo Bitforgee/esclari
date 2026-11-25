@@ -63,8 +63,8 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             Assert.Equal(JsonValueKind.Null, j.GetProperty("vigente").ValueKind);
             Assert.Equal(JsonValueKind.Null, j.GetProperty("rascunho").ValueKind);
         }
-        Assert.Equal(3, await f.Db(m.I.Id, db => db.Fluxos.CountAsync()));
-        Assert.Equal(0, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync()));
+        Assert.Equal(3, await f.Db(m.I.Id, db => db.Fluxos.CountAsync(x => !db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao))));
+        Assert.Equal(0, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => !db.Fluxos.Any(x => x.Id == v.FluxoId && db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao)))));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Duvida.Id, cursoId = m.Ads.Id, semestre }), "semestre", $"semestre {semestre}");
         foreach (var semestre in new[] { 1, 12 })
             Assert.Equal(HttpStatusCode.Created, (await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Duvida.Id, cursoId = m.Ads.Id, semestre })).StatusCode);
-        Assert.Equal(2, await f.Db(m.I.Id, db => db.Fluxos.CountAsync()));
+        Assert.Equal(2, await f.Db(m.I.Id, db => db.Fluxos.CountAsync(x => !db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao))));
     }
 
     [Fact]
@@ -89,16 +89,16 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 
         await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Duvida.Id, cursoId = cursoAlheio.Id }), "cursoId", "curso de outra instituição");
         await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Duvida.Id, cursoId = 999999 }), "cursoId", "curso inexistente");
-        Assert.Equal(0, await f.Db(m.I.Id, db => db.Fluxos.CountAsync()));
+        Assert.Equal(0, await f.Db(m.I.Id, db => db.Fluxos.CountAsync(x => !db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao))));
     }
 
     [Fact]
-    public async Task Categoria_padrao_ou_inexistente_400()
+    public async Task Fluxo_geral_repetido_409_e_categoria_inexistente_400()
     {
         var m = await Montar();
         var padrao = await f.Db(m.I.Id, db => db.Categorias.SingleAsync(c => c.Padrao));
 
-        await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = padrao.Id }), "categoriaId", "categoria padrão");
+        Assert.Equal(HttpStatusCode.Conflict, (await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = padrao.Id })).StatusCode);
         await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = 999999 }), "categoriaId", "categoria inexistente");
     }
 
@@ -125,7 +125,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var respostas = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Duvida.Id })));
 
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], respostas.Select(r => r.StatusCode).Order());
-        Assert.Equal(1, await f.Db(m.I.Id, db => db.Fluxos.CountAsync()));
+        Assert.Equal(1, await f.Db(m.I.Id, db => db.Fluxos.CountAsync(x => !db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao))));
     }
 
     [Fact]
@@ -142,9 +142,9 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.Equal(HttpStatusCode.OK, segundo.StatusCode);
         var etapas = (await segundo.Json()).GetProperty("etapas").EnumerateArray().ToList();
         Assert.Equal(["COORDENACAO_CURSO", "SETOR"], etapas.Select(e => e.GetProperty("destino").GetString()));
-        var gravadas = await f.Db(m.I.Id, db => db.EtapasFluxo.OrderBy(e => e.Ordem).ToListAsync());
+        var gravadas = await f.Db(m.I.Id, db => db.EtapasFluxo.Where(e => !db.VersoesFluxo.Any(v => v.Id == e.VersaoFluxoId && db.Fluxos.Any(x => x.Id == v.FluxoId && db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao)))).OrderBy(e => e.Ordem).ToListAsync());
         Assert.Equal([(1, "COORDENACAO_CURSO", (int?)12), (2, "SETOR", null)], gravadas.Select(e => (e.Ordem, e.Destino, e.PrazoHoras)));
-        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync()));
+        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => !db.Fluxos.Any(x => x.Id == v.FluxoId && db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao)))));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         await Recusa400(await Salvar(m.Admin, id, [.. Enumerable.Repeat(coordenacao, 6)]), "etapas", "6 etapas");
         Assert.Equal(HttpStatusCode.OK, (await Salvar(m.Admin, id, coordenacao)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Salvar(m.Admin, id, [.. Enumerable.Repeat(coordenacao, 5)])).StatusCode);
-        Assert.Equal(5, await f.Db(m.I.Id, db => db.EtapasFluxo.CountAsync()));
+        Assert.Equal(5, await f.Db(m.I.Id, db => db.EtapasFluxo.CountAsync(e => db.VersoesFluxo.Any(v => v.Id == e.VersaoFluxoId && v.FluxoId == id))));
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         await Recusa400(await Salvar(m.Admin, id, E("COORDENACAO")), "destino", "destino desconhecido");
         await Recusa400(await Salvar(m.Admin, id, E("setor", m.Financeiro.Id)), "destino", "destino em minúsculas");
         await Recusa400(await Salvar(m.Admin, id, new { setorId = m.Financeiro.Id }), "destino", "destino ausente");
-        Assert.Equal(0, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync()));
+        Assert.Equal(0, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => !db.Fluxos.Any(x => x.Id == v.FluxoId && db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao)))));
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var respostas = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => m.Admin.PostAsync($"/api/admin/fluxos/{id}/publicar", null)));
 
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], respostas.Select(r => r.StatusCode).Order());
-        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => v.PublicadaEm != null)));
+        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => v.PublicadaEm != null && !db.Fluxos.Any(x => x.Id == v.FluxoId && db.Categorias.Any(c => c.Id == x.CategoriaId && c.Padrao)))));
     }
 
     [Fact]
@@ -308,7 +308,7 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         await Salvar(m.Admin, id, E("SETOR", m.Secretaria.Id), E("COORDENACAO_CURSO"));
         Assert.Equal(HttpStatusCode.Created, (await m.Admin.PostAsync($"/api/admin/fluxos/{id}/publicar", null)).StatusCode);
 
-        var v1 = await f.Db(m.I.Id, db => db.VersoesFluxo.Include(v => v.Etapas).SingleAsync(v => v.Numero == 1));
+        var v1 = await f.Db(m.I.Id, db => db.VersoesFluxo.Include(v => v.Etapas).SingleAsync(v => v.Numero == 1 && v.FluxoId == id));
         Assert.Equal([(1, m.Financeiro.Id)], v1.Etapas.Select(e => (e.Ordem, e.SetorId!.Value)));
         var depois = await f.Db(m.I.Id, db => db.Chamados.SingleAsync(c => c.Numero == numero));
         Assert.Equal((v1.Id, 1), (depois.VersaoFluxoId, depois.EtapaOrdem));
@@ -331,8 +331,8 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var fluxo = await Listado(m.Admin, id);
         Assert.Equal(JsonValueKind.Null, fluxo.GetProperty("rascunho").ValueKind);
         Assert.Equal(1, fluxo.GetProperty("vigente").GetProperty("numero").GetInt32());
-        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync()));
-        Assert.Equal(1, await f.Db(m.I.Id, db => db.EtapasFluxo.CountAsync()));
+        Assert.Equal(1, await f.Db(m.I.Id, db => db.VersoesFluxo.CountAsync(v => v.FluxoId == id)));
+        Assert.Equal(1, await f.Db(m.I.Id, db => db.EtapasFluxo.CountAsync(e => db.VersoesFluxo.Any(v => v.Id == e.VersaoFluxoId && v.FluxoId == id))));
         Assert.Equal(HttpStatusCode.NotFound, (await m.Admin.DeleteAsync($"/api/admin/fluxos/{id}/rascunho")).StatusCode);
     }
 
@@ -376,7 +376,8 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var r = await m.Admin.GetAsync("/api/admin/fluxos");
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var fluxo = Assert.Single((await r.Json()).EnumerateArray());
+        var fluxo = Assert.Single((await r.Json()).EnumerateArray(), x => x.GetProperty("id").GetInt64() == id);
+        Assert.Equal(2, (await r.Json()).GetArrayLength());
         Assert.Equal((id, m.Duvida.Id, m.Ads.Id, 3), (fluxo.GetProperty("id").GetInt64(), fluxo.GetProperty("categoriaId").GetInt64(), fluxo.GetProperty("cursoId").GetInt64(), fluxo.GetProperty("semestre").GetInt32()));
         var vigente = fluxo.GetProperty("vigente");
         Assert.Equal(1, vigente.GetProperty("numero").GetInt32());

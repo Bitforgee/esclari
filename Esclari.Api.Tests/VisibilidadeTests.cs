@@ -48,7 +48,7 @@ public class VisibilidadeTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     async Task<(Cenario c, Atendente atendente, string numero)> Transferido()
     {
         var c = await Cenario.Criar(f);
-        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         var atendente = await f.Atendente(c.Instituicao, triagem);
         f.Llm.Devolver(c.RespostaBoletoValida());
         var (id, _) = await c.Primeira();
@@ -295,7 +295,7 @@ public class ImutabilidadeTests(EsclariFactory f) : IClassFixture<EsclariFactory
         f.Llm.Devolver(c.RespostaBoletoValida());
         var (id, _) = await c.Primeira();
         var numero = (await (await c.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).Json()).GetProperty("numero").GetString()!;
-        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Triagem));
+        var triagem = await f.Db(c.Instituicao.Id, db => db.Setores.SingleAsync(s => s.Nome == "Triagem"));
         await Balcao.Mensagem((await f.Atendente(c.Instituicao, triagem)).Cliente, numero, "Nota", "NOTA");
         await f.Db(c.Instituicao.Id, async db =>
         {
