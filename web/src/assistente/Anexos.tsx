@@ -39,6 +39,7 @@ export function BotaoAnexar({ anexos }: { anexos: Anexos }) {
         variant="ghost"
         className="size-11 shrink-0 rounded-full"
         aria-label="Anexar arquivo"
+        data-tutorial="anexar"
         disabled={anexos.enviados + anexos.escolhidos.length >= LimiteDeAnexos}
         onFocus={() => anexos.setFoco(true)}
         onBlur={() => anexos.setFoco(false)}

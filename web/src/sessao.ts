@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useOutletContext, useParams } from 'react-router'
 import { api, type Me } from './api'
 
-export type Sessao = { me: Me; setMe: (me: Me) => void }
+export type Sessao = { me: Me; setMe: (me: Me) => void; abrirTutorial: () => void }
 export const useSessao = () => useOutletContext<Sessao>()
 
 const Entrada: [string, string][] = [

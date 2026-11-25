@@ -276,7 +276,7 @@ type EntradaProps = {
 function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConversa, confirmar, anexos }: EntradaProps) {
   const vazio = pendente || !texto.trim()
   const atendente = (
-    <Button type="button" size="sm" variant={destaque ? 'default' : 'outline'} onClick={() => confirmar('atendente')}>
+    <Button type="button" size="sm" variant={destaque ? 'default' : 'outline'} data-tutorial="atendente" onClick={() => confirmar('atendente')}>
       <Hand aria-hidden="true" />
       Falar com atendente
     </Button>
@@ -303,6 +303,7 @@ function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConv
               <BotaoAnexar anexos={anexos} />
               <Textarea
                 id="mensagem"
+                data-tutorial="mensagem"
                 name="mensagem"
                 autoComplete="off"
                 rows={1}
@@ -403,7 +404,7 @@ function BotaoNovaConversa({ aoClicar }: { aoClicar: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="h-11 self-start" onClick={aoClicar}>
+        <Button type="button" variant="outline" size="sm" className="h-11 self-start" data-tutorial="nova-conversa" onClick={aoClicar}>
           <SquarePen aria-hidden="true" />
           Nova conversa
         </Button>

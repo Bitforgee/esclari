@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, LogOut, Palette, Phone, Bell, ShieldCheck } from 'lucide-react'
+import { ChevronRight, GraduationCap, KeyRound, LogOut, Palette, Phone, Bell, ShieldCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -24,7 +24,7 @@ function Conteudo({ Icone, rotulo, valor }: { Icone: ComponentType<{ className?:
 }
 
 export function Conta() {
-  const { me } = useSessao()
+  const { me, abrirTutorial } = useSessao()
   const { slug } = useParams()
   const { theme } = useTheme()
   const avisos = useAvisos()
@@ -66,6 +66,11 @@ export function Conta() {
             </button>
           </li>
         )}
+        <li>
+          <button type="button" className={Linha} onClick={abrirTutorial}>
+            <Conteudo Icone={GraduationCap} rotulo="Tutorial" />
+          </button>
+        </li>
         <li>
           <Link to={`/${slug}/trocar-senha`} className={Linha}>
             <Conteudo Icone={KeyRound} rotulo="Trocar senha" />

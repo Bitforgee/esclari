@@ -3,6 +3,8 @@ import { cleanup } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, vi } from 'vitest'
 
+vi.mock('../acesso/tutorial', () => ({ abrirTutorial: async () => undefined }))
+
 class ConexaoFalsa {
   state = 'Disconnected'
   starts = 0

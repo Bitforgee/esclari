@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookText, ChartColumn, ClipboardList, ChevronLeft, CircleAlert, CircleUser, FileText, Inbox, LayoutGrid, ListChecks, LogOut, MessageCircle, Menu as IconeMenu, Monitor, Moon, MoonStar, Palette, Phone, Plug, Settings, Sun, Upload, UserCog, Users } from 'lucide-react'
+import { BookText, ChartColumn, ClipboardList, ChevronLeft, CircleAlert, CircleUser, FileText, Inbox, LayoutGrid, ListChecks, LogOut, GraduationCap, MessageCircle, Menu as IconeMenu, Monitor, Moon, MoonStar, Palette, Phone, Plug, Settings, Sun, Upload, UserCog, Users } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link as RouterLink, Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate, useParams } from 'react-router'
+import { useTutorial } from './acesso/useTutorial'
 import { DialogoDeAtalhos, useAtalhosGlobais } from './atalhos'
 import { api, ErroApi, type Me } from './api'
 import { Carregando } from './Carregando'
@@ -120,7 +121,7 @@ function Link({ item: { caminho, rotulo, Icone }, slug }: { item: Item; slug?: s
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={ativo} tooltip={rotulo}>
-        <NavLink to={`/${slug}/${caminho}`} onClick={() => setOpenMobile(false)}>
+        <NavLink to={`/${slug}/${caminho}`} data-tutorial={`menu-${caminho}`} onClick={() => setOpenMobile(false)}>
           <Icone aria-hidden="true" />
           <span className="group-data-[collapsible=icon]:sr-only">{rotulo}</span>
         </NavLink>
@@ -145,7 +146,7 @@ function Grupo({ nome, itens, slug }: { nome: string; itens: Item[]; slug?: stri
   )
 }
 
-function MenuUsuario({ me, sair }: { me: Me; sair: () => void }) {
+function MenuUsuario({ me, sair, tutorial }: { me: Me; sair: () => void; tutorial: () => void }) {
   const { isMobile, state } = useSidebar()
   const dados = (
     <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
@@ -157,7 +158,7 @@ function MenuUsuario({ me, sair }: { me: Me; sair: () => void }) {
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+          <SidebarMenuButton size="lg" data-tutorial="menu-usuario" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
             {state === 'collapsed' && !isMobile && (
               <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center text-xs font-semibold">
                 {iniciais(me.nome)}
@@ -172,6 +173,10 @@ function MenuUsuario({ me, sair }: { me: Me; sair: () => void }) {
         <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg" side={isMobile ? 'top' : 'right'} align="end" sideOffset={4}>
           <DropdownMenuLabel className="flex gap-2 p-1.5 font-normal">{dados}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem className="min-h-11" onSelect={tutorial}>
+            <GraduationCap aria-hidden="true" />
+            Tutorial
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={sair}>
             <LogOut aria-hidden="true" />
             Sair
@@ -216,7 +221,7 @@ function CabecalhoDaBarra({ me, slug, ap }: { me: Me; slug?: string; ap: Institu
   )
 }
 
-function Barra({ me, itens, slug, sair, ap }: { me: Me; itens: Item[]; slug?: string; sair: () => void; ap: InstituicaoPublica }) {
+function Barra({ me, itens, slug, sair, ap, tutorial }: { me: Me; itens: Item[]; slug?: string; sair: () => void; ap: InstituicaoPublica; tutorial: () => void }) {
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader className="border-b">
@@ -233,7 +238,7 @@ function Barra({ me, itens, slug, sair, ap }: { me: Me; itens: Item[]; slug?: st
         <SidebarMenu>
           {temContato(ap.contato) && <ContatoDoMenu contato={ap.contato} />}
           <Tema />
-          <MenuUsuario me={me} sair={sair} />
+          <MenuUsuario me={me} sair={sair} tutorial={tutorial} />
         </SidebarMenu>
         <SidebarTrigger className="self-end max-md:hidden pointer-coarse:size-11 group-data-[collapsible=icon]:self-center" />
       </SidebarFooter>
@@ -289,6 +294,7 @@ function BarraDeAbas({ slug, permissoes, deitado }: { slug?: string; permissoes:
             key={caminho}
             to={`/${slug}/${caminho}`}
             aria-current={ativo ? 'page' : undefined}
+            data-tutorial={`menu-${caminho}`}
             className={`flex items-center justify-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${deitado ? 'h-12 flex-row gap-2 text-sm' : 'h-14 flex-col gap-0.5 text-xs'} ${ativo ? 'font-semibold text-primary' : 'text-muted-foreground'}`}
           >
             <Icone aria-hidden="true" className="size-5" />
@@ -453,6 +459,7 @@ function Casca({ me, slug, ap }: { me: Me; slug?: string; ap: InstituicaoPublica
   const sair = useSair()
   const { abas, comBarra, deitado, voltar } = useModo(me, slug)
   const atalhos = useAtalhosGlobais(me, slug)
+  const tutorial = useTutorial({ usuarioId: me.id, itens: itensDo(me.permissoes), emGerir: destinosDaGerir(me.permissoes).map((i) => i.caminho), celular: abas, pathname })
   const setMe = (novo: Me) => cliente.setQueryData(['me'], novo)
   const altura = deitado ? AlturaDaBarraDeitada : AlturaDaBarra
   useAlturaDaBarra(comBarra ? altura : undefined)
@@ -460,11 +467,11 @@ function Casca({ me, slug, ap }: { me: Me; slug?: string; ap: InstituicaoPublica
   return (
     <SidebarProvider open={barra.aberta} onOpenChange={barra.aoMudar}>
       <PularParaOConteudo />
-      {!abas && <Barra me={me} itens={itensDo(me.permissoes)} slug={slug} sair={sair} ap={ap} />}
+      {!abas && <Barra me={me} itens={itensDo(me.permissoes)} slug={slug} sair={sair} ap={ap} tutorial={tutorial} />}
       <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 outline-none">
         <Topo titulo={titulo} aluno={me.permissoes.includes('assistente.usar')} abas={abas} slug={slug} icone={ap.imagens.icone} nome={me.instituicao.nome} voltar={voltar} />
         <div className={`@container/main flex-1 px-4 py-4 md:py-6 lg:px-6 ${comBarra ? 'pb-[calc(var(--barra)+1rem)]' : ''}`}>
-          <Outlet context={{ me, setMe } satisfies Sessao} />
+          <Outlet context={{ me, setMe, abrirTutorial: tutorial } satisfies Sessao} />
         </div>
       </SidebarInset>
       {comBarra && <BarraDeAbas slug={slug} permissoes={me.permissoes} deitado={deitado} />}

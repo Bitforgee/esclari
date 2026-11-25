@@ -211,3 +211,68 @@
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 [tabindex='-1']:focus-visible { outline: none; }
 [data-sidebar='content'] :focus-visible, [data-foco='dentro']:focus-visible { outline-offset: -2px; }
+
+.tutorial-esclari.driver-popover {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+}
+.tutorial-esclari .driver-popover-title {
+  color: var(--popover-foreground);
+  font-size: 1rem;
+}
+.tutorial-esclari .driver-popover-description {
+  color: var(--popover-foreground);
+  font-size: 0.875rem;
+}
+.tutorial-esclari .driver-popover-progress-text {
+  color: var(--muted-foreground);
+}
+.tutorial-esclari .driver-popover-close-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--muted-foreground);
+}
+.tutorial-esclari .driver-popover-footer-btn {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  background-color: var(--background);
+  border-color: var(--border);
+  border-radius: calc(var(--radius) - 2px);
+}
+.tutorial-esclari .driver-popover-next-btn {
+  color: var(--primary-foreground);
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+.tutorial-esclari .driver-popover-prev-btn.driver-popover-btn-disabled {
+  display: none;
+}
+.tutorial-esclari .driver-popover-arrow {
+  border-color: var(--popover);
+}
+.tutorial-esclari .driver-popover-arrow-side-left {
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+}
+.tutorial-esclari .driver-popover-arrow-side-right {
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+.tutorial-esclari .driver-popover-arrow-side-top {
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  border-right-color: transparent;
+}
+.tutorial-esclari .driver-popover-arrow-side-bottom {
+  border-top-color: transparent;
+  border-left-color: transparent;
+  border-right-color: transparent;
+}

@@ -120,3 +120,7 @@ Número copiado para a claim `versao` do cookie `esclari.auth`. Quando muda (tro
 ## Situação do fluxo (filtro `?situacao=` da aba Fluxos)
 
 Agrupa os fluxos da lista em `publicado` (tem versão vigente e não tem rascunho), `rascunho` (tem rascunho, com ou sem vigente) e `sem-versao` (nem vigente nem rascunho). Deriva de `estadoDoFluxo`, que continua dando o selo da linha. A ordem da lista vem de `?ordem=categoria|recentes`; valor fora da lista vale como ausente. `GET /api/admin/fluxos` traz `publicadaEm` em cada versão (`null` no rascunho).
+
+## Tutorial (chave `localStorage['esclari-tutorial-1-{id do usuário}']`)
+
+Sequência de passos que destaca os itens de menu liberados pelo tipo do usuário e, na tela do Assistente, o campo de mensagem, "Anexar arquivo" e "Falar com atendente". Abre sozinho enquanto a chave não existe (e fora de `trocar-senha`), e de novo por "Tutorial" no menu da conta e na tela Conta. A chave guarda `visto` ao concluir, pular ou apertar Esc; navegar com o tutorial aberto fecha sem guardar. Mora só no navegador, e o `1` é a versão dos passos. Biblioteca: `driver.js` 1.11.0, carregada por `import()` em `acesso/tutorial.ts`.

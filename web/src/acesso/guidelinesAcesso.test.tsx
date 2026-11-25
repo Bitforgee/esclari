@@ -43,7 +43,7 @@ describe('acesso: Conta', () => {
     await screen.findByRole('button', { name: /Avisos no celular/ })
     await screen.findByRole('button', { name: /Contato do atendimento/ })
     const icones = [...screen.getByRole('main').querySelectorAll('ul svg')]
-    expect(icones).toHaveLength(8)
+    expect(icones).toHaveLength(10)
     for (const icone of icones) expect(icone).toHaveAttribute('aria-hidden', 'true')
     Reflect.deleteProperty(navigator, 'serviceWorker')
     vi.unstubAllGlobals()
