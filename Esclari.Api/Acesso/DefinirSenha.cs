@@ -7,13 +7,13 @@ namespace Esclari.Api.Acesso;
 
 public sealed record DefinirSenha(DefinirSenha.Entrada Corpo) : IRequest<IResult>
 {
-    public sealed record Entrada(string? Token, string? NovaSenha);
+    public sealed record Entrada(string? Token, string? NovaSenha, string? Codigo);
 
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/auth/definir-senha", (DefinirSenha.Entrada i, IMediator m) => m.Send(new DefinirSenha(i))).AllowAnonymous();
+        g.MapPost("/auth/definir-senha", (DefinirSenha.Entrada i, IMediator m) => m.Send(new DefinirSenha(i))).AllowAnonymous().RequireRateLimiting("auth");
 }
 
-public sealed class DefinirSenhaHandler(EsclariDb db, TimeProvider relogio, IPasswordHasher<Usuario> hasher) : IRequestHandler<DefinirSenha, IResult>
+public sealed class DefinirSenhaHandler(EsclariDb db, TimeProvider relogio, IPasswordHasher<Usuario> hasher, ProtecaoDoAcesso protecao) : IRequestHandler<DefinirSenha, IResult>
 {
     const string LinkInvalido = "Link inválido ou vencido.";
 
@@ -24,6 +24,8 @@ public sealed class DefinirSenhaHandler(EsclariDb db, TimeProvider relogio, IPas
         var (token, u) = await TokenValido(i.Token, agora);
         if (token is null || u is null) return Problemas.Erro(400, LinkInvalido);
         if (!Senha.Valida(i.NovaSenha)) return Problemas.Invalido(Senha.ForaDoTamanho, "novaSenha");
+
+        if (u.DoisFatores && !await SegundoFator.Conferir(db, protecao, u, i.Codigo, relogio.GetUtcNow(), ct)) return Problemas.Invalido(Senha.InformeOCodigo, "codigo");
 
         u.DefinirSenha(hasher.HashPassword(u, i.NovaSenha!), token, agora);
         await db.SaveChangesAsync();

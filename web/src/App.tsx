@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { useState } from 'react'
 import { Route, Routes } from 'react-router'
+import { DoisFatores } from './acesso/DoisFatores'
 import { DefinirSenha, Login, NaoEncontrada, PrimeiroAcesso, Raiz, TrocarSenha } from './acesso/Acesso'
 import { Conta } from './acesso/Conta'
 import { Gerir } from './administracao/cadastros/Gerir'
@@ -69,6 +70,7 @@ function Rotas() {
           <Route path="definir-senha" element={<DefinirSenha />} />
           <Route element={<Autenticado />}>
             <Route path="trocar-senha" element={<TrocarSenha />} />
+            <Route path="verificacao" element={<DoisFatores />} />
             <Route path="assistente" element={<Assistente />} />
             <Route path="conta" element={<Conta />} />
             <Route path="gerir" element={<Gerir />} />

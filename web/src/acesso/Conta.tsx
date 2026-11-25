@@ -1,4 +1,4 @@
-import { ChevronRight, KeyRound, LogOut, Palette, Phone, Bell } from 'lucide-react'
+import { ChevronRight, KeyRound, LogOut, Palette, Phone, Bell, ShieldCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -69,6 +69,11 @@ export function Conta() {
         <li>
           <Link to={`/${slug}/trocar-senha`} className={Linha}>
             <Conteudo Icone={KeyRound} rotulo="Trocar senha" />
+          </Link>
+        </li>
+        <li>
+          <Link to={`/${slug}/verificacao`} className={Linha}>
+            <Conteudo Icone={ShieldCheck} rotulo="Verificação em 2 etapas" valor={me.doisFatores ? 'Ativada' : 'Desativada'} />
           </Link>
         </li>
         <li>

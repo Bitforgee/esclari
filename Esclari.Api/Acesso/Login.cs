@@ -10,12 +10,26 @@ namespace Esclari.Api.Acesso;
 
 public sealed record ResultadoLogin(ClaimsPrincipal? Principal, IResult Resposta);
 
+public sealed record RespostaPedeCodigo(EtapaDoCodigo Etapa, ProtecaoDoAcesso Protecao) : IResult
+{
+    public Task ExecuteAsync(HttpContext ctx)
+    {
+        SegundoFator.GravarEtapa(ctx, Protecao, Etapa);
+        return Results.Ok(new Login.PedeCodigo("CODIGO")).ExecuteAsync(ctx);
+    }
+}
+
 public sealed record Login(Login.Entrada Corpo) : IRequest<ResultadoLogin>
 {
     public sealed record Entrada(string? Instituicao, string? Cpf, string? Senha);
 
-    public sealed record Resposta(long Id, string Nome, Resposta.DoTipo Tipo, IReadOnlyList<string> Permissoes, bool DeveTrocarSenha, Resposta.DaInstituicao Instituicao)
+    public sealed record PedeCodigo(string Etapa);
+
+    public sealed record Resposta(long Id, string Nome, Resposta.DoTipo Tipo, IReadOnlyList<string> Permissoes, bool DeveTrocarSenha, Resposta.DaInstituicao Instituicao, bool DoisFatores)
     {
+        public static Resposta De(Usuario u, Instituicao i) =>
+            new(u.Id, u.Nome, new DoTipo(u.TipoUsuarioId, u.Tipo!.Nome), u.FuncoesEfetivas(), u.DeveTrocarSenha, new DaInstituicao(i.Slug, i.Nome), u.DoisFatores);
+
         public sealed record DoTipo(long Id, string Nome);
 
         public sealed record DaInstituicao(string Slug, string Nome);
@@ -30,7 +44,7 @@ public sealed record Login(Login.Entrada Corpo) : IRequest<ResultadoLogin>
         }).AllowAnonymous().RequireRateLimiting("auth");
 }
 
-public sealed class LoginHandler(EsclariDb db, IPasswordHasher<Usuario> hasher) : IRequestHandler<Login, ResultadoLogin>
+public sealed class LoginHandler(EsclariDb db, IPasswordHasher<Usuario> hasher, TimeProvider relogio, ProtecaoDoAcesso protecao) : IRequestHandler<Login, ResultadoLogin>
 {
     const string CredenciaisInvalidas = "CPF ou senha inválidos.";
 
@@ -54,7 +68,8 @@ public sealed class LoginHandler(EsclariDb db, IPasswordHasher<Usuario> hasher) 
         var confere = hasher.VerifyHashedPassword(u ?? Usuario.Criar(Cpf.Ler(""), "", ""), podeEntrar ? u!.SenhaHash! : HashFicticio, i.Senha) != PasswordVerificationResult.Failed;
         if (!podeEntrar || !confere) return new(null, Problemas.Erro(401, CredenciaisInvalidas));
 
-        return new(CookieDeSessao.Principal(u!), Results.Ok(new Login.Resposta(u!.Id, u.Nome, new Login.Resposta.DoTipo(u.TipoUsuarioId, u.Tipo!.Nome), u.FuncoesEfetivas(), u.DeveTrocarSenha,
-            new Login.Resposta.DaInstituicao(instituicao!.Slug, instituicao.Nome))));
+        var agora = relogio.GetUtcNow();
+        if (u!.DoisFatores) return new(null, new RespostaPedeCodigo(new(u.Id, u.InstituicaoId, agora + SegundoFator.DuracaoDaEtapa), protecao));
+        return new(CookieDeSessao.Principal(u, agora), Results.Ok(Login.Resposta.De(u, instituicao!)));
     }
 }

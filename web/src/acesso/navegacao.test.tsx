@@ -50,9 +50,9 @@ describe('Conta', () => {
   const linhas = () => screen.getAllByRole('listitem').map((li) => li.textContent)
 
   it.each([
-    ['com push e contato', { push: 200, contato: Contato }, ['Tema', 'Avisos no celular', 'Contato do atendimento', 'Trocar senha', 'Sair']],
-    ['sem push', { push: 204, contato: Contato }, ['Tema', 'Contato do atendimento', 'Trocar senha', 'Sair']],
-    ['sem contato', { push: 200, contato: { horario: null, telefone: null, email: null } }, ['Tema', 'Avisos no celular', 'Trocar senha', 'Sair']],
+    ['com push e contato', { push: 200, contato: Contato }, ['Tema', 'Avisos no celular', 'Contato do atendimento', 'Trocar senha', 'Verificação em 2 etapas', 'Sair']],
+    ['sem push', { push: 204, contato: Contato }, ['Tema', 'Contato do atendimento', 'Trocar senha', 'Verificação em 2 etapas', 'Sair']],
+    ['sem contato', { push: 200, contato: { horario: null, telefone: null, email: null } }, ['Tema', 'Avisos no celular', 'Trocar senha', 'Verificação em 2 etapas', 'Sair']],
   ])('Conta lista as linhas na ordem e só com push e contato (%s)', async (_, { push, contato }, esperadas) => {
     celular()
     api({ ...aluno, ...comPush(push), 'GET /api/instituicoes/univag': () => [200, instituicao({ contato })] })

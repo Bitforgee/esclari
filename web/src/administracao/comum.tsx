@@ -27,7 +27,7 @@ export function abrangenciaDoFluxo(f: Pick<Fluxo, 'cursoId' | 'semestre'>, curso
   const curso = cursos.find((c) => c.id === f.cursoId)?.nome ?? '—'
   return f.semestre === null ? curso : `${curso}, ${f.semestre}º semestre`
 }export type Pronta = Id & { setorId: number; titulo: string; texto: string }
-export type Usuario = Id & { cpf: string; nome: string; email: string; ativo: boolean; deveTrocarSenha: boolean; tipo: Id & { nome: string }; setores: number[] }
+export type Usuario = Id & { cpf: string; nome: string; email: string; ativo: boolean; deveTrocarSenha: boolean; doisFatores?: boolean; tipo: Id & { nome: string }; setores: number[] }
 export type Funcao = { codigo: string; rotulo: string; descricao: string; expoeDadosPessoais: boolean; deAluno: boolean }
 export type TipoDeUsuario = Id & { nome: string; sistema: 'ALUNO' | 'ATENDENTE' | 'GESTOR' | null; funcoes: string[]; usuarios: number }
 export type Tipos = { tipos: TipoDeUsuario[]; catalogo: Funcao[] }

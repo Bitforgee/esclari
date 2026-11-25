@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace Esclari.Api.Plataforma;
+namespace Esclari.Api;
 
 public static class Totp
 {

@@ -89,6 +89,20 @@ describe('usuários', () => {
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desativar' }))
     expect(await screen.findByText(detail)).toBeInTheDocument()
   })
+  it('Redefinir verificação em 2 etapas só aparece para quem usa 2FA e pede confirmação', async () => {
+    const chamadas = usuarios({ 'GET /api/admin/usuarios': () => [200, [{ ...carla, doisFatores: true }, { ...bia, ativo: true }]], 'POST /api/admin/usuarios/1/redefinir-2fa': () => [204, undefined] })
+    await screen.findByText('Carla')
+    expect(await acoesDe('Carla')).toEqual(['Editar', 'Redefinir verificação em 2 etapas', 'Desativar!'])
+    expect(await acoesDe('Bia')).toEqual(['Editar', 'Desativar!'])
+
+    await escolher('Carla', 'Redefinir verificação em 2 etapas')
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText('O usuário vai entrar só com a senha até ativar de novo.')).toBeInTheDocument()
+    expect(posts(chamadas)).toEqual([])
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Redefinir' }))
+
+    await waitFor(() => expect(posts(chamadas)).toEqual([['POST', '/api/admin/usuarios/1/redefinir-2fa', {}]]))
+  })
   it('carregando mostra 3 esqueletos', async () => {
     api({ 'GET /api/auth/me': () => [200, admin], 'GET /api/admin/usuarios': () => new Promise(() => {}), 'GET /api/admin/setores': () => [200, setores], 'GET /api/admin/tipos': () => [200, tipos] })
     abrir('/univag/usuarios')

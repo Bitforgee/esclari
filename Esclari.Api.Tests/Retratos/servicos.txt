@@ -4,6 +4,7 @@ Scoped Esclari.Api.Assistente.Respostas.Assistente -> Esclari.Api.Assistente.Res
 Scoped Esclari.Api.Chamados.Permissao.AcessoChamado -> Esclari.Api.Chamados.Permissao.AcessoChamado
 Scoped Esclari.Api.Dados.EsclariDb -> Esclari.Api.Dados.EsclariDb
 Singleton Esclari.Api.Acesso.ChaveLti -> Esclari.Api.Acesso.ChaveLti
+Singleton Esclari.Api.Acesso.ProtecaoDoAcesso -> Esclari.Api.Acesso.ProtecaoDoAcesso
 Singleton Esclari.Api.Agendador -> Esclari.Api.Agendador
 Singleton Esclari.Api.Armazenamento -> fabrica
 Singleton Esclari.Api.Assistente.Busca.Embeddings -> Esclari.Api.Assistente.Busca.Embeddings

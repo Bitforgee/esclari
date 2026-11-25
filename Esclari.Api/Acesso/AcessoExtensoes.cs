@@ -11,6 +11,8 @@ public static class AcessoExtensoes
         s.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         s.AddHttpClient("moodle", c => c.Timeout = TimeSpan.FromSeconds(10));
         s.AddSingleton<ChaveLti>();
+        s.AddSingleton<ProtecaoDoAcesso>();
+        s.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme).Configure<TimeProvider>((o, relogio) => o.TimeProvider = relogio);
         s.AddScoped<ValidadorLti>();
         s.AddSingleton<ITarefaAgendada, ApagarLancamentos>();
         s.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
@@ -19,7 +21,7 @@ public static class AcessoExtensoes
             o.Cookie.HttpOnly = true;
             o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Strict;
-            o.ExpireTimeSpan = TimeSpan.FromHours(8);
+            o.ExpireTimeSpan = CookieDeSessao.SemUso;
             o.SlidingExpiration = true;
             o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
             o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
@@ -36,6 +38,10 @@ public static class AcessoExtensoes
         Logout.Mapear(api);
         Eu.Mapear(api);
         TrocarSenha.Mapear(api);
+        CodigoDeEntrada.Mapear(api);
+        GerarSegredo.Mapear(api);
+        AtivarDoisFatores.Mapear(api);
+        DesativarDoisFatores.Mapear(api);
         IniciarLoginMoodle.Mapear(api);
         LancamentoMoodle.Mapear(api);
         ChavesMoodle.Mapear(api);

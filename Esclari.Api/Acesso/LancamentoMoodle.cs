@@ -56,7 +56,7 @@ public sealed class LancamentoMoodleHandler(EsclariDb db, ValidadorLti validador
         if (!u.Ativo) return Voltar(i, "inativo");
         if (!u.EDoTipoDeSistema(TipoDeUsuario.Aluno)) return Voltar(i, "use-senha");
         if (vinculo is null) await Vincular(u, p, d.Sub, ct);
-        return new(CookieDeSessao.Principal(u), Results.Redirect($"/{i.Slug}"));
+        return new(CookieDeSessao.Principal(u, relogio.GetUtcNow()), Results.Redirect($"/{i.Slug}"));
     }
 
     async Task<Usuario?> Achar(VinculoMoodle? vinculo, Cpf? cpf, CancellationToken ct)

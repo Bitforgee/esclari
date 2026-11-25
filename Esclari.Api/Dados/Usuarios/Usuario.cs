@@ -12,6 +12,9 @@ public class Usuario : IDaInstituicao
     public string? SenhaHash { get; private set; }
     public bool DeveTrocarSenha { get; private set; }
     public bool Ativo { get; private set; } = true;
+    public string? TotpSegredo { get; private set; }
+    public long? TotpUltimoPasso { get; private set; }
+    public int VersaoSessao { get; private set; }
     public long TipoUsuarioId { get; private set; }
     public TipoDeUsuario? Tipo { get; private set; }
     public List<UsuarioPapel> Papeis { get; private set; } = [];
@@ -86,6 +89,22 @@ public class Usuario : IDaInstituicao
     {
         SenhaHash = hash;
         DeveTrocarSenha = false;
+        VersaoSessao++;
+    }
+
+    public bool DoisFatores => TotpSegredo is not null;
+
+    public void AtivarDoisFatores(string segredoProtegido, long passo)
+    {
+        TotpSegredo = segredoProtegido;
+        TotpUltimoPasso = passo;
+    }
+
+    public void RemoverDoisFatores()
+    {
+        TotpSegredo = null;
+        TotpUltimoPasso = null;
+        VersaoSessao++;
     }
 
     public void Desativar() => Ativo = false;

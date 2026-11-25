@@ -105,9 +105,12 @@ public class IndexacaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
                 Assert.Equal((tentativa, f.Relogio.GetUtcNow().UtcDateTime.AddMinutes(Math.Pow(2, tentativa)), (Pgvector.Vector?)null), (t.Tentativas, t.ProximaTentativa, t.Embedding));
                 Assert.Contains(f.Logs.Entradas, l => l.Nivel == LogLevel.Warning && Equals(l.Campos.GetValueOrDefault("InstituicaoId"), i.Id) && Equals(l.Campos.GetValueOrDefault("Tentativas"), tentativa));
                 f.Relogio.Advance(TimeSpan.FromMinutes(Math.Pow(2, tentativa)));
+                await admin.GetAsync("/api/auth/me");
             }
             var chamadas = f.Llm.CorposEmbeddings.Count;
-            f.Relogio.Advance(TimeSpan.FromHours(1));
+            f.Relogio.Advance(TimeSpan.FromMinutes(30));
+            await admin.GetAsync("/api/auth/me");
+            f.Relogio.Advance(TimeSpan.FromMinutes(30));
             await Agendador.Executar();
             Assert.Equal(chamadas, f.Llm.CorposEmbeddings.Count);
         }

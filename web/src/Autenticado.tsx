@@ -107,6 +107,7 @@ export function tituloDaRota(pathname: string, numero?: string) {
   const caminho = pathname.split('/')[2]
   if (numero) return numero
   if (caminho === 'trocar-senha') return 'Trocar senha'
+  if (caminho === 'verificacao') return 'Verificação em 2 etapas'
   if (caminho === 'conta') return 'Conta'
   if (caminho === 'gerir') return 'Gerir'
   return Menu.find((m) => m.caminho === caminho)?.rotulo ?? ''

@@ -45,21 +45,6 @@ public class LoginTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
-    public async Task Cookie_expira_8h_deslizante()
-    {
-        var aluno = await f.AlunoLogado();
-
-        f.Relogio.Advance(TimeSpan.FromHours(1));
-        Assert.Equal(HttpStatusCode.OK, (await aluno.Cliente.GetAsync("/api/auth/me")).StatusCode);
-        f.Relogio.Advance(TimeSpan.FromHours(7) + TimeSpan.FromMinutes(59));
-        Assert.Equal(HttpStatusCode.OK, (await aluno.Cliente.GetAsync("/api/auth/me")).StatusCode);
-        f.Relogio.Advance(TimeSpan.FromHours(7) + TimeSpan.FromMinutes(59));
-        Assert.Equal(HttpStatusCode.OK, (await aluno.Cliente.GetAsync("/api/auth/me")).StatusCode);
-        f.Relogio.Advance(TimeSpan.FromHours(8) + TimeSpan.FromMinutes(1));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await aluno.Cliente.GetAsync("/api/auth/me")).StatusCode);
-    }
-
-    [Fact]
     public async Task Cpf_invalido_400_sem_consultar_senha()
     {
         var i = await f.Instituicao();

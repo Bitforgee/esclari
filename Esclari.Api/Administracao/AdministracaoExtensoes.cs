@@ -6,6 +6,7 @@ using Esclari.Api.Administracao.Matriculas;
 using Esclari.Api.Administracao.RespostasProntas;
 using Esclari.Api.Administracao.Setores;
 using Esclari.Api.Administracao.Usuarios;
+using Esclari.Api.Acesso;
 
 namespace Esclari.Api.Administracao;
 
@@ -20,6 +21,7 @@ public static class AdministracaoExtensoes
         CriarUsuario.Mapear(usuarios);
         AlterarUsuario.Mapear(usuarios);
         DesativarUsuario.Mapear(usuarios);
+        RedefinirDoisFatores.Mapear(usuarios);
         ListarTipos.Mapear(api.MapAdmin(Funcoes.TiposGerenciar, Funcoes.UsuariosGerenciar));
         var tipos = api.MapAdmin(Funcoes.TiposGerenciar);
         CriarTipo.Mapear(tipos);

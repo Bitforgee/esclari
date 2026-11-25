@@ -1,10 +1,14 @@
 POST /api/mcp/{slug}/ anonimo=False autorizacao=True limite=mcp
 POST /api/auth/login anonimo=True autorizacao=True limite=auth
 POST /api/auth/primeiro-acesso anonimo=True autorizacao=True limite=auth
-POST /api/auth/definir-senha anonimo=True autorizacao=True limite=-
+POST /api/auth/definir-senha anonimo=True autorizacao=True limite=auth
 POST /api/auth/logout anonimo=True autorizacao=True limite=-
 GET /api/auth/me anonimo=False autorizacao=True limite=-
 POST /api/auth/senha anonimo=False autorizacao=True limite=-
+POST /api/auth/codigo anonimo=True autorizacao=True limite=auth
+POST /api/auth/2fa/segredo anonimo=False autorizacao=True limite=-
+POST /api/auth/2fa anonimo=False autorizacao=True limite=auth
+DELETE /api/auth/2fa anonimo=False autorizacao=True limite=auth
 GET,POST /api/moodle/{slug}/login anonimo=True autorizacao=True limite=auth
 POST /api/moodle/{slug}/lancamento anonimo=True autorizacao=True limite=auth
 GET /api/moodle/{slug}/jwks anonimo=True autorizacao=True limite=-
@@ -67,6 +71,7 @@ GET /api/admin/usuarios anonimo=False autorizacao=True limite=-
 POST /api/admin/usuarios anonimo=False autorizacao=True limite=-
 PUT /api/admin/usuarios/{id:long} anonimo=False autorizacao=True limite=-
 POST /api/admin/usuarios/{id:long}/desativar anonimo=False autorizacao=True limite=-
+POST /api/admin/usuarios/{id:long}/redefinir-2fa anonimo=False autorizacao=True limite=-
 POST /api/admin/matriculas/importacao anonimo=False autorizacao=True limite=-
 GET /api/admin/setores anonimo=False autorizacao=True limite=-
 POST /api/admin/setores anonimo=False autorizacao=True limite=-

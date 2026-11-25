@@ -1925,6 +1925,45 @@ namespace Esclari.Api.Dados.Migracoes
                     b.ToTable("atendente_setor");
                 });
 
+            modelBuilder.Entity("Esclari.Api.Dados.Usuarios.CodigoRecuperacao", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("char(64)")
+                        .HasColumnName("hash");
+
+                    b.Property<long>("InstituicaoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("instituicao_id");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_em");
+
+                    b.Property<long>("UsuarioId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_codigo_recuperacao");
+
+                    b.HasIndex("InstituicaoId")
+                        .HasDatabaseName("ix_codigo_recuperacao_instituicao_id");
+
+                    b.HasIndex("UsuarioId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_codigo_recuperacao_usuario_id_hash");
+
+                    b.ToTable("codigo_recuperacao");
+                });
+
             modelBuilder.Entity("Esclari.Api.Dados.Usuarios.FuncaoDoTipo", b =>
                 {
                     b.Property<long>("Id")
@@ -2138,6 +2177,18 @@ namespace Esclari.Api.Dados.Migracoes
                     b.Property<long>("TipoUsuarioId")
                         .HasColumnType("bigint")
                         .HasColumnName("tipo_usuario_id");
+
+                    b.Property<string>("TotpSegredo")
+                        .HasColumnType("text")
+                        .HasColumnName("totp_segredo");
+
+                    b.Property<long?>("TotpUltimoPasso")
+                        .HasColumnType("bigint")
+                        .HasColumnName("totp_ultimo_passo");
+
+                    b.Property<int>("VersaoSessao")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_sessao");
 
                     b.HasKey("Id")
                         .HasName("pk_usuario");
@@ -2775,6 +2826,23 @@ namespace Esclari.Api.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_atendente_setor_usuarios_usuario_id");
+                });
+
+            modelBuilder.Entity("Esclari.Api.Dados.Usuarios.CodigoRecuperacao", b =>
+                {
+                    b.HasOne("Esclari.Api.Dados.Instituicao", null)
+                        .WithMany()
+                        .HasForeignKey("InstituicaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_codigo_recuperacao_instituicoes_instituicao_id");
+
+                    b.HasOne("Esclari.Api.Dados.Usuarios.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_codigo_recuperacao_usuarios_usuario_id");
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.Usuarios.FuncaoDoTipo", b =>

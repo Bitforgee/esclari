@@ -1,17 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import QRCode from 'qrcode'
+import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type ReactNode } from 'react'
 import { BotaoAcao } from '../acao'
 import { api } from '../api'
 import { useTema } from '../aparencia'
-import { Campo, descricaoDoCampo } from '../Campo'
+import { Campo } from '../Campo'
 import { ErroDe, errosDeCampo } from '../ErroDe'
 import { Alert } from '../ui/alert'
+import { CampoDoCodigo, emGrupos, QrCode, Toque } from '../SegundoFator'
 import { useConsulta } from '../ui/use-mobile'
 
 type Etapa = { etapa: 'CODIGO' | 'CADASTRAR'; segredo: string | null; uri: string | null }
-
-const emGrupos = (segredo: string) => segredo.match(/.{1,4}/g)?.join(' ') ?? segredo
 
 export function Moldura({ aviso, children }: { aviso?: string; children: ReactNode }) {
   const tema = useTema()
@@ -52,19 +50,6 @@ function Credenciais({ avancar }: { avancar: (e: Etapa) => void }) {
   )
 }
 
-const Toque = '(pointer: coarse)'
-
-function QrCode({ uri }: { uri: string }) {
-  const { data: svg } = useQuery({ queryKey: ['qr', uri], queryFn: () => QRCode.toString(uri, { type: 'svg', errorCorrectionLevel: 'H' }), staleTime: Infinity })
-  if (!svg) return null
-  return (
-    <div className="relative size-50">
-      <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)} alt="QR code para o aplicativo autenticador" width={200} height={200} className="size-50 rounded-md bg-white p-2" />
-      <img src="/marca/simbolo-pequeno.svg" alt="" width={40} height={40} className="absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-white p-1 text-black" />
-    </div>
-  )
-}
-
 function Cadastro({ etapa }: { etapa: Etapa }) {
   const toque = useConsulta(Toque)
   if (etapa.etapa !== 'CADASTRAR' || !etapa.segredo) return <p className="m-0 text-sm text-muted-foreground">Digite os 6 dígitos do aplicativo autenticador.</p>
@@ -84,8 +69,6 @@ function Cadastro({ etapa }: { etapa: Etapa }) {
   )
 }
 
-const ClasseDoCodigo = 'h-14 max-md:h-14 pointer-coarse:h-14 pl-[calc(0.75rem+0.5em)] text-center font-mono text-2xl md:text-2xl pointer-coarse:text-2xl tracking-[0.5em]'
-
 function Codigo({ etapa, entrou }: { etapa: Etapa; entrou: () => void }) {
   const [codigo, setCodigo] = useState('')
   const campo = useRef<HTMLInputElement>(null)
@@ -100,8 +83,7 @@ function Codigo({ etapa, entrou }: { etapa: Etapa; entrou: () => void }) {
   const enviar = (digitos: string) => {
     if (!confirmar.isPending) confirmar.mutate(digitos)
   }
-  const preencher = (texto: string) => {
-    const digitos = texto.replace(/\D/g, '').slice(0, 6)
+  const preencher = (digitos: string) => {
     setCodigo(digitos)
     if (digitos.length === 6) enviar(digitos)
   }
@@ -115,25 +97,7 @@ function Codigo({ etapa, entrou }: { etapa: Etapa; entrou: () => void }) {
       }}
     >
       <Cadastro etapa={etapa} />
-      <Campo
-        ref={campo}
-        id="codigo"
-        rotulo="Código de 6 dígitos"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        maxLength={6}
-        spellCheck={false}
-        className={ClasseDoCodigo}
-        value={codigo}
-        erro={erro}
-        aria-describedby={descricaoDoCampo('codigo', undefined, erro)}
-        onChange={(e) => preencher(e.target.value)}
-        onPaste={(e) => {
-          e.preventDefault()
-          preencher(e.clipboardData.getData('text'))
-        }}
-      />
+      <CampoDoCodigo campoRef={campo} valor={codigo} erro={erro} aoMudar={preencher} />
       <ErroDe erro={confirmar.error} campos={['codigo']} />
       <BotaoAcao type="submit" pendente={confirmar.isPending} className="h-11">
         Entrar

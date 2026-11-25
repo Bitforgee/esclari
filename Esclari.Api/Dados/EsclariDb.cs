@@ -25,6 +25,7 @@ public class EsclariDb(DbContextOptions<EsclariDb> options) : DbContext(options)
     public DbSet<Artigo> Artigos => Set<Artigo>();
     public DbSet<VersaoArtigo> VersoesArtigo => Set<VersaoArtigo>();
     public DbSet<TokenAcesso> Tokens => Set<TokenAcesso>();
+    public DbSet<CodigoRecuperacao> CodigosRecuperacao => Set<CodigoRecuperacao>();
     public DbSet<Conversa> Conversas => Set<Conversa>();
     public DbSet<MensagemConversa> MensagensConversa => Set<MensagemConversa>();
     public DbSet<CitacaoArtigo> Citacoes => Set<CitacaoArtigo>();
@@ -74,6 +75,7 @@ mb.ApplyConfiguration(new InstituicaoMapeamento());
         mb.ApplyConfiguration(new ArtigoMapeamento());
         mb.ApplyConfiguration(new VersaoArtigoMapeamento());
         mb.ApplyConfiguration(new TokenAcessoMapeamento());
+        mb.ApplyConfiguration(new CodigoRecuperacaoMapeamento());
         mb.ApplyConfiguration(new ConversaMapeamento());
         mb.ApplyConfiguration(new CitacaoArtigoMapeamento());
         mb.ApplyConfiguration(new DocumentoMapeamento());
@@ -133,12 +135,9 @@ mb.ApplyConfiguration(new InstituicaoMapeamento());
     {
         foreach (var e in ChangeTracker.Entries<IDaInstituicao>().Where(e => e.State == EntityState.Added))
         {
-            if (InstituicaoAtual is null)
-                throw new InvalidOperationException("Gravação sem instituição na sessão.");
-            if (e.Entity.InstituicaoId == 0)
-                e.Entity.InstituicaoId = InstituicaoAtual.Value;
-            else if (e.Entity.InstituicaoId != InstituicaoAtual)
-                throw new InvalidOperationException("Entidade de outra instituição.");
+            if (InstituicaoAtual is null) throw new InvalidOperationException("Gravação sem instituição na sessão.");
+            if (e.Entity.InstituicaoId == 0) e.Entity.InstituicaoId = InstituicaoAtual.Value;
+            else if (e.Entity.InstituicaoId != InstituicaoAtual) throw new InvalidOperationException("Entidade de outra instituição.");
         }
     }
 }

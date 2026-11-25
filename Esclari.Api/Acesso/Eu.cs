@@ -7,7 +7,7 @@ namespace Esclari.Api.Acesso;
 public sealed record Eu(Usuario Usuario, Instituicao Instituicao) : IRequest<IResult>
 {
     public sealed record Resposta(long Id, string Nome, string CpfMascarado, Resposta.DoTipo Tipo, IReadOnlyList<string> Permissoes, bool DeveTrocarSenha,
-        Resposta.DaInstituicao Instituicao, IReadOnlyList<Resposta.DaMatricula> Matriculas)
+        Resposta.DaInstituicao Instituicao, IReadOnlyList<Resposta.DaMatricula> Matriculas, bool DoisFatores)
     {
         public sealed record DoTipo(long Id, string Nome);
 
@@ -30,6 +30,6 @@ public sealed class EuHandler(EsclariDb db) : IRequestHandler<Eu, IResult>
             .Select(x => new Eu.Resposta.DaMatricula(x.Id, x.Numero, x.Curso!.Nome, x.Semestre, x.Situacao))
             .ToListAsync();
         return Results.Ok(new Eu.Resposta(u.Id, u.Nome, u.Cpf.Mascarado, new Eu.Resposta.DoTipo(u.TipoUsuarioId, u.Tipo!.Nome), u.FuncoesEfetivas(), u.DeveTrocarSenha,
-            new Eu.Resposta.DaInstituicao(i.Slug, i.Nome, i.Fuso), matriculas));
+            new Eu.Resposta.DaInstituicao(i.Slug, i.Nome, i.Fuso), matriculas, u.DoisFatores));
     }
 }

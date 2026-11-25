@@ -104,3 +104,15 @@ Rótulo e endereço do único botão de um e-mail (`AcaoDoEmail`). Anulável jun
 ## Instituição lembrada (chave `localStorage['esclari-instituicao']`)
 
 É o slug da última instituição cujos dados públicos carregaram neste aparelho. Mora só no navegador, grava em `GET /api/instituicoes/{slug}` com `200`, apaga com `404` do mesmo slug ou ao tocar em "Trocar de instituição". Com ela, `/` (a `Raiz`) vai direto para `/{slug}`; sem ela, a `Raiz` é a escolha da instituição (busca por nome em `GET /api/instituicoes?busca=`).
+
+## Verificação em 2 etapas (colunas `usuario.totp_segredo`, `usuario.totp_ultimo_passo`)
+
+Código de 6 dígitos de um aplicativo autenticador (TOTP), pedido depois da senha no login, na troca de senha e na criação de senha por link. É opcional por usuário e fica ativa quando `totp_segredo` não é nulo. O segredo é guardado protegido (`IDataProtector` de propósito `acesso.totp`) e `totp_ultimo_passo` impede o mesmo código de valer duas vezes. Fora do escopo: login pelo Moodle LTI.
+
+## Código de recuperação (tabela `codigo_recuperacao`)
+
+Um dos 10 códigos de uso único (`xxxx-xxxx`) gerados ao ativar a verificação em 2 etapas e mostrados uma só vez. Vale no lugar do código do aplicativo. Guardado só como hash SHA-256 do código sem hífen e em minúsculas; `usado_em` marca o uso.
+
+## Versão da sessão (coluna `usuario.versao_sessao`)
+
+Número copiado para a claim `versao` do cookie `esclari.auth`. Quando muda (troca de senha, desativar ou redefinir o 2FA), todas as sessões abertas do usuário caem com `401`. A sessão também cai com 1 h sem uso e 8 h depois do login (claim `inicio`).

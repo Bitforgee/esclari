@@ -33,6 +33,7 @@ export type Me = {
   tipo: { id: number; nome: string }
   permissoes: string[]
   deveTrocarSenha: boolean
+  doisFatores?: boolean
   instituicao: Instituicao
   matriculas: Matricula[]
 }

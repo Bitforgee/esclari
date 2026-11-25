@@ -37,7 +37,7 @@ function alternar<T>(lista: T[], valor: T) {
 
 const Colunas = [{ titulo: 'Nome' }, { titulo: 'CPF', largo: true }, { titulo: 'E-mail', largo: true }, { titulo: 'Tipo', largo: true }, { titulo: 'Situação' }, { titulo: '' }]
 
-function LinhaUsuario({ u, setores, editar, desativar, pendente, propria }: { u: Usuario; setores: Map<number, string>; editar: () => void; desativar: () => void; pendente: boolean; propria: boolean }) {
+function LinhaUsuario({ u, setores, editar, desativar, redefinir, pendente, propria }: { u: Usuario; setores: Map<number, string>; editar: () => void; desativar: () => void; redefinir: () => void; pendente: boolean; propria: boolean }) {
   const perfil = u.tipo.nome + (u.setores.length > 0 ? ` · ${u.setores.map((s) => setores.get(s)).join(', ')}` : '')
   return (
     <TableRow>
@@ -59,6 +59,7 @@ function LinhaUsuario({ u, setores, editar, desativar, pendente, propria }: { u:
         {u.ativo && (
           <MenuAcoes nome={u.nome} pendente={pendente}>
             <DropdownMenuItem onSelect={editar}>Editar</DropdownMenuItem>
+            {u.doisFatores && <DropdownMenuItem onSelect={redefinir}>Redefinir verificação em 2 etapas</DropdownMenuItem>}
             {!propria && (
               <>
                 <DropdownMenuSeparator />
@@ -165,6 +166,14 @@ function ConfirmarDesativacao({ usuario, fechar, confirmar }: { usuario?: Usuari
   )
 }
 
+function ConfirmarRedefinicao({ usuario, fechar, confirmar }: { usuario?: Usuario; fechar: () => void; confirmar: () => void }) {
+  return (
+    <Confirmar aberto={!!usuario} fechar={fechar} titulo={`Redefinir a verificação em 2 etapas de ${usuario?.nome}?`} botao="Redefinir" destrutivo confirmar={confirmar}>
+      O usuário vai entrar só com a senha até ativar de novo.
+    </Confirmar>
+  )
+}
+
 function useDadosDeUsuarios(tipoId: string) {
   const leituras = useLeituras<{ usuarios: Usuario[]; setores: Setor[]; tipos: Tipos }>({ usuarios: tipoId ? `/api/admin/usuarios?tipoId=${tipoId}` : '/api/admin/usuarios', setores: '/api/admin/setores', tipos: '/api/admin/tipos' })
   return { ...leituras, setores: leituras.dados?.setores ?? [], tipos: leituras.dados?.tipos.tipos ?? [] }
@@ -175,6 +184,7 @@ export function Usuarios() {
   const [tipoId, setTipoId] = useTipoNaUrl()
   const { dados, erro, recarregar, setores, tipos } = useDadosDeUsuarios(tipoId)
   const [desativar, setDesativar] = useState<Usuario>()
+  const [redefinir, setRedefinir] = useState<Usuario>()
   const [busca, setBusca] = useBuscaNaUrl()
   const acao = useGravacao(recarregar)
   const achar = (id: number) => dados?.usuarios.filter((u) => u.ativo && u.id === id).map(ficha)[0]
@@ -193,6 +203,12 @@ export function Usuarios() {
     acao.mutate({ chamar: () => api(`/api/admin/usuarios/${u.id}/desativar`, {}), aviso: 'Usuário desativado.' })
   }
 
+  function confirmarRedefinir() {
+    const u = redefinir!
+    setRedefinir(undefined)
+    acao.mutate({ chamar: () => api(`/api/admin/usuarios/${u.id}/redefinir-2fa`, {}), aviso: 'Verificação em 2 etapas redefinida.' })
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <Cabecalho botao="Novo usuário" Icone={Plus} aoClicar={() => abrir({ ...Novo })} />
@@ -209,7 +225,7 @@ export function Usuarios() {
         vazio={vazioDaBusca(busca, tipoId)}
       >
         {visiveis?.map((u) => (
-          <LinhaUsuario key={u.id} u={u} setores={nomes} editar={() => abrir(ficha(u))} desativar={() => setDesativar(u)} pendente={acao.isPending} propria={u.id === me.id} />
+          <LinhaUsuario key={u.id} u={u} setores={nomes} editar={() => abrir(ficha(u))} desativar={() => setDesativar(u)} redefinir={() => setRedefinir(u)} pendente={acao.isPending} propria={u.id === me.id} />
         ))}
       </Tabela>
       {mais}
@@ -219,6 +235,7 @@ export function Usuarios() {
       </Editor>
 
       <ConfirmarDesativacao usuario={desativar} fechar={() => setDesativar(undefined)} confirmar={confirmarDesativar} />
+      <ConfirmarRedefinicao usuario={redefinir} fechar={() => setRedefinir(undefined)} confirmar={confirmarRedefinir} />
     </div>
   )
 }

@@ -8,12 +8,13 @@ import { z } from 'zod'
 import { BotaoAcao } from '../acao'
 import { api, ErroApi } from '../api'
 import { Carregando } from '../Carregando'
-import { ErroDe } from '../ErroDe'
+import { ErroDe, errosDeCampo } from '../ErroDe'
 import { descricaoDoCampo } from '../Campo'
 import { cpfMascara, PropsDoCpf, soDigitos } from '../mascaras'
 import { instituicaoLembrada, lembrarInstituicao, urlDaImagem, useInstituicao, usePlaca, useTema, type InstituicaoPublica } from '../aparencia'
 import { telaInicial, useSessao } from '../sessao'
 import { Alert } from '../ui/alert'
+import { EntradaExpirada, EtapaDoCodigo } from './DoisFatores'
 import { Escolha } from './Escolha'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -123,7 +124,14 @@ function Entrada({ tela, children }: { tela?: string; children: ReactNode }) {
   )
 }
 
-type Props<T extends FieldValues> = { f: UseFormReturn<T>; nome: Path<T>; rotulo: string; dica?: string; mascara?: (texto: string) => string } & ComponentProps<'input'>
+type Props<T extends FieldValues> = {
+  f: UseFormReturn<T>
+  nome: Path<T>
+  rotulo: string
+  dica?: string
+  erroExterno?: string
+  mascara?: (texto: string) => string
+} & ComponentProps<'input'>
 
 function BotaoVerSenha({ visivel, alternar }: { visivel: boolean; alternar: () => void }) {
   return (
@@ -147,7 +155,7 @@ function DicaDoCampo({ nome, dica }: { nome: string; dica?: string }) {
   ) : null
 }
 
-function Campo<T extends FieldValues>({ f, nome, rotulo, dica, type, mascara, ...props }: Props<T>) {
+function Campo<T extends FieldValues>({ f, nome, rotulo, dica, erroExterno, type, mascara, ...props }: Props<T>) {
   const [visivel, setVisivel] = useState(false)
   const registro = f.register(nome)
   const onChange: typeof registro.onChange = (e) => {
@@ -155,12 +163,12 @@ function Campo<T extends FieldValues>({ f, nome, rotulo, dica, type, mascara, ..
     return registro.onChange(e)
   }
   const senha = type === 'password'
-  const erro = f.formState.errors[nome]?.message as string | undefined
+  const erro = erroExterno ?? (f.formState.errors[nome]?.message as string | undefined)
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={nome}>{rotulo}</Label>
       <div className="relative">
-        <Input id={nome} type={senha && visivel ? 'text' : type} aria-invalid={!!f.formState.errors[nome]} aria-describedby={descricaoDoCampo(nome, dica, erro)} className={senha ? 'pr-12' : undefined} {...props} {...registro} onChange={onChange} />
+        <Input id={nome} type={senha && visivel ? 'text' : type} aria-invalid={!!erro} aria-describedby={descricaoDoCampo(nome, dica, erro)} className={senha ? 'pr-12' : undefined} {...props} {...registro} onChange={onChange} />
         {senha && <BotaoVerSenha visivel={visivel} alternar={() => setVisivel((v) => !v)} />}
       </div>
       {erro && (
@@ -173,24 +181,25 @@ function Campo<T extends FieldValues>({ f, nome, rotulo, dica, type, mascara, ..
   )
 }
 
-function Formulario<T extends FieldValues>({ schema, enviar, botao, className, children }: {
+function Formulario<T extends FieldValues>({ schema, enviar, botao, className, campos, children }: {
   schema: z.ZodType<T>
   enviar: (v: T) => Promise<unknown>
   botao: string
   className?: string
-  children: (form: UseFormReturn<T>) => ReactNode
+  campos?: string[]
+  children: (form: UseFormReturn<T>, doServidor: Record<string, string>) => ReactNode
 }) {
   const form = useForm<T>({ resolver: zodResolver(schema as never) as Resolver<T> })
   const m = useMutation({ mutationFn: enviar })
   return (
     <>
       <form noValidate onSubmit={form.handleSubmit((v) => m.mutate(v))} className="flex flex-col gap-6">
-        {children(form)}
+        {children(form, errosDeCampo(m.error))}
         <BotaoAcao type="submit" pendente={m.isPending} className={className}>
           {botao}
         </BotaoAcao>
       </form>
-      {m.error && <Alert variant="destructive">{m.error.message}</Alert>}
+      <ErroDe erro={m.error} campos={campos} />
     </>
   )
 }
@@ -209,6 +218,8 @@ export function Login() {
   const [busca] = useSearchParams()
   const { isError, isPending, error, refetch } = useInstituicao(slug)
   const motivo = Object.hasOwn(VoltaDoMoodle, busca.get('moodle') ?? '') ? VoltaDoMoodle[busca.get('moodle')!] : undefined
+  const [pedeCodigo, setPedeCodigo] = useState(false)
+  const [aviso, setAviso] = useState<string>()
 
   if (isError)
     return (
@@ -233,25 +244,47 @@ export function Login() {
     )
 
   return (
-    <Entrada>
+    <Entrada tela={pedeCodigo ? 'Verificação em 2 etapas' : undefined}>
       {motivo && <Alert>{motivo}</Alert>}
-      <Formulario
-        schema={schemaLogin}
-        botao="Entrar"
-        className="w-full"
-        enviar={async (v) => {
-          const u = await api<{ permissoes: string[]; deveTrocarSenha: boolean }>('/api/auth/login', { instituicao: slug, ...v, cpf: soDigitos(v.cpf) })
-          navigate(`/${slug}/${telaInicial(u)}`)
-        }}
-      >
-        {(form) => (
-          <>
-            <p className="m-0 -mb-2 text-sm text-muted-foreground">Entre com seu CPF e sua senha.</p>
-            <Campo f={form} nome="cpf" rotulo="CPF" {...PropsDoCpf} mascara={cpfMascara} autoComplete="username" />
-            <Campo f={form} nome="senha" rotulo="Senha" type="password" autoComplete="current-password" />
-          </>
-        )}
-      </Formulario>
+      {aviso && <Alert>{aviso}</Alert>}
+      {pedeCodigo ? (
+        <EtapaDoCodigo
+          entrou={(u) => navigate(`/${slug}/${telaInicial(u)}`)}
+          expirou={() => {
+            setPedeCodigo(false)
+            setAviso(EntradaExpirada)
+          }}
+          voltar={() => setPedeCodigo(false)}
+        />
+      ) : (
+        <Formulario
+          schema={schemaLogin}
+          botao="Entrar"
+          className="w-full"
+          enviar={async (v) => {
+            setAviso(undefined)
+            const u = await api<{
+              etapa?: string
+              permissoes: string[]
+              deveTrocarSenha: boolean
+            }>('/api/auth/login', {
+              instituicao: slug,
+              ...v,
+              cpf: soDigitos(v.cpf),
+            })
+            if (u.etapa === 'CODIGO') setPedeCodigo(true)
+            else navigate(`/${slug}/${telaInicial(u)}`)
+          }}
+        >
+          {(form) => (
+            <>
+              <p className="m-0 -mb-2 text-sm text-muted-foreground">Entre com seu CPF e sua senha.</p>
+              <Campo f={form} nome="cpf" rotulo="CPF" {...PropsDoCpf} mascara={cpfMascara} autoComplete="username" />
+              <Campo f={form} nome="senha" rotulo="Senha" type="password" autoComplete="current-password" />
+            </>
+          )}
+        </Formulario>
+      )}
       <Link to={`/${slug}/primeiro-acesso`} className={LinkDeApoio}>
         Primeiro acesso ou esqueci minha senha
       </Link>
@@ -274,7 +307,16 @@ export function PrimeiroAcesso() {
           schema={z.object({ cpf: obrigatorio })}
           botao="Enviar link"
           className="w-full"
-          enviar={async (v) => setMensagem((await api<{ mensagem: string }>('/api/auth/primeiro-acesso', { instituicao: slug, cpf: soDigitos(v.cpf) })).mensagem)}
+          enviar={async (v) =>
+            setMensagem(
+              (
+                await api<{ mensagem: string }>('/api/auth/primeiro-acesso', {
+                  instituicao: slug,
+                  cpf: soDigitos(v.cpf),
+                })
+              ).mensagem,
+            )
+          }
         >
           {(form) => <Campo f={form} nome="cpf" rotulo="CPF" {...PropsDoCpf} mascara={cpfMascara} autoComplete="off" dica="Enviaremos um link para criar a senha no e-mail registrado na instituição." />}
         </Formulario>
@@ -290,6 +332,7 @@ export function DefinirSenha() {
   const { slug } = useParams()
   const [busca] = useSearchParams()
   const [pronto, setPronto] = useState(false)
+  const [pedeCodigo, setPedeCodigo] = useState(false)
   return (
     <Entrada tela="Criar senha">
       {pronto ? (
@@ -301,15 +344,35 @@ export function DefinirSenha() {
         </>
       ) : (
         <Formulario
-          schema={z.object({ novaSenha: obrigatorio })}
+          schema={z.object({
+            novaSenha: obrigatorio,
+            codigo: z.string().optional(),
+          })}
           botao="Salvar senha"
           className="w-full"
+          campos={['codigo']}
           enviar={async (v) => {
-            await api('/api/auth/definir-senha', { token: busca.get('token'), ...v })
-            setPronto(true)
+            try {
+              await api('/api/auth/definir-senha', {
+                token: busca.get('token'),
+                ...v,
+                codigo: v.codigo || undefined,
+              })
+              setPronto(true)
+            } catch (e) {
+              if (errosDeCampo(e).codigo) setPedeCodigo(true)
+              throw e
+            }
           }}
         >
-          {(form) => <Campo f={form} nome="novaSenha" rotulo="Nova senha" type="password" autoComplete="new-password" dica="De 8 a 128 caracteres." />}
+          {(form, doServidor) => (
+            <>
+              <Campo f={form} nome="novaSenha" rotulo="Nova senha" type="password" autoComplete="new-password" dica="De 8 a 128 caracteres." />
+              {pedeCodigo && (
+                <Campo f={form} nome="codigo" rotulo="Código do aplicativo" inputMode="numeric" autoComplete="one-time-code" erroExterno={doServidor.codigo} dica="Ou um código de recuperação." />
+              )}
+            </>
+          )}
         </Formulario>
       )}
     </Entrada>
@@ -324,7 +387,12 @@ export function TrocarSenha() {
     <div className="mx-auto flex max-w-sm flex-col gap-6">
       {me.deveTrocarSenha && <Alert>Troque a senha temporária para continuar.</Alert>}
       <Formulario
-        schema={z.object({ senhaAtual: obrigatorio, novaSenha: obrigatorio })}
+        schema={z.object({
+          senhaAtual: obrigatorio,
+          novaSenha: obrigatorio,
+          codigo: z.string().optional(),
+        })}
+        campos={['codigo']}
         botao="Salvar nova senha"
         enviar={async (v) => {
           await api('/api/auth/senha', v)
@@ -333,10 +401,13 @@ export function TrocarSenha() {
           navigate(`/${slug}/${telaInicial(atualizado)}`)
         }}
       >
-        {(form) => (
+        {(form, doServidor) => (
           <>
             <Campo f={form} nome="senhaAtual" rotulo="Senha atual" type="password" autoComplete="current-password" />
             <Campo f={form} nome="novaSenha" rotulo="Nova senha" type="password" autoComplete="new-password" dica="De 8 a 128 caracteres." />
+            {me.doisFatores && (
+              <Campo f={form} nome="codigo" rotulo="Código do aplicativo" inputMode="numeric" autoComplete="one-time-code" erroExterno={doServidor.codigo} dica="Ou um código de recuperação." />
+            )}
           </>
         )}
       </Formulario>
