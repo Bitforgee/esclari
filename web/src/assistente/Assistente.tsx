@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight, Hand, MessageCircleQuestion, ShieldAlert } from 'lucide-react'
-import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { ArrowUp, ChevronRight, Hand, MessageCircleQuestion, ShieldAlert, SquarePen } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { BotaoAcao, comAvisoDeLimite, useUmClique } from '../acao'
 import { api, type Matricula } from '../api'
 import { Contato, SimboloDoEsclari, temContato, urlDaImagem, useAparencia, type InstituicaoPublica } from '../aparencia'
 import { Estados, useChamado, type Anexo } from '../chamado'
 import { plural } from '../formatos'
 import { ProximoPasso } from '../chamados/Chamados'
-import { LinkDeAnexo } from '../LinkDeAnexo'
+import { imagensDe, LinkDeAnexo, type ImagemDaConversa } from '../LinkDeAnexo'
 import { Literal } from '../Literal'
 import { Balao } from '../Balao'
 import { Links, separarLinks } from '../LinksDaResposta'
@@ -21,6 +21,7 @@ import { Label } from '../ui/label'
 import { NativeSelect, NativeSelectOption } from '../ui/native-select'
 import { Spinner } from '../ui/spinner'
 import { Textarea } from '../ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { AjudaDosAnexos, BotaoAnexar, Selos, useAnexos, type Anexos } from './Anexos'
 
 type Tipo = 'resposta' | 'pergunta' | 'sem_base' | 'transferir' | 'fora_do_escopo'
@@ -110,6 +111,7 @@ function transferir(conversaId: number | undefined, descricao: string, matricula
 }
 
 function Conversa({ mensagens, fuso, digitando, foto, depois }: { mensagens: Mensagem[]; fuso: string; digitando: boolean; foto?: { src: string; alt: string }; depois: ReactNode }) {
+  const galeria: ImagemDaConversa[] = imagensDe(mensagens.flatMap((m) => m.anexos ?? []), '/api/conversas/anexos')
   return (
     <Conversation className="overflow-y-visible">
       <ConversationContent className="gap-2 px-0 py-2" scrollClassName="[scrollbar-gutter:auto]!">
@@ -117,7 +119,7 @@ function Conversa({ mensagens, fuso, digitando, foto, depois }: { mensagens: Men
           const { texto, links } = m.autor === 'ASSISTENTE' ? separarLinks(m.texto) : { texto: m.texto, links: [] }
           return (
             <Balao key={i} doAluno={m.autor === 'ALUNO'} texto={texto} comLinks={m.autor === 'ASSISTENTE'} em={m.em} fuso={fuso} foto={m.autor === 'ASSISTENTE' ? foto : undefined}>
-              {m.anexos?.map((a) => <LinkDeAnexo key={a.id} href={`/api/conversas/anexos/${a.id}`} nome={a.nome} tamanho={a.tamanho} />)}
+              {m.anexos?.map((a) => <LinkDeAnexo key={a.id} href={`/api/conversas/anexos/${a.id}`} nome={a.nome} tamanho={a.tamanho} tipo={a.tipo} galeria={galeria} />)}
               {links.length > 0 && <Links links={links} />}
               {m.tipo === 'resposta' && <div className="text-xs text-muted-foreground">{AvisoResposta}</div>}
             </Balao>
@@ -292,12 +294,12 @@ function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConv
       </div>
       {!noLimite && (
         <form onSubmit={enviar} className="flex flex-col gap-1">
-          <div data-testid="compositor" className="flex flex-col overflow-hidden rounded-sm border border-input bg-background focus-within:border-ring">
+          <div data-testid="compositor" className="flex flex-col overflow-hidden rounded-3xl border border-input bg-background focus-within:border-ring">
             <Selos anexos={anexos} />
             <Label htmlFor="mensagem" className="sr-only">
               Mensagem
             </Label>
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-2 p-2">
               <BotaoAnexar anexos={anexos} />
               <Textarea
                 id="mensagem"
@@ -308,12 +310,11 @@ function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConv
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 onKeyDown={(e) => enviarComEnter(e, vazio)}
-                placeholder="Escreva sua dúvida…"
+                placeholder="Pergunte sobre a sua instituição…"
                 className="max-h-[min(30dvh,calc(4lh_+_1.25rem))] min-h-11 flex-1 resize-none overflow-y-auto border-0 px-1 py-2.5"
               />
-              <Button type="submit" className="h-11 shrink-0" disabled={vazio}>
-                {pendente && <Spinner />}
-                Enviar
+              <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Enviar" aria-disabled={vazio} disabled={vazio}>
+                {pendente ? <Spinner /> : <ArrowUp aria-hidden="true" />}
               </Button>
             </div>
           </div>
@@ -398,6 +399,55 @@ function Confirmacao({ confirmar, fechar, pronto, confirmarAcao, ...pedido }: Mo
   )
 }
 
+function BotaoNovaConversa({ aoClicar }: { aoClicar: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="h-11 self-start" onClick={aoClicar}>
+          <SquarePen aria-hidden="true" />
+          Nova conversa
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Nova conversa (Ctrl+Shift+O)</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function ConfirmarNovaConversa({ aberto, fechar, confirmar }: { aberto: boolean; fechar: () => void; confirmar: () => void }) {
+  return (
+    <Dialog open={aberto} onOpenChange={(a) => !a && fechar()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Começar uma nova conversa?</DialogTitle>
+        </DialogHeader>
+        <p>A conversa atual não poderá ser retomada aqui.</p>
+        <DialogFooter>
+          <Button variant="outline" onClick={fechar}>
+            Voltar à conversa
+          </Button>
+          <Button onClick={confirmar}>Nova conversa</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function useAtalhoDaBarra() {
+  useEffect(() => {
+    const tecla = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"]')) return
+      const el = document.activeElement
+      if (el instanceof HTMLElement && (el.matches('input, textarea, select') || el.isContentEditable)) return
+      const campo = document.getElementById('mensagem')
+      if (!campo) return
+      e.preventDefault()
+      campo.focus()
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
+}
+
 function Encerrada({ desfecho }: { desfecho: string }) {
   return <Alert>{desfecho === 'RESOLVIDA_AUTOATENDIMENTO' ? 'Que bom que resolveu! Conversa encerrada.' : 'Conversa encerrada.'}</Alert>
 }
@@ -440,26 +490,69 @@ export function Assistente() {
   const [avaliada, setAvaliada] = useState<boolean>()
   const [explicar, setExplicar] = useState(false)
   const [confirmar, setConfirmar] = useState<Confirmar>()
+  const [nova, setNova] = useState(false)
+  const geracao = useRef(0)
+  const local = useLocation()
+  const primeiraVez = useRef(true)
   const { lideranca, falhou } = useLideranca(confirmar === 'atendente', conversaId, ativas, matriculaId)
   const anexos = useAnexos()
   const envio = useMutation({
-    mutationFn: (pedido: Envio) =>
-      enviarMensagem(pedido, anexos.escolhidos, conversaId, {
-        adicionar: (novas) => setMensagens((m) => [...m, ...novas]),
-        abrirConversa: setConversaId,
-        limparTexto: () => setTexto(''),
-        zerarAvaliacao: () => {
+    mutationFn: (pedido: Envio) => {
+      const g = geracao.current
+      const viva = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => {
+        if (g === geracao.current) f(...a)
+      }
+      return enviarMensagem(pedido, anexos.escolhidos, conversaId, {
+        adicionar: viva((novas: Mensagem[]) => setMensagens((m) => [...m, ...novas])),
+        abrirConversa: viva(setConversaId),
+        limparTexto: viva(() => setTexto('')),
+        zerarAvaliacao: viva(() => {
           setAvaliada(false)
           setExplicar(false)
-        },
-        enviou: anexos.enviou,
-      }),
+        }),
+        enviou: viva(anexos.enviou),
+      })
+    },
   })
   const acao = useMutation({ mutationFn: (passo: () => Promise<void>) => passo().catch(comAvisoDeLimite) })
   const mandar = useUmClique(envio.mutate)
   const fazer = useUmClique(acao.mutate)
   const { ultima, noLimite, destaque } = situacao(mensagens, explicar)
   const emConversa = conversaId !== undefined
+  const terminada = !!desfecho || !!transferido
+  const andamento = emConversa && !terminada
+  useAtalhoDaBarra()
+
+  function reiniciar() {
+    geracao.current += 1
+    envio.reset()
+    acao.reset()
+    setConversaId(undefined)
+    setMensagens([])
+    setTexto('')
+    setDesfecho(null)
+    setAvaliada(undefined)
+    setExplicar(false)
+    setTransferido(undefined)
+    setConfirmar(undefined)
+    setDescricao('')
+    setMatriculaId('')
+    anexos.reiniciar()
+    requestAnimationFrame(() => document.getElementById('mensagem')?.focus())
+  }
+
+  const pedirNova = () => (andamento ? setNova(true) : reiniciar())
+
+  useEffect(() => {
+    if (primeiraVez.current) {
+      primeiraVez.current = false
+      return
+    }
+    const pediu = (local.state as { nova?: number } | null)?.nova
+    if (!andamento) {
+      if (mensagens.length > 0 || terminada) reiniciar()
+    } else if (pediu) setNova(true)
+  }, [local.key])
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -498,6 +591,7 @@ export function Assistente() {
         <ShieldAlert aria-hidden="true" className="size-3.5 shrink-0" />
         {AvisoExterno}
       </p>
+      {mensagens.length > 0 && <BotaoNovaConversa aoClicar={pedirNova} />}
       {mensagens.length === 0 && <BoasVindas ap={ap} foto={foto} perguntar={(p) => mandar({ mensagem: p })} pendente={envio.isPending} />}
       <Conversa
         mensagens={mensagens}
@@ -513,15 +607,31 @@ export function Assistente() {
       />
       <Seguimento ultima={ultima} desfecho={desfecho} explicar={explicar} transferir={() => abrir('atendente')} pendente={acao.isPending} />
       {transferido ? (
-        <Transferido transferido={transferido} fuso={fuso} contato={ap.contato} />
+        <>
+          <Transferido transferido={transferido} fuso={fuso} contato={ap.contato} />
+          <BotaoNovaConversa aoClicar={pedirNova} />
+        </>
       ) : desfecho ? (
-        <Encerrada desfecho={desfecho} />
+        <>
+          <Encerrada desfecho={desfecho} />
+          <div className="mt-2">
+            <BotaoNovaConversa aoClicar={pedirNova} />
+          </div>
+        </>
       ) : (
         <div className="sticky bottom-[var(--barra,0px)] z-10 mt-auto bg-background pt-2 pb-1.5">
           <Entrada noLimite={noLimite} texto={texto} setTexto={setTexto} enviar={enviar} pendente={envio.isPending} destaque={destaque} emConversa={emConversa} confirmar={abrir} anexos={anexos} />
         </div>
       )}
       <Erro erro={acao.error} />
+      <ConfirmarNovaConversa
+        aberto={nova}
+        fechar={() => setNova(false)}
+        confirmar={() => {
+          setNova(false)
+          reiniciar()
+        }}
+      />
       <Confirmacao
         confirmar={confirmar}
         lideranca={lideranca}

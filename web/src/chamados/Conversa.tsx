@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Balao, Quebravel } from '../Balao'
 import { frase, type Chamado, type Evento, type Fonte, type MensagemChamado } from '../chamado'
 import { diaEHora, formatarData } from '../datas'
-import { LinkDeAnexo } from '../LinkDeAnexo'
+import { imagensDe, LinkDeAnexo, type ImagemDaConversa } from '../LinkDeAnexo'
 import { Literal } from '../Literal'
 import { Links, separarLinks } from '../LinksDaResposta'
 import { Marca } from '../Marca'
@@ -81,6 +81,7 @@ export function Transcricao({ c, fuso }: { c: Chamado; fuso: string }) {
   const [aberta, setAberta] = useState(false)
   if (c.transcricao.length === 0) return null
   const n = c.transcricao.length
+  const galeria = imagensDe(c.transcricao.flatMap((m) => m.anexos ?? []), '/api/conversas/anexos')
   return (
     <section className="flex flex-col gap-2">
       <h2 className="m-0">
@@ -95,7 +96,7 @@ export function Transcricao({ c, fuso }: { c: Chamado; fuso: string }) {
             const { texto, links } = m.autor === 'ASSISTENTE' ? separarLinks(m.texto) : { texto: m.texto, links: [] }
             return (
               <Balao key={i} doAluno={m.autor === 'ALUNO'} texto={texto} comLinks={m.autor === 'ASSISTENTE'} em={m.criadaEm} fuso={fuso}>
-                {m.anexos?.map((x) => <LinkDeAnexo key={x.id} href={`/api/conversas/anexos/${x.id}`} nome={x.nome} tamanho={x.tamanho} />)}
+                {m.anexos?.map((x) => <LinkDeAnexo key={x.id} href={`/api/conversas/anexos/${x.id}`} nome={x.nome} tamanho={x.tamanho} tipo={x.tipo} galeria={galeria} />)}
                 {links.length > 0 && <Links links={links} />}
                 {m.fontes?.map((f) => <FonteCitada key={`${f.tipo}-${f.versaoArtigoId}-${f.versaoDocumentoId}`} f={f} />)}
               </Balao>
@@ -107,10 +108,10 @@ export function Transcricao({ c, fuso }: { c: Chamado; fuso: string }) {
   )
 }
 
-function Mensagem({ m, fuso }: { m: MensagemChamado; fuso: string }) {
+function Mensagem({ m, fuso, galeria }: { m: MensagemChamado; fuso: string; galeria: ImagemDaConversa[] }) {
   return (
     <Balao doAluno={m.doAluno} autor={m.autor} nota={m.tipo === 'NOTA'} texto={m.texto} em={m.criadaEm} fuso={fuso}>
-      {m.anexos?.map((x) => <LinkDeAnexo key={x.id} href={`/api/anexos/${x.id}`} nome={x.nome} tamanho={x.tamanho} />)}
+      {m.anexos?.map((x) => <LinkDeAnexo key={x.id} href={`/api/anexos/${x.id}`} nome={x.nome} tamanho={x.tamanho} tipo={x.tipo} galeria={galeria} />)}
     </Balao>
   )
 }
@@ -144,6 +145,7 @@ export function LinhaDoTempo({ mensagens, eventos, fuso }: { mensagens: Mensagem
   const [comEventos, setComEventos] = useState(true)
   const lista = useRef<HTMLOListElement>(null)
   const itens = sequencia(mensagens, eventos, comEventos)
+  const galeria = imagensDe(mensagens.flatMap((m) => m.anexos ?? []), '/api/anexos')
   const longa = useMaisQueUmaTela(lista)
   return (
     <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
@@ -165,7 +167,7 @@ export function LinhaDoTempo({ mensagens, eventos, fuso }: { mensagens: Mensagem
             </li>
           ) : (
             <li key={i.chave} className="flex scroll-mb-[52dvh] flex-col">
-              <Mensagem m={i.mensagem!} fuso={fuso} />
+              <Mensagem m={i.mensagem!} fuso={fuso} galeria={galeria} />
             </li>
           ),
         )}

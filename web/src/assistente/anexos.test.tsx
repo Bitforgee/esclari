@@ -15,7 +15,7 @@ function assistente(rotas: Record<string, Rota> = {}) {
 
 const arquivo = (nome: string, tipo = 'image/png') => new File(['conteudo'], nome, { type: tipo })
 const seletor = () => document.querySelector<HTMLInputElement>('input[type="file"]')!
-const selos = () => within(screen.getByRole('list', { name: 'Arquivos escolhidos' })).getAllByRole('listitem').map((s) => s.textContent)
+const selos = () => within(screen.getByRole('list', { name: 'Arquivos escolhidos' })).getAllByRole('listitem').map((s) => s.querySelector('img')?.getAttribute('alt') ?? s.querySelector('.truncate')?.textContent)
 const anexar = () => screen.getByRole('button', { name: 'Anexar arquivo' })
 
 async function escolher(...nomes: string[]) {
@@ -52,6 +52,7 @@ describe('anexos na conversa com o assistente', () => {
     await escolher('boleto.png', 'comprovante.pdf')
 
     expect(selos()).toEqual(['boleto.png', 'comprovante.pdf'])
+    expect(screen.getByText('PDF')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remover boleto.png' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remover comprovante.pdf' })).toBeInTheDocument()
 
@@ -96,11 +97,10 @@ describe('anexos na conversa com o assistente', () => {
     await enviar()
 
     const balao = (await screen.findByText('esse boleto está certo?')).closest('.is-user, .is-assistant') as HTMLElement
-    await waitFor(() => expect(within(balao).getAllByRole('link')).toHaveLength(2))
-    expect(within(balao).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
-      ['boleto.png', '/api/conversas/anexos/41'],
-      ['extrato.pdf', '/api/conversas/anexos/42'],
-    ])
+    await waitFor(() => expect(within(balao).getAllByRole('link')).toHaveLength(1))
+    expect(within(balao).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['extrato.pdf', '/api/conversas/anexos/42']])
+    expect(within(balao).getByRole('img', { name: 'boleto.png' })).toHaveAttribute('src', '/api/conversas/anexos/41')
+    expect(within(balao).getByRole('button', { name: 'Ver imagem boleto.png' })).toBeInTheDocument()
     const form = corpos[0] as FormData
     expect(form).toBeInstanceOf(FormData)
     expect(form.get('mensagem')).toBe('esse boleto está certo?')

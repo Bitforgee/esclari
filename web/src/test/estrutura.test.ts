@@ -6,7 +6,7 @@ const texto = (arquivo: string) => fontes[`/src/${arquivo}`]
 
 const Fatias = ['acesso', 'administracao', 'assistente', 'chamados', 'conhecimento', 'indicadores', 'plataforma']
 const SemTela = ['ui', 'ilustracoes']
-const Raiz = ['App.tsx', 'Autenticado.tsx', 'acao.tsx', 'api.ts', 'AvisosPush.tsx', 'datas.ts', 'main.tsx', 'push.ts', 'sessao.ts', 'sw.test.ts', 'sw.ts', 'tempo-real.ts', 'tempo-real.test.ts', 'tabela.test.tsx', 'aparencia.test.tsx', 'ux.test.tsx', 'links.test.tsx', 'identidade.test.tsx', 'guidelinesGlobal.test.ts', 'guidelinesCampos.test.tsx', 'guidelinesRascunho.test.tsx', 'guidelinesListas.test.tsx', 'guidelinesConfirmar.test.tsx', 'guidelinesToque.test.tsx', 'guidelinesAnuncio.test.tsx', 'guidelinesFormatos.test.tsx', 'guidelinesUrl.test.tsx', 'guidelinesRotulos.test.tsx', 'iconeJpeg.test.tsx', 'mascaras.test.ts']
+const Raiz = ['App.tsx', 'atalhos.tsx', 'Autenticado.tsx', 'acao.tsx', 'api.ts', 'AvisosPush.tsx', 'datas.ts', 'main.tsx', 'push.ts', 'sessao.ts', 'sw.test.ts', 'sw.ts', 'tempo-real.ts', 'tempo-real.test.ts', 'tabela.test.tsx', 'aparencia.test.tsx', 'ux.test.tsx', 'links.test.tsx', 'identidade.test.tsx', 'guidelinesGlobal.test.ts', 'guidelinesCampos.test.tsx', 'guidelinesRascunho.test.tsx', 'guidelinesListas.test.tsx', 'guidelinesConfirmar.test.tsx', 'guidelinesToque.test.tsx', 'guidelinesAnuncio.test.tsx', 'guidelinesFormatos.test.tsx', 'guidelinesUrl.test.tsx', 'guidelinesRotulos.test.tsx', 'iconeJpeg.test.tsx', 'mascaras.test.ts']
 const SoDaUi = /from ['"](?:radix-ui|@radix-ui\/[^'"]+|class-variance-authority|use-stick-to-bottom|clsx|tailwind-merge)['"]/
 const ForaDaUi = /(?:from|import)\s*['"](?:\.\.\/|@\/(?!ui\/))/
 const pasta = (arquivo: string) => (arquivo.includes('/') ? arquivo.split('/')[0] : '')

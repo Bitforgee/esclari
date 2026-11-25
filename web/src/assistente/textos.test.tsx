@@ -22,7 +22,7 @@ const Assistente = [
   'Confirmar transferência',
   'Falar com atendente',
   'Encerrar conversa',
-  'Enviar',
+  'Nova conversa',
   'Falar com um atendente?',
   'Encerrar a conversa?',
   'Sua conversa será enviada a um atendente da instituição, que responde por aqui.',
@@ -78,7 +78,7 @@ describe('textos', () => {
 
     let montada = assistente()
     const campo = await screen.findByLabelText('Mensagem')
-    expect(campo).toHaveAttribute('placeholder', 'Escreva sua dúvida…')
+    expect(campo).toHaveAttribute('placeholder', 'Pergunte sobre a sua instituição…')
     t.conferir(tela())
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'foto.png', { type: 'image/png' }))
     await screen.findByText('PDF ou foto, até 10 MB')

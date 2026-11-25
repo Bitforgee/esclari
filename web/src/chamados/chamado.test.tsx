@@ -116,10 +116,8 @@ describe('chamado', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /^Conversa com o assistente/ }))
     const balao = (await screen.findByText('esse boleto está certo?')).closest('.is-user, .is-assistant') as HTMLElement
-    expect(within(balao).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
-      ['boleto.png', '/api/conversas/anexos/41'],
-      ['extrato.pdf', '/api/conversas/anexos/42'],
-    ])
+    expect(within(balao).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['extrato.pdf', '/api/conversas/anexos/42']])
+    expect(within(balao).getByRole('img', { name: 'boleto.png' })).toHaveAttribute('src', '/api/conversas/anexos/41')
     for (const texto of ['Posso transferir você.', 'quero um atendente'])
       expect(within((screen.getByText(texto)).closest('.is-user, .is-assistant') as HTMLElement).queryByRole('link')).not.toBeInTheDocument()
   })

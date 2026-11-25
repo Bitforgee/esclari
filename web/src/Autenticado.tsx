@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookText, ChartColumn, ClipboardList, ChevronLeft, CircleAlert, CircleUser, FileText, Inbox, LayoutGrid, ListChecks, LogOut, MessageCircle, Menu as IconeMenu, Monitor, Moon, MoonStar, Palette, Phone, Plug, Settings, Sun, Upload, UserCog, Users } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link as RouterLink, Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate, useParams } from 'react-router'
+import { DialogoDeAtalhos, useAtalhosGlobais } from './atalhos'
 import { api, ErroApi, type Me } from './api'
 import { Carregando } from './Carregando'
 import { ErroDe } from './ErroDe'
@@ -451,6 +452,7 @@ function Casca({ me, slug, ap }: { me: Me; slug?: string; ap: InstituicaoPublica
   const barra = useBarra()
   const sair = useSair()
   const { abas, comBarra, deitado, voltar } = useModo(me, slug)
+  const atalhos = useAtalhosGlobais(me, slug)
   const setMe = (novo: Me) => cliente.setQueryData(['me'], novo)
   const altura = deitado ? AlturaDaBarraDeitada : AlturaDaBarra
   useAlturaDaBarra(comBarra ? altura : undefined)
@@ -466,6 +468,7 @@ function Casca({ me, slug, ap }: { me: Me; slug?: string; ap: InstituicaoPublica
         </div>
       </SidebarInset>
       {comBarra && <BarraDeAbas slug={slug} permissoes={me.permissoes} deitado={deitado} />}
+      <DialogoDeAtalhos aberto={atalhos.aberto} fechar={atalhos.fechar} permissoes={me.permissoes} />
     </SidebarProvider>
   )
 }
