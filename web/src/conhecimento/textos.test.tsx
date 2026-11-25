@@ -10,7 +10,7 @@ const Artigos = [
   'Nenhum artigo', 'Os artigos são a base das respostas do assistente.', 'Versão', 'Validade', 'Situação',
   'Novo artigo', 'Editar artigo', 'Salvar cria uma nova versão; as anteriores ficam guardadas.',
   'O artigo nasce como rascunho e só entra na base do assistente quando for ativado.',
-  'Título', 'Perguntas relacionadas (uma por linha)', 'Categoria', 'Escolha a categoria', 'Resposta', 'Links (um por linha, com https://)',
+  'Título', 'Perguntas relacionadas (uma por linha)', 'Categoria', 'Escolha a categoria', 'Resposta', 'Links (um por linha, com https://)', 'Anexar PDF',
   'Válido de (opcional)', 'Válido até (opcional)', 'Cancelar', 'Salvar artigo', 'Escolher validade no calendário',
   'Ativar o artigo?', 'O assistente passa a usar este artigo nas respostas aos alunos.', 'Ativar artigo', 'Arquivar o artigo?', '“', '” sai da base do assistente. As conversas que já o citaram continuam como estão.', 'Voltar',
   'Artigo salvo.', 'Artigo ativado.', 'Artigo arquivado.',

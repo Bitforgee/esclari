@@ -39,7 +39,7 @@ public static class BuscarFontes
     public static async Task<Validade> NovaValidade(this EsclariDb db, TimeProvider relogio, Prazos prazos) =>
         new(await db.Hoje(relogio), prazos.ValidadeConhecimentoMeses);
 
-    public static async Task<List<Fonte>> Buscar(EsclariDb db, float[] vetor, DateOnly hoje, int k)
+    public static async Task<List<Fonte>> Buscar(EsclariDb db, float[] vetor, DateOnly hoje, int k, string urlBase)
     {
         var consulta = new Vector(vetor);
         var (artigos, documentos) = (ArtigosBuscaveis(db, hoje), DocumentosBuscaveis(db, hoje));
@@ -58,8 +58,16 @@ public static class BuscarFontes
             }).ToListAsync();
         var idsArtigo = achados.Where(a => a.VersaoArtigoId != null).Select(a => a.VersaoArtigoId!.Value).ToList();
         var links = await db.VersoesArtigo.Where(v => idsArtigo.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Links);
-        return achados.Select(a => new Fonte(a.Id, a.Titulo, a.Texto, a.VersaoArtigoId is { } v ? links[v] : [], a.Distancia, a.ArtigoId)).ToList();
+        var anexos = await DocumentosAtivos(db, links.Values.SelectMany(l => l).Select(LinksDeArtigo.Documento).OfType<long>().ToList(), hoje);
+        return achados.Select(a => new Fonte(a.Id, a.Titulo, a.Texto, a.VersaoArtigoId is { } v ? LinksEntregues(links[v], anexos, urlBase) : [], a.Distancia, a.ArtigoId)).ToList();
     }
+
+    static async Task<HashSet<long>> DocumentosAtivos(EsclariDb db, List<long> ids, DateOnly hoje) =>
+        ids.Count == 0 ? [] : [.. await db.Documentos.Where(d => ids.Contains(d.Id) && d.Estado == EstadosDocumento.Ativo && d.ValidoAte >= hoje).Select(d => d.Id).ToListAsync()];
+
+    static List<string> LinksEntregues(List<string> links, HashSet<long> documentos, string urlBase) =>
+        [.. links.Where(l => !LinksDeArtigo.DeTerceiros(l) && (LinksDeArtigo.Documento(l) is not { } id || documentos.Contains(id)))
+            .Select(l => LinksDeArtigo.Documento(l) is { } id ? $"{urlBase}/api/documentos/{id}/arquivo" : l)];
 
     public class CategoriaCitada
     {

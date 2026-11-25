@@ -3,7 +3,7 @@ using Esclari.Api.Dados;
 
 namespace Esclari.Api.Conhecimento.Artigos;
 
-public sealed record ArtigoResposta(long Id, string Estado, string? Indexacao, long CategoriaId, string Categoria, DateOnly? VisivelDe, DateOnly? VisivelAte, DateOnly ValidoAte, string Validade, ArtigoResposta.DaVersao Versao, string? OrigemChamado)
+public sealed record ArtigoResposta(long Id, string Estado, string? Indexacao, long CategoriaId, string Categoria, DateOnly? VisivelDe, DateOnly? VisivelAte, DateOnly ValidoAte, string Validade, ArtigoResposta.DaVersao Versao, string? OrigemChamado, bool ArquivoExterno)
 {
     public sealed record DaVersao(long Id, int Numero, string Titulo, IReadOnlyList<string> Perguntas, string Resposta, IReadOnlyList<string> Links, DateTime CriadaEm);
 
@@ -11,7 +11,7 @@ public sealed record ArtigoResposta(long Id, string Estado, string? Indexacao, l
     {
         var v = a.UltimaVersao;
         return new(a.Id, a.Estado, indexacao.GetValueOrDefault(v.Id), a.CategoriaId, categoria, a.VisivelDe, a.VisivelAte, a.ValidoAte, Dados.Validade.Situacao(a.ValidoAte, hoje),
-            new(v.Id, v.Numero, v.Titulo, v.Perguntas, v.Resposta, v.Links, v.CriadaEm), a.OrigemChamadoId is { } c ? origens.GetValueOrDefault(c) : null);
+            new(v.Id, v.Numero, v.Titulo, v.Perguntas, v.Resposta, v.Links, v.CriadaEm), a.OrigemChamadoId is { } c ? origens.GetValueOrDefault(c) : null, v.Links.Any(LinksDeArtigo.DeTerceiros));
     }
 
     public static Task<Dictionary<long, string>> Origens(EsclariDb db, IEnumerable<Artigo> artigos)

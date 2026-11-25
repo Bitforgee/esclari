@@ -88,6 +88,9 @@ public static class CargaValidacao
         if (a.Perguntas is null || a.Perguntas.Count == 0 || a.Perguntas.Any(string.IsNullOrWhiteSpace)) yield return $"artigos[{i}].perguntas: informe ao menos uma pergunta";
         if (string.IsNullOrWhiteSpace(a.Resposta)) yield return $"artigos[{i}].resposta: obrigatória";
         foreach (var (l, j) in Indexados(a.Links))
+        {
             if (!l.StartsWith("https://") && !l.StartsWith("http://")) yield return $"artigos[{i}].links[{j}]: deve começar com https:// ou http://";
+            else if (LinksDeArtigo.DeTerceiros(l)) yield return $"artigos[{i}].links[{j}]: arquivo hospedado fora do Esclari; envie o PDF em Documentos depois da implantação";
+        }
     }
 }

@@ -47,6 +47,7 @@ POST /api/tempo-real/negotiate anonimo=False autorizacao=True limite=-
 GET /api/artigos/versoes/{id:long} anonimo=False autorizacao=True limite=-
 POST /api/chamados/{numero}/artigo anonimo=False autorizacao=True limite=-
 GET /api/documentos/versoes/{id:long} anonimo=False autorizacao=True limite=-
+GET /api/documentos/{id:long}/arquivo anonimo=False autorizacao=True limite=-
 GET /api/indicadores anonimo=False autorizacao=True limite=-
 GET /api/indicadores/detalhe anonimo=False autorizacao=True limite=-
 GET /api/admin/aparencia anonimo=False autorizacao=True limite=-

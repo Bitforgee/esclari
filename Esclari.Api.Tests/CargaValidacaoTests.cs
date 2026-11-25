@@ -46,9 +46,10 @@ public class CargaValidacaoTests
                 ["artigos[0].perguntas: informe ao menos uma pergunta", "artigos[1].perguntas: informe ao menos uma pergunta"]),
             ("artigo sem resposta", Arquivo(artigos: [Artigo(resposta: null)]), ["artigos[0].resposta: obrigatória"]),
             ("link sem http(s)", Arquivo(artigos: [Artigo(links: ["https://a.br", "ftp://b.br"])]), ["artigos[0].links[1]: deve começar com https:// ou http://"]),
+            ("link de arquivo de terceiros", Arquivo(artigos: [Artigo(links: ["https://a.br", "https://dropbox.com/s/x"])]), ["artigos[0].links[1]: arquivo hospedado fora do Esclari; envie o PDF em Documentos depois da implantação"]),
             ("categoria do artigo inexistente", Arquivo(artigos: [Artigo(categoria: "Estágio")]), ["artigos[0].categoria: categoria \"Estágio\" não existe"]),
         };
-        Assert.Equal(16, casos.Length);
+        Assert.Equal(17, casos.Length);
         foreach (var (motivo, arquivo, esperado) in casos)
             Assert.True(esperado.SequenceEqual(Erros(arquivo)), $"{motivo}: [{string.Join(" | ", Erros(arquivo))}]");
 
