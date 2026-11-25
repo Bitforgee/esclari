@@ -152,6 +152,19 @@ public class IndicadoresTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
+    public async Task Fora_do_escopo_nao_conta_como_sem_base()
+    {
+        var m = await Criar();
+        var a = await f.Usuario(m.I, [Papeis.Aluno]);
+        await Conversa(m, a, Base, null, ["fora_do_escopo"]);
+        await Conversa(m, a, Base, null, ["sem_base"]);
+
+        var j = await Pedir(m.Admin);
+
+        Assert.Equal(0.5, Num(j, "taxaPerguntasSemArtigo"));
+    }
+
+    [Fact]
     public async Task Desconta_aguardando_aluno()
     {
         var m = await Criar();

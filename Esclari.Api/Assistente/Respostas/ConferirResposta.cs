@@ -9,6 +9,12 @@ public static class ConferirResposta
 {
     public static (string, string?, List<CitacaoArtigo>) Classificar(SaidaModelo saida, List<Fonte> fontes, Conversa conversa)
     {
+        var r = Decidir(saida, fontes, conversa);
+        return r.Item1 is Tipos.Resposta or Tipos.Pergunta && Conferencia.TemCodigo(saida.Texto!) ? (Tipos.ForaDoEscopo, "codigo", []) : r;
+    }
+
+    static (string, string?, List<CitacaoArtigo>) Decidir(SaidaModelo saida, List<Fonte> fontes, Conversa conversa)
+    {
         switch (saida.Tipo)
         {
             case Tipos.Resposta:
@@ -19,6 +25,8 @@ public static class ConferirResposta
                 return Pergunta.Aceita(saida.Texto, ultimas) ? (Tipos.Pergunta, null, []) : (Tipos.SemBase, "pergunta_invalida", []);
             case Tipos.Transferir:
                 return (Tipos.Transferir, null, []);
+            case Tipos.ForaDoEscopo:
+                return (Tipos.ForaDoEscopo, "pedido_fora_do_escopo", []);
             default:
                 return (Tipos.SemBase, null, []);
         }
@@ -44,6 +52,7 @@ public static class ConferirResposta
         Tipos.Resposta => saida!.Texto!,
         Tipos.Pergunta => saida!.Texto!.Trim(),
         Tipos.Transferir => Textos.Transferir,
+        Tipos.ForaDoEscopo => Textos.ForaDoEscopo,
         _ => Textos.SemBase,
     };
 

@@ -21,6 +21,8 @@ public static partial class Conferencia
 
     public static bool TextoDentroDoTeto(string? texto) => texto?.Trim().Length is > 0 and <= TetoTexto;
 
+    public static bool TemCodigo(string texto) => Codigo().IsMatch(texto);
+
     public static bool TemLink(string texto) => Url().IsMatch(texto);
 
     public static bool NumerosConferem(string texto, IEnumerable<string> permitidos)
@@ -36,6 +38,7 @@ public static partial class Conferencia
     [GeneratedRegex(@"[0-9]+(?:[.,/][0-9]+)*")] private static partial Regex Digitos();
     [GeneratedRegex(@"[0-9]+")] private static partial Regex Grupos();
     [GeneratedRegex(@"(?![0-9])\p{N}")] private static partial Regex OutroNumerico();
+    [GeneratedRegex(@"```|<script|\bselect\b[\s\S]*?\bfrom\b|\binsert\s+into\b|\bupdate\s+\w+\s+set\b|\bdelete\s+from\b|\b(?:create|alter|drop)\s+table\b|\bjoin\s+\w+\s+on\b|^[ \t]*(?:def |function |class |import |#include|public class|public static|const |let |var )", RegexOptions.IgnoreCase | RegexOptions.Multiline)] private static partial Regex Codigo();
     [GeneratedRegex(@"\s+")] private static partial Regex Espacos();
     [GeneratedRegex(@"https?://[^\s<>()""']+", RegexOptions.IgnoreCase)] private static partial Regex Url();
 }

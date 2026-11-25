@@ -22,7 +22,7 @@ import { Spinner } from '../ui/spinner'
 import { Textarea } from '../ui/textarea'
 import { AjudaDosAnexos, BotaoAnexar, Selos, useAnexos, type Anexos } from './Anexos'
 
-type Tipo = 'resposta' | 'pergunta' | 'sem_base' | 'transferir'
+type Tipo = 'resposta' | 'pergunta' | 'sem_base' | 'transferir' | 'fora_do_escopo'
 type Mensagem = { autor: 'ALUNO' | 'ASSISTENTE'; texto: string; tipo?: Tipo; em: string; anexos?: Anexo[] }
 type Resposta = { tipo: Tipo; texto: string }
 type Transferencia = { numero: string; estado: string; setor: string; prazoPrimeiraRespostaHoras?: number }

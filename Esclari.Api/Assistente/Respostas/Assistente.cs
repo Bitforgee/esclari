@@ -53,7 +53,7 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
         var (tipoFinal, motivo, citacoes) = motivoDoProvedor is null ? ConferirResposta.Classificar(saida!, fontes, conversa) : (Tipos.SemBase, motivoDoProvedor, []);
 
         if (motivo is not null)
-            log.LogWarning("Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId})", motivo, conversa.InstituicaoId, conversa.Id);
+            log.LogWarning("Assistente respondeu {TipoFinal} por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId})", tipoFinal, motivo, conversa.InstituicaoId, conversa.Id);
         log.LogInformation(
             "Chamada ao provedor de IA: instituicao={InstituicaoId} modelo={Modelo} duracaoMs={DuracaoMs} entradaComCache={EntradaComCache} entradaSemCache={EntradaSemCache} saida={TokensSaida} tipoDevolvido={TipoDevolvido} tipoFinal={TipoFinal} artigos={Artigos} anexos={Anexos}",
             conversa.InstituicaoId, modelo, (long)relogio.GetElapsedTime(inicio).TotalMilliseconds, uso.ComCache, uso.SemCache, uso.Saida,
