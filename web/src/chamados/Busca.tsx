@@ -70,7 +70,9 @@ export const etiquetasDe = (f: Filtros, o?: Opcoes): Etiqueta[] =>
 
 export const semAs = (f: Filtros, chaves: (keyof Filtros)[]): Filtros => ({ ...f, ...Object.fromEntries(chaves.map((k) => [k, SemFiltros[k]])) })
 
-export function CampoDeBusca({ q, buscar }: { q: string; buscar: (q: string) => void }) {
+export const RotuloDaBusca = 'Buscar por número, título ou aluno'
+
+export function CampoDeBusca({ q, buscar, rotulo = RotuloDaBusca }: { q: string; buscar: (q: string) => void; rotulo?: string }) {
   const [texto, setTexto] = useState(q)
   const ultima = useRef(buscar)
   ultima.current = buscar
@@ -88,9 +90,9 @@ export function CampoDeBusca({ q, buscar }: { q: string; buscar: (q: string) => 
   return (
     <form role="search" onSubmit={enviar} className="min-w-0 flex-1 md:max-w-sm">
       <Label htmlFor="busca-chamados" className="sr-only">
-        Buscar por número, título ou aluno
+        {rotulo}
       </Label>
-      <Input id="busca-chamados" type="search" enterKeyHint="search" autoComplete="off" placeholder="Buscar por número, título ou aluno" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <Input id="busca-chamados" type="search" enterKeyHint="search" autoComplete="off" placeholder={rotulo} value={texto} onChange={(e) => setTexto(e.target.value)} />
     </form>
   )
 }

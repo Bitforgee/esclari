@@ -9,6 +9,9 @@ import { TableCell, TableRow } from '../ui/table'
 import { AlarmClock, Inbox, MessageSquare, SearchX } from 'lucide-react'
 import { BotaoAcao } from '../acao'
 import { plural } from '../formatos'
+import { useBuscaNaUrl } from '../urlDaTela'
+import { Label } from '../ui/label'
+import { NativeSelect } from '../ui/native-select'
 import { BotoesDaBusca, CampoDeBusca, consultaDaApi, Etiquetas, etiquetasDe, lerFiltros, PainelDeFiltros, paraUrl, rotuloDaOrdem, semAs, SemFiltros, type Escopo, type Filtros, type Opcoes } from './Busca'
 import { Button } from '../ui/button'
 import { abertoHa } from '../datas'
@@ -113,18 +116,83 @@ function LinhaDaTabela<T extends ItemMeu>({ c, caminho, aberto, largas, fila }: 
   )
 }
 
+const Situacoes = [
+  { valor: 'andamento', rotulo: 'Em andamento', estados: ['ABERTO', 'EM_ATENDIMENTO'] },
+  { valor: 'aguardando', rotulo: 'Aguardando você', estados: ['AGUARDANDO_ALUNO'] },
+  { valor: 'encerradas', rotulo: 'Encerradas', estados: ['RESOLVIDO', 'FECHADO'] },
+]
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+function useSituacaoNaUrl() {
+  const [params, setParams] = useSearchParams()
+  const escolhida = Situacoes.find((s) => s.valor === params.get('situacao'))
+  const escolher = (valor: string) =>
+    setParams(
+      (anterior) => {
+        const proximo = new URLSearchParams(anterior)
+        if (valor) proximo.set('situacao', valor)
+        else proximo.delete('situacao')
+        return proximo
+      },
+      { replace: true },
+    )
+  return [escolhida, escolher] as const
+}
+
+function FiltroDasSolicitacoes({ q, buscar, situacao, escolher }: { q: string; buscar: (q: string) => void; situacao?: string; escolher: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2 md:flex-row md:items-end">
+      <CampoDeBusca q={q} buscar={buscar} rotulo="Buscar por número ou título" />
+      <div className="flex flex-col gap-2 md:w-56">
+        <Label htmlFor="situacao-solicitacoes">Situação</Label>
+        <NativeSelect id="situacao-solicitacoes" className="w-full" value={situacao ?? ''} onChange={(e) => escolher(e.target.value)}>
+          <option value="">Todas</option>
+          {Situacoes.map((s) => (
+            <option key={s.valor} value={s.valor}>
+              {s.rotulo}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+    </div>
+  )
+}
+
 function ListaDeChamados({ url, vazio }: { url: string; vazio: Vazio }) {
   const { slug } = useParams()
   const { me } = useSessao()
   const navegar = useNavigate()
   const estreito = useEstreito()
   const { data: itens, error, refetch } = useQuery({ queryKey: [url], queryFn: () => api<ItemMeu[]>(url) })
-  const { visiveis, mais } = useMostrarMais(itens)
+  const [q, buscar] = useBuscaNaUrl()
+  const [situacao, escolher] = useSituacaoNaUrl()
+  const texto = semAcento(q.trim())
+  const filtrados = itens?.filter((c) => (!situacao || situacao.estados.includes(c.estado)) && (!texto || semAcento(c.numero).includes(texto) || semAcento(c.titulo).includes(texto)))
+  const filtrando = !!texto || !!situacao
+  const { visiveis, mais } = useMostrarMais(filtrados, `${texto}|${situacao?.valor ?? ''}`)
   const colunas = [{ titulo: 'Número' }, { titulo: 'Título' }, { titulo: 'Estado' }]
+  const semResultado: Vazio = {
+    Icone: SearchX,
+    frase: 'Nenhuma solicitação encontrada.',
+    acao: (
+      <Button
+        variant="outline"
+        className="h-11"
+        onClick={() => {
+          buscar('')
+          escolher('')
+        }}
+      >
+        Limpar busca
+      </Button>
+    ),
+  }
   return (
     <div className="flex flex-col gap-2">
       <ErroDe erro={error} oque="suas solicitações" tentar={() => void refetch()} />
-      <Tabela colunas={colunas} itens={itens} vazio={vazio} erro={error} densa>
+      {!!itens?.length && <FiltroDasSolicitacoes q={q} buscar={buscar} situacao={situacao?.valor} escolher={escolher} />}
+      <Tabela colunas={colunas} itens={filtrados} vazio={filtrando ? semResultado : vazio} erro={error} densa>
         {visiveis?.map((c) => {
           const caminho = `/${slug}/chamados/${c.numero}`
           const aberto = abertoHa(c.criadoEm, me.instituicao.fuso)

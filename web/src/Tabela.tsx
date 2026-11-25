@@ -29,8 +29,13 @@ export function BlocoVazio({ Icone, titulo, frase, acao }: Vazio) {
 
 const PorVez = 50
 
-export function useMostrarMais<T>(itens?: T[]) {
+export function useMostrarMais<T>(itens?: T[], chave?: string) {
   const [limite, setLimite] = useState(PorVez)
+  const [anterior, setAnterior] = useState(chave)
+  if (anterior !== chave) {
+    setAnterior(chave)
+    setLimite(PorVez)
+  }
   const visiveis = itens?.slice(0, limite)
   const mais = itens && itens.length > limite && (
     <Button type="button" variant="outline" className="self-center" onClick={() => setLimite((l) => l + PorVez)}>

@@ -173,7 +173,7 @@ describe('textos', () => {
 
   it('textos Minhas solicitações', async () => {
     const itens = ['ABERTO', 'EM_ATENDIMENTO', 'AGUARDANDO_ALUNO', 'RESOLVIDO', 'FECHADO'].map((e, i) => item(i + 1, e))
-    await lista('/univag/solicitacoes', 'meus', ['Minhas solicitações', 'Número', 'Título', 'Estado', 'Nenhuma solicitação', 'Você ainda não tem solicitações.', 'Falar com o assistente', 'aberto há 3 dias', 'A equipe vai responder', 'Responda para continuar', 'Resolvida', 'Encerrada', ...Estados], itens, [...Numeros, '1', '2', '3', '4', '5'])
+    await lista('/univag/solicitacoes', 'meus', ['Minhas solicitações', 'Número', 'Título', 'Estado', 'Situação', 'Todas', 'Em andamento', 'Aguardando você', 'Encerradas', 'Nenhuma solicitação', 'Você ainda não tem solicitações.', 'Falar com o assistente', 'aberto há 3 dias', 'A equipe vai responder', 'Responda para continuar', 'Resolvida', 'Encerrada', ...Estados], itens, [...Numeros, '1', '2', '3', '4', '5'])
   })
 
   it('todo tipo de evento tem frase', () => {
