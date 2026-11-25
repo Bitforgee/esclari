@@ -26,6 +26,19 @@ describe('transferência', () => {
     vi.useRealTimers()
   })
 
+  it('duplo clique em Falar com atendente transfere uma vez só', async () => {
+    const chamadas = emConversa({ 'POST /api/atendimento-direto': transferido, 'GET /api/chamados/ESC-000001': () => [200, chamado()] })
+    abrir('/univag/assistente')
+
+    await userEvent.click(await screen.findByRole('button', { name: /Falar com atendente/ }))
+    const dialogo = await screen.findByRole('dialog')
+    await userEvent.type(within(dialogo).getByLabelText('Descreva seu pedido'), 'Quero trancar o curso')
+    await userEvent.dblClick(within(dialogo).getByRole('button', { name: 'Falar com atendente' }))
+
+    await screen.findByText(comTexto('Sua solicitação ESC-000001 foi para Financeiro'))
+    expect(chamadas.filter((c) => c.url === '/api/atendimento-direto')).toHaveLength(1)
+  })
+
   it('pede escolha da matrícula', async () => {
     const duas = me({
       matriculas: [

@@ -11,7 +11,7 @@ public sealed record MarcarDuplicado(string Numero, MarcarDuplicado.Entrada Corp
     public sealed record Entrada(string? NumeroOriginal);
 
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/chamados/{numero}/duplicado", (string numero, MarcarDuplicado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new MarcarDuplicado(numero, i, ctx.Usuario(), ctx.Instituicao())));
+        g.MapPost("/chamados/{numero}/duplicado", (string numero, MarcarDuplicado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new MarcarDuplicado(numero, i, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Acao => "duplicado";
 

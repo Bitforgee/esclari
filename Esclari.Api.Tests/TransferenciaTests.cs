@@ -150,19 +150,21 @@ public class TransferenciaTests(EsclariFactory f) : IClassFixture<EsclariFactory
     }
 
     [Fact]
-    public async Task Transferencia_dupla_um_chamado_e_409()
+    public async Task Transferencia_dupla_um_chamado_201_e_200()
     {
         var aluno = await f.AlunoLogado();
         var id = (await (await aluno.Cliente.PostAsJsonAsync("/api/conversas", new { mensagem = "oi" })).Json()).GetProperty("conversaId").GetInt64();
 
         var respostas = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => aluno.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })));
 
-        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], respostas.Select(r => r.StatusCode).Order());
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Created], respostas.Select(r => r.StatusCode).Order());
         Assert.Equal(1, await f.Db(aluno.Instituicao.Id, db => db.Chamados.CountAsync(c => c.ConversaId == id)));
     }
 
+    static int contador;
+
     static async Task<string> Direto(Aluno a) =>
-        (await (await a.Cliente.PostAsJsonAsync("/api/atendimento-direto", new { descricao = "oi" })).Json()).GetProperty("numero").GetString()!;
+        (await (await a.Cliente.PostAsJsonAsync("/api/atendimento-direto", new { descricao = $"oi {Interlocked.Increment(ref contador)}" })).Json()).GetProperty("numero").GetString()!;
 
     [Fact]
     public async Task Numero_por_instituicao()

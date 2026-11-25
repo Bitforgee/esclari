@@ -11,7 +11,7 @@ public sealed record ResponderChamado(string Numero, IFormCollection Form, Usuar
 {
     public static void Mapear(RouteGroupBuilder g) =>
         g.MapPost("/chamados/{numero}/mensagens", async (string numero, HttpRequest req, HttpContext ctx, IMediator m) =>
-            await m.Send(new ResponderChamado(numero, req.HasFormContentType ? await req.ReadFormAsync() : FormCollection.Empty, ctx.Usuario(), ctx.Instituicao())));
+            await m.Send(new ResponderChamado(numero, req.HasFormContentType ? await req.ReadFormAsync() : FormCollection.Empty, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Tipo => Form["tipo"].ToString() is TiposMensagem.Nota ? TiposMensagem.Nota : TiposMensagem.Publica;
     public string Texto => Form["texto"].ToString();

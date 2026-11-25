@@ -11,7 +11,7 @@ public sealed record ReclassificarChamado(string Numero, ReclassificarChamado.En
     public sealed record Entrada(long? CategoriaId);
 
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/chamados/{numero}/reclassificar", (string numero, ReclassificarChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new ReclassificarChamado(numero, i, ctx.Usuario(), ctx.Instituicao())));
+        g.MapPost("/chamados/{numero}/reclassificar", (string numero, ReclassificarChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new ReclassificarChamado(numero, i, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Acao => "reclassificar";
 

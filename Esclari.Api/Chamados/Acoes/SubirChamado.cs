@@ -13,7 +13,7 @@ public sealed record SubirChamado(string Numero, SubirChamado.Entrada Corpo, Usu
     public sealed record Entrada(string? Motivo);
 
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/chamados/{numero}/subir", (string numero, SubirChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new SubirChamado(numero, i, ctx.Usuario(), ctx.Instituicao())));
+        g.MapPost("/chamados/{numero}/subir", (string numero, SubirChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new SubirChamado(numero, i, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Acao => "subir";
 

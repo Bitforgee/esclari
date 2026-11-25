@@ -1,11 +1,22 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Blocker } from 'react-router'
+import { BotaoAcao } from './acao'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 
-export function Confirmar({ aberto, fechar, titulo, botao, voltar, destrutivo, confirmar, children }: {
-  aberto: boolean; fechar: () => void; titulo: string; botao: string; voltar?: string; destrutivo?: boolean; confirmar: () => void; children: ReactNode
+export function Confirmar({ aberto, fechar, titulo, botao, voltar, destrutivo, confirmar, pendente = false, children }: {
+  aberto: boolean; fechar: () => void; titulo: string; botao: string; voltar?: string; destrutivo?: boolean; confirmar: () => void; pendente?: boolean; children: ReactNode
 }) {
+  const usado = useRef(false)
+  useEffect(() => {
+    usado.current = false
+  }, [aberto, pendente])
+  const confirmarUmaVez = () => {
+    if (usado.current) return
+    usado.current = true
+    setTimeout(() => { usado.current = false }, 600)
+    confirmar()
+  }
   return (
     <Dialog open={aberto} onOpenChange={(a) => !a && fechar()}>
       <DialogContent>
@@ -17,9 +28,9 @@ export function Confirmar({ aberto, fechar, titulo, botao, voltar, destrutivo, c
           <Button variant="outline" onClick={fechar}>
             {voltar ?? (destrutivo ? 'Voltar' : 'Cancelar')}
           </Button>
-          <Button variant={destrutivo ? 'destructive' : 'default'} onClick={confirmar}>
+          <BotaoAcao pendente={pendente} variant={destrutivo ? 'destructive' : 'default'} onClick={confirmarUmaVez}>
             {botao}
-          </Button>
+          </BotaoAcao>
         </DialogFooter>
       </DialogContent>
     </Dialog>

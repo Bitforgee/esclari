@@ -21,8 +21,11 @@ public record Balcao(EsclariFactory F, Instituicao Instituicao, Aluno Aluno, Set
             await f.Atendente(i, triagem), await f.Atendente(i, triagem), await f.Atendente(i, outro));
     }
 
-    public async Task<string> Chamado(string estado = EstadosChamado.Aberto, string descricao = "Preciso de ajuda com o boleto")
+    static int contador;
+
+    public async Task<string> Chamado(string estado = EstadosChamado.Aberto, string? descricao = null)
     {
+        descricao ??= $"Preciso de ajuda com o boleto {Interlocked.Increment(ref contador)}";
         var r = await ClienteAluno.PostAsJsonAsync("/api/atendimento-direto", new { descricao });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var numero = (await r.Json()).GetProperty("numero").GetString()!;

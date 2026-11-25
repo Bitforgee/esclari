@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ComponentProps, ReactNode } from 'react'
+import { useRef, type ComponentProps, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { api } from './api'
+import { api, ErroApi } from './api'
 import { Button } from './ui/button'
 import { Spinner } from './ui/spinner'
 
@@ -19,6 +19,21 @@ export function BotaoAcao({ pendente, children, ...props }: ComponentProps<typeo
       {pendente ? gerundio(children) : children}
     </Button>
   )
+}
+
+export function useUmClique<V>(mutate: (variaveis: V, opcoes: { onSettled: () => void }) => void) {
+  const ocupado = useRef(false)
+  return (variaveis: V) => {
+    if (ocupado.current) return
+    ocupado.current = true
+    mutate(variaveis, { onSettled: () => { ocupado.current = false } })
+  }
+}
+
+export const AvisoDeLimite = 'Muitas ações seguidas. Aguarde um minuto e tente de novo.'
+
+export function comAvisoDeLimite(e: unknown): never {
+  throw e instanceof ErroApi && e.status === 429 ? new ErroApi(429, AvisoDeLimite) : e
 }
 
 export function useLeituras<T extends Record<string, unknown>>(urls: Record<keyof T, string>) {

@@ -12,7 +12,7 @@ public sealed record EncaminharChamado(string Numero, EncaminharChamado.Entrada 
     public sealed record Entrada(long? SetorId, string? Motivo);
 
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/chamados/{numero}/encaminhar", (string numero, EncaminharChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new EncaminharChamado(numero, i, ctx.Usuario(), ctx.Instituicao())));
+        g.MapPost("/chamados/{numero}/encaminhar", (string numero, EncaminharChamado.Entrada i, HttpContext ctx, IMediator m) => m.Send(new EncaminharChamado(numero, i, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Acao => "encaminhar";
 

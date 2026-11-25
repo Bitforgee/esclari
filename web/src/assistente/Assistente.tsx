@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronRight, Hand, MessageCircleQuestion, ShieldAlert } from 'lucide-react'
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { BotaoAcao, comAvisoDeLimite, useUmClique } from '../acao'
 import { api, type Matricula } from '../api'
 import { Contato, SimboloDoEsclari, temContato, urlDaImagem, useAparencia, type InstituicaoPublica } from '../aparencia'
 import { Estados, useChamado, type Anexo } from '../chamado'
@@ -136,14 +137,14 @@ function Conversa({ mensagens, fuso, digitando, foto, depois }: { mensagens: Men
 
 type Seguimento = { ultima?: Tipo; desfecho: string | null; explicar: boolean; transferir: () => void }
 
-function Seguimento({ ultima, desfecho, explicar, transferir }: Seguimento) {
+function Seguimento({ ultima, desfecho, explicar, transferir, pendente }: Seguimento & { pendente: boolean }) {
   return (
     <>
       {explicar && desfecho !== 'TRANSFERIDA' && <p className="my-2">Quer explicar melhor ou falar com um atendente?</p>}
       {ultima === 'transferir' && !desfecho && (
-        <Button className="my-2" onClick={transferir}>
+        <BotaoAcao pendente={pendente} className="my-2" onClick={transferir}>
           Confirmar transferência
-        </Button>
+        </BotaoAcao>
       )}
     </>
   )
@@ -409,13 +410,13 @@ function Erro({ erro }: { erro: Error | null }) {
   )
 }
 
-function FalhaDoEnvio({ erro, reenviar }: { erro: Error; reenviar: () => void }) {
+function FalhaDoEnvio({ erro, reenviar, pendente }: { erro: Error; reenviar: () => void; pendente: boolean }) {
   return (
     <Alert variant="destructive">
       <span>{erro.message}</span>
-      <Button type="button" size="sm" variant="outline" className="mt-2 justify-self-start" onClick={reenviar}>
+      <BotaoAcao type="button" pendente={pendente} size="sm" variant="outline" className="mt-2 justify-self-start" onClick={reenviar}>
         Reenviar
-      </Button>
+      </BotaoAcao>
     </Alert>
   )
 }
@@ -454,17 +455,19 @@ export function Assistente() {
         enviou: anexos.enviou,
       }),
   })
-  const acao = useMutation({ mutationFn: (passo: () => Promise<void>) => passo() })
+  const acao = useMutation({ mutationFn: (passo: () => Promise<void>) => passo().catch(comAvisoDeLimite) })
+  const mandar = useUmClique(envio.mutate)
+  const fazer = useUmClique(acao.mutate)
   const { ultima, noLimite, destaque } = situacao(mensagens, explicar)
   const emConversa = conversaId !== undefined
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    envio.mutate({ mensagem: texto })
+    mandar({ mensagem: texto })
   }
 
   function avaliar(resolveu: boolean) {
-    acao.mutate(async () => {
+    fazer(async () => {
       const r = await api<{ desfecho: string | null }>(`/api/conversas/${conversaId}/avaliacao`, { resolveu })
       setAvaliada(true)
       setDesfecho(r.desfecho)
@@ -475,7 +478,7 @@ export function Assistente() {
   function confirmarAcao() {
     const qual = confirmar
     setConfirmar(undefined)
-    acao.mutate(async () => {
+    fazer(async () => {
       if (qual === 'encerrar') setDesfecho((await api<{ desfecho: string }>(`/api/conversas/${conversaId}/encerrar`, {})).desfecho)
       else {
         setTransferido(await transferir(conversaId, descricao, ativas.length > 1 ? Number(matriculaId) : undefined))
@@ -495,7 +498,7 @@ export function Assistente() {
         <ShieldAlert aria-hidden="true" className="size-3.5 shrink-0" />
         {AvisoExterno}
       </p>
-      {mensagens.length === 0 && <BoasVindas ap={ap} foto={foto} perguntar={(p) => envio.mutate({ mensagem: p })} pendente={envio.isPending} />}
+      {mensagens.length === 0 && <BoasVindas ap={ap} foto={foto} perguntar={(p) => mandar({ mensagem: p })} pendente={envio.isPending} />}
       <Conversa
         mensagens={mensagens}
         fuso={fuso}
@@ -503,12 +506,12 @@ export function Assistente() {
         foto={foto}
         depois={
           <>
-            {envio.error && <FalhaDoEnvio erro={envio.error} reenviar={() => envio.mutate({ ...envio.variables!, reenvio: true })} />}
+            {envio.error && <FalhaDoEnvio erro={envio.error} reenviar={() => mandar({ ...envio.variables!, reenvio: true })} pendente={envio.isPending} />}
             {avaliavel(ultima, avaliada, desfecho, envio.error) && <Avaliacao avaliar={avaliar} pendente={acao.isPending} />}
           </>
         }
       />
-      <Seguimento ultima={ultima} desfecho={desfecho} explicar={explicar} transferir={() => abrir('atendente')} />
+      <Seguimento ultima={ultima} desfecho={desfecho} explicar={explicar} transferir={() => abrir('atendente')} pendente={acao.isPending} />
       {transferido ? (
         <Transferido transferido={transferido} fuso={fuso} contato={ap.contato} />
       ) : desfecho ? (

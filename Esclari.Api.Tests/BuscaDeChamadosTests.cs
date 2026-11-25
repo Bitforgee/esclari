@@ -350,7 +350,11 @@ public class BuscaDeChamadosTests(EsclariFactory f) : IClassFixture<EsclariFacto
         var b = await Balcao.Criar(f);
         var minha = await b.Chamado(descricao: "Mesmo titulo nas duas");
         var outra = await Balcao.Criar(f);
-        for (var n = 0; n < 3; n++) await outra.Chamado(descricao: "Mesmo titulo nas duas");
+        for (var n = 0; n < 3; n++)
+        {
+            f.Relogio.Advance(TimeSpan.FromMinutes(3));
+            await outra.Chamado(descricao: "Mesmo titulo nas duas");
+        }
         var admin = await f.Usuario(b.Instituicao, [Papeis.Administrador]);
         var cliente = await f.Entrar(b.Instituicao, admin);
 

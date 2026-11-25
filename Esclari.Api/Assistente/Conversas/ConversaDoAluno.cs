@@ -17,6 +17,9 @@ public static class ConversaDoAluno
     public static async Task<bool> PodeUsarAssistente(EsclariDb db, Usuario u) =>
         u.Pode(Funcoes.AssistenteUsar) && await db.Matriculas.AnyAsync(m => m.UsuarioId == u.Id && m.Situacao == "ATIVA");
 
+    public static async Task<IResult> Repetido<TResposta>(EsclariDb db, Chamado chamado, Func<string, string, string, TResposta> resposta) =>
+        Results.Ok(resposta(chamado.Numero, chamado.Estado, await db.Setores.Where(s => s.Id == chamado.SetorId).Select(s => s.Nome).SingleAsync()));
+
     public static async Task<IResult> Transferido<TResposta>(EsclariDb db, Chamado chamado, Func<string, string, string, TResposta> resposta) =>
         Results.Created($"/api/chamados/{chamado.Numero}",
             resposta(chamado.Numero, chamado.Estado, await db.Setores.Where(s => s.Id == chamado.SetorId).Select(s => s.Nome).SingleAsync()));

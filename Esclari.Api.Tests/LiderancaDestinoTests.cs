@@ -74,7 +74,7 @@ public class LiderancaDestinoTests(EsclariFactory f) : IClassFixture<EsclariFact
 
         Assert.Equal(HttpStatusCode.Created, (await t.ClienteAluno.PostAsJsonAsync($"/api/conversas/{conversa}/transferir", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await t.ClienteAluno.GetAsync($"/api/conversas/{conversa}/destino")).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await t.ClienteAluno.PostAsJsonAsync($"/api/conversas/{conversa}/transferir", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await t.ClienteAluno.PostAsJsonAsync($"/api/conversas/{conversa}/transferir", new { })).StatusCode);
     }
 
     [Fact]

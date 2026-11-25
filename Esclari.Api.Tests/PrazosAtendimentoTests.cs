@@ -114,6 +114,6 @@ public class PrazosAtendimentoTests(EsclariFactoryAtraso f) : IClassFixture<Escl
         Assert.Equal(HttpStatusCode.Unauthorized, (await f.Cliente().PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outro.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await aluno.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await aluno.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await aluno.Cliente.PostAsJsonAsync($"/api/conversas/{id}/transferir", new { })).StatusCode);
     }
 }

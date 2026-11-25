@@ -8,7 +8,7 @@ namespace Esclari.Api.Chamados.Acoes;
 public sealed record AssumirChamado(string Numero, Usuario Usuario, Instituicao Instituicao) : IAcaoChamado
 {
     public static void Mapear(RouteGroupBuilder g) =>
-        g.MapPost("/chamados/{numero}/assumir", (string numero, HttpContext ctx, IMediator m) => m.Send(new AssumirChamado(numero, ctx.Usuario(), ctx.Instituicao())));
+        g.MapPost("/chamados/{numero}/assumir", (string numero, HttpContext ctx, IMediator m) => m.Send(new AssumirChamado(numero, ctx.Usuario(), ctx.Instituicao()))).RequireRateLimiting("acoes");
 
     public string Acao => "assumir";
 

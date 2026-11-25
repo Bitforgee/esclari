@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { useBlocker, useParams } from 'react-router'
-import { BotaoAcao as Acao } from '../acao'
+import { BotaoAcao as Acao, comAvisoDeLimite, useUmClique } from '../acao'
 import { api, ErroApi } from '../api'
 import { Carregando } from '../Carregando'
 import { Confirmar, ConfirmarSaida } from '../Confirmar'
@@ -415,7 +415,7 @@ function useMutacaoDoChamado(c: Chamado, carregar: () => Promise<void>, setChama
         return await api<Chamado>(`/api/chamados/${c.numero}/${caminho}`, corpo)
       } catch (e) {
         if (e instanceof ErroApi && e.status === 409) await carregar()
-        throw e
+        return comAvisoDeLimite(e)
       }
     },
     onSuccess: (novo, { depois }) => {
@@ -466,6 +466,7 @@ function AcoesDoAluno({ lugar, aqui, erro, painel }: { lugar: 'antes' | 'depois'
 function Detalhe({ c, fuso, carregar, setChamado }: { c: Chamado; fuso: string; carregar: () => Promise<void>; setChamado: (c: Chamado) => void }) {
   const [folha, setFolha] = useState(false)
   const acao = useMutacaoDoChamado(c, carregar, setChamado)
+  const mutar = useUmClique(acao.mutate)
   const [motivo, setMotivo] = useState('')
   const [modal, setModal] = useState<Modal>()
   const [pedido, setPedido] = useState<Pedido>()
@@ -473,7 +474,7 @@ function Detalhe({ c, fuso, carregar, setChamado }: { c: Chamado; fuso: string; 
   const celular = useConsulta('(max-width: 1023px)')
   const equipe = c.eventos !== null
   const pode = (a: string) => c.acoes.includes(a)
-  const executar: Executar = (caminho, corpo, depois) => acao.mutate({ caminho, corpo, depois })
+  const executar: Executar = (caminho, corpo, depois) => mutar({ caminho, corpo, depois })
   const pedir: Executar = (caminho, corpo, depois) => (caminho in Confirmaveis ? setPedido({ caminho, corpo, depois }) : executar(caminho, corpo, depois))
   const pendente = acao.isPending
   const acoes = { pode, executar: pedir, pendente }

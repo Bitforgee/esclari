@@ -173,7 +173,7 @@ public class TempoRealAvisosTests(EsclariFactory f) : IClassFixture<EsclariFacto
         await using var g = new EsclariFactoryComGravador();
         await g.InitializeAsync();
         var b = await Balcao.Criar(g);
-        var numero = await b.Chamado();
+        var numero = await b.Chamado(descricao: "Preciso de ajuda com o boleto");
         var c = await Cenario.Criar(g);
         g.Llm.Devolver(c.RespostaBoletoValida());
         var (id, _) = await c.Primeira();

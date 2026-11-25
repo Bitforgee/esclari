@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Chamados.Acoes;
 using Esclari.Api.Dados;
 using static Esclari.Api.Assistente.Conversas.ConversaDoAluno;
@@ -17,6 +18,15 @@ public sealed record AtendimentoDireto(AtendimentoDireto.Entrada Corpo, Usuario 
 
 public sealed class AtendimentoDiretoHandler(EsclariDb db, TimeProvider relogio) : IRequestHandler<AtendimentoDireto, IResult>
 {
+    Task<Chamado?> Recente(long alunoId, string descricao, DateTime agora, CancellationToken ct)
+    {
+        var limite = agora.AddSeconds(-120);
+        return db.Chamados.Where(c => c.SolicitanteId == alunoId && c.CriadoEm >= limite
+                && db.MensagensConversa.Count(x => x.ConversaId == c.ConversaId) == 1
+                && db.MensagensConversa.Any(x => x.ConversaId == c.ConversaId && x.Autor == MensagemConversa.AutorAluno && x.Texto.Trim() == descricao))
+            .OrderByDescending(c => c.Id).FirstOrDefaultAsync(ct);
+    }
+
     public async ValueTask<IResult> Handle(AtendimentoDireto m, CancellationToken ct)
     {
         var (i, u) = (m.Corpo, m.Usuario);
@@ -27,6 +37,8 @@ public sealed class AtendimentoDiretoHandler(EsclariDb db, TimeProvider relogio)
         if (matricula is null) return Transferencia.MatriculaInvalida();
 
         var agora = relogio.GetUtcNow().UtcDateTime;
+        var repetido = await Recente(u.Id, i.Descricao.Trim(), agora, ct);
+        if (repetido is not null) return await Repetido(db, repetido, (numero, estado, setor) => new AtendimentoDireto.Resposta(numero, estado, setor));
         var conversa = Conversa.Iniciar(u.Id, agora);
         conversa.ReceberDoAluno(i.Descricao, [], agora);
         db.Conversas.Add(conversa);
