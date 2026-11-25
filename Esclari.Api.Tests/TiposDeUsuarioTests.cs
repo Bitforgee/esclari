@@ -38,9 +38,9 @@ public class TiposDeUsuarioTests(EsclariFactory f) : IClassFixture<EsclariFactor
         Assert.Equal([0, 0, 1], tipos.Select(t => t.GetProperty("usuarios").GetInt32()));
         Assert.Equal(["assistente.usar"], Lista(tipos[0].GetProperty("funcoes")));
         Assert.Equal(["fila.atender", "indicadores.ver", "mcp.usar"], Lista(tipos[1].GetProperty("funcoes")));
-        Assert.Equal(11, tipos[2].GetProperty("funcoes").GetArrayLength());
+        Assert.Equal(12, tipos[2].GetProperty("funcoes").GetArrayLength());
         var catalogo = j.GetProperty("catalogo").EnumerateArray().ToList();
-        Assert.Equal(12, catalogo.Count);
+        Assert.Equal(13, catalogo.Count);
         Assert.Equal(Esclari.Api.Dados.Usuarios.Funcoes.Todas, catalogo.Select(c => c.GetProperty("codigo").GetString()));
         Assert.All(catalogo, c =>
         {
@@ -69,7 +69,7 @@ public class TiposDeUsuarioTests(EsclariFactory f) : IClassFixture<EsclariFactor
             Assert.Equal(HttpStatusCode.OK, r.StatusCode);
             var j = await r.Json();
             Assert.Equal(6, j.GetProperty("tipos").GetArrayLength());
-            Assert.Equal(12, j.GetProperty("catalogo").GetArrayLength());
+            Assert.Equal(13, j.GetProperty("catalogo").GetArrayLength());
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await nenhuma.Cliente.GetAsync(Rota)).StatusCode);
     }

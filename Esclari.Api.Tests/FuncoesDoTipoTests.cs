@@ -9,17 +9,17 @@ public class FuncoesDoTipoTests(EsclariFactory f) : IClassFixture<EsclariFactory
     static readonly string[] Doze =
     [
         "assistente.usar", "fila.atender", "chamados.ver_todos", "indicadores.ver", "conhecimento.gerenciar", "cadastros.gerenciar",
-        "usuarios.gerenciar", "matriculas.importar", "tipos.gerenciar", "aparencia.gerenciar", "integracoes.gerenciar", "mcp.usar",
+        "usuarios.gerenciar", "matriculas.importar", "tipos.gerenciar", "aparencia.gerenciar", "integracoes.gerenciar", "mcp.usar", "chamados.intervir",
     ];
 
     static Task<Usuario> Carregar(EsclariFactory f, Instituicao i, long id) =>
         f.Db(i.Id, db => db.Usuarios.ComTipo().SingleAsync(u => u.Id == id));
 
     [Fact]
-    public void Catalogo_tem_os_12_codigos_e_recusa_outro()
+    public void Catalogo_tem_os_13_codigos_e_recusa_outro()
     {
         Assert.Equal(Doze, Funcoes.Todas);
-        Assert.Equal(12, Funcoes.Todas.Distinct().Count());
+        Assert.Equal(13, Funcoes.Todas.Distinct().Count());
         Assert.All(Doze, c => Assert.True(Funcoes.Valida(c), c));
         Assert.All(new string?[] { "relatorios.ver", "FILA.ATENDER", "", null }, c => Assert.False(Funcoes.Valida(c), c ?? "null"));
     }
@@ -32,7 +32,7 @@ public class FuncoesDoTipoTests(EsclariFactory f) : IClassFixture<EsclariFactory
 
         var u = await Carregar(f, i, gestor.Id);
 
-        string[] dez = ["aparencia.gerenciar", "cadastros.gerenciar", "chamados.ver_todos", "conhecimento.gerenciar", "indicadores.ver", "integracoes.gerenciar", "matriculas.importar", "mcp.usar", "tipos.gerenciar", "usuarios.gerenciar"];
+        string[] dez = ["aparencia.gerenciar", "cadastros.gerenciar", "chamados.intervir", "chamados.ver_todos", "conhecimento.gerenciar", "indicadores.ver", "integracoes.gerenciar", "matriculas.importar", "mcp.usar", "tipos.gerenciar", "usuarios.gerenciar"];
         Assert.Equal(dez, u.FuncoesEfetivas());
         Assert.Contains("tipos.gerenciar", u.FuncoesEfetivas());
         Assert.Contains("usuarios.gerenciar", u.FuncoesEfetivas());

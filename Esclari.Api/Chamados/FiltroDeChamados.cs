@@ -112,7 +112,7 @@ public sealed record FiltroDeChamados(string? Escopo, string? Q, string[]? Estad
     {
         var estados = Estado is { Length: > 0 } ? Estado : DaFila;
         q = q.Where(c => estados.Contains(c.Estado));
-        if (setores is not null) q = q.Where(c => setores.Contains(c.SetorId));
+        if (setores is not null) q = q.Where(c => setores.Contains(c.SetorId) && c.SolicitanteId != usuarioId);
         if (SetorId is { } setor) q = q.Where(c => c.SetorId == setor);
         if (CategoriaId is { } categoria) q = q.Where(c => c.CategoriaId == categoria);
         if (Responsavel == "eu") return q.Where(c => c.ResponsavelId == usuarioId);

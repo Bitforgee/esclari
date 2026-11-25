@@ -11,7 +11,7 @@ public sealed class AvisarAtrasos(IConfiguration cfg, Prazos prazos, ILogger<Age
 
     public string Tipo => "atraso";
 
-    sealed record DoSetor(long SetorId, string Email);
+    sealed record DoSetor(long SetorId, long UsuarioId, string Email);
 
     sealed record Pessoa(long Id, string Email);
 
@@ -74,10 +74,10 @@ public sealed class AvisarAtrasos(IConfiguration cfg, Prazos prazos, ILogger<Age
             .ToDictionary(p => p.Id, p => p.Email);
         var setores = novos.Where(a => a.Chamado.ResponsavelId is null).Select(a => a.Chamado.SetorId).Distinct().ToList();
         var equipes = (await db.AtendenteSetores.Where(a => setores.Contains(a.SetorId))
-                .Join(db.Usuarios.Where(u => u.Ativo && u.Email != "").Where(PoliticaDeAcesso.TemFuncao(Funcoes.FilaAtender)), a => a.UsuarioId, u => u.Id, (a, u) => new DoSetor(a.SetorId, u.Email))
-                .ToListAsync(parar)).ToLookup(d => d.SetorId, d => d.Email);
+                .Join(db.Usuarios.Where(u => u.Ativo && u.Email != "").Where(PoliticaDeAcesso.TemFuncao(Funcoes.FilaAtender)), a => a.UsuarioId, u => u.Id, (a, u) => new DoSetor(a.SetorId, u.Id, u.Email))
+                .ToListAsync(parar)).ToLookup(d => d.SetorId);
         IEnumerable<string> Para(Chamado c) =>
-            c.ResponsavelId is { } r ? (pessoas.TryGetValue(r, out var email) ? [email] : []) : equipes[c.SetorId].Distinct();
+            c.ResponsavelId is { } r ? (pessoas.TryGetValue(r, out var email) ? [email] : []) : equipes[c.SetorId].Where(d => d.UsuarioId != c.SolicitanteId).Select(d => d.Email).Distinct();
         return novos.SelectMany(a => Para(a.Chamado).Select(email => (email, a))).GroupBy(x => x.email, x => x.a)
             .Select(g => Escrever(instituicao, g.Key, [.. g], agora, true)).ToList();
     }

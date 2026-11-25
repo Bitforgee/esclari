@@ -88,12 +88,11 @@ describe('resposta no chamado', () => {
     expect(enviado).toEqual({ tipo: 'NOTA', texto: 'Aluno ligou.', aguardaAluno: 'false' })
   })
 
-  it('só com nota permitida, Enviar espera marcar Nota interna', async () => {
+  it('só com nota permitida, o formulário é só de nota interna e Enviar vale logo', async () => {
     detalhe(chamado({ eventos: [], acoes: ['nota'] }))
-    await userEvent.type(await screen.findByLabelText('Responder'), 'Aluno ligou.')
+    await userEvent.type(await screen.findByLabelText('Nota interna'), 'Aluno ligou.')
     expect(screen.queryByLabelText('Aguardando aluno')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
-    await userEvent.click(screen.getByLabelText('Nota interna'))
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
 

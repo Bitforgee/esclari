@@ -37,7 +37,7 @@ public sealed record DetalheChamado(
         public static readonly DaEquipe Nada = new(null, [], null, null);
     }
 
-    public static async Task<DetalheChamado> Montar(EsclariDb db, long usuarioId, Chamado c, string papel, Prazos prazos)
+    public static async Task<DetalheChamado> Montar(EsclariDb db, long usuarioId, Chamado c, string papel, Prazos prazos, bool podeIntervir = false)
     {
         var equipe = papel is PermissoesChamado.Atendente or PermissoesChamado.Leitura;
         var lider = papel == PermissoesChamado.Lider;
@@ -52,7 +52,7 @@ public sealed record DetalheChamado(
             cabecalho.Responsavel, c.CriadoEm, c.ResolvidoEm, new DaMatricula(cabecalho.NumeroMatricula, cabecalho.Curso, c.Semestre),
             vemDaEquipe ? cabecalho.Solicitante : null, vemDaEquipe ? c.Resumo : null, equipe ? c.OrigemCategoria : null,
             LinhasDaTranscricao(transcricao, equipe, daEquipe), DasMensagens(mensagens, c), daEquipe.Eventos,
-            await AcoesDoChamado(db, c, papel, usuarioId), daEquipe.Setores, daEquipe.Categorias, await DoFluxoDoChamado(db, c, vemDaEquipe),
+            await AcoesDoChamado(db, c, papel, usuarioId, podeIntervir), daEquipe.Setores, daEquipe.Categorias, await DoFluxoDoChamado(db, c, vemDaEquipe),
             Previsao(c, papel, mensagens, prazos), await DoArtigo(db, c, papel));
     }
 
@@ -78,9 +78,9 @@ public sealed record DetalheChamado(
     static IReadOnlyList<DaMensagem> DasMensagens(List<LinhaDaMensagem> mensagens, Chamado c) =>
         [.. mensagens.Select(m => new DaMensagem(m.Id, m.Tipo, m.Texto, m.AutorId is null ? "Sistema" : m.Autor!, m.AutorId == c.SolicitanteId, m.CriadaEm, m.Anexos))];
 
-    static async Task<List<string>> AcoesDoChamado(EsclariDb db, Chamado c, string papel, long usuarioId)
+    static async Task<List<string>> AcoesDoChamado(EsclariDb db, Chamado c, string papel, long usuarioId, bool podeIntervir)
     {
-        var acoes = PermissoesChamado.Acoes(c.Estado, papel, c.ResponsavelId, usuarioId).ToList();
+        var acoes = PermissoesChamado.Acoes(c.Estado, papel, c.ResponsavelId, usuarioId, podeIntervir).ToList();
         if (acoes.Contains("subir") && !await ConsultasDeFluxo.TemEtapaSeguinte(db, c)) acoes.Remove("subir");
         return acoes;
     }

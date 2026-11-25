@@ -37,7 +37,7 @@ public sealed class ListarChamadosHandler(EsclariDb db, TimeProvider relogio) : 
     {
         var setores = db.AtendenteSetores.Where(a => a.UsuarioId == u.Id).Select(a => a.SetorId);
         var fila = await db.Chamados
-            .Where(c => setores.Contains(c.SetorId) && c.Estado != Fechado && (estado == null || c.Estado == estado))
+            .Where(c => setores.Contains(c.SetorId) && c.SolicitanteId != u.Id && c.Estado != Fechado && (estado == null || c.Estado == estado))
             .OrderBy(c => c.CriadoEm).ThenBy(c => c.Id)
             .Select(c => new LinhaDaFila(c.Numero, c.Titulo, db.Categorias.Where(x => x.Id == c.CategoriaId).Select(x => x.Nome).Single(), c.Estado,
                 db.Usuarios.Where(x => x.Id == c.ResponsavelId).Select(x => x.Nome).SingleOrDefault(), c.CriadoEm)).ToListAsync();

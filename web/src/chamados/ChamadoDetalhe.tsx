@@ -84,9 +84,23 @@ function corpoDaResposta(texto: string, nota: boolean, aguardaAluno: boolean, ar
   return f
 }
 
+function AvisoDoResponsavel({ pode, executar, pendente }: Acoes) {
+  if (!pode('assumir')) return null
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted p-4 text-sm">
+      <p className="m-0">Assuma o chamado para responder.</p>
+      <BotaoAcao pendente={pendente} onClick={() => executar('assumir', {})}>
+        Assumir
+      </BotaoAcao>
+    </div>
+  )
+}
+
 function Responder({ c, equipe, pode, executar, pendente }: Acoes & { c: Chamado; equipe: boolean }) {
   const [texto, setTexto] = useState('')
-  const [nota, setNota] = useState(false)
+  const [notaMarcada, setNota] = useState(false)
+  const soNota = !pode('responder')
+  const nota = notaMarcada || soNota
   const [aguardaAluno, setAguardaAluno] = useState(false)
   const [arquivos, setArquivos] = useState<File[]>([])
   const [envio, setEnvio] = useState<boolean>()
@@ -107,12 +121,13 @@ function Responder({ c, equipe, pode, executar, pendente }: Acoes & { c: Chamado
 
   return (
     <>
+      {soNota && <AvisoDoResponsavel pode={pode} executar={executar} pendente={pendente} />}
       <form onSubmit={responder} className="flex flex-col gap-2 rounded-md bg-muted p-4 form-resposta lg:sticky lg:bottom-0 lg:z-10 lg:max-h-[50dvh] lg:overflow-y-auto">
         <SelecaoPronta nota={nota} prontas={prontas} setTexto={setTexto} />
-        <Label htmlFor="resposta">{rotuloResposta(c, equipe)}</Label>
+        <Label htmlFor="resposta">{soNota ? 'Nota interna' : rotuloResposta(c, equipe)}</Label>
         <Textarea id="resposta" name="resposta" autoComplete="off" rows={3} maxLength={4000} value={texto} onChange={(e) => setTexto(e.target.value)} />
         {!nota && <CampoArquivo key={String(envio)} id="anexos" rotulo={`Anexos (PDF, JPG ou PNG, até ${comUnidade(10, 'MB')} cada)`} accept=".pdf,.jpg,.jpeg,.png" arquivos={arquivos} setArquivos={setArquivos} />}
-        <MarcasDaEquipe equipe={equipe} nota={nota} pode={pode} setNota={setNota} aguardaAluno={aguardaAluno} setAguardaAluno={setAguardaAluno} />
+        <MarcasDaEquipe equipe={equipe && !soNota} nota={nota} pode={pode} setNota={setNota} aguardaAluno={aguardaAluno} setAguardaAluno={setAguardaAluno} />
         <BotaoAcao type="submit" pendente={pendente} className="self-start" disabled={semEnvio(texto, nota, pode('responder'))}>
           Enviar
         </BotaoAcao>

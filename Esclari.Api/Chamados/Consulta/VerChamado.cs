@@ -15,6 +15,6 @@ public sealed class VerChamadoHandler(EsclariDb db, PrazosAtuais atuais) : IRequ
     {
         var prazos = await atuais.Ler();
         var (chamado, papel) = await ChamadoDoUsuario.Carregar(db, m.Usuario, m.Numero);
-        return chamado is null ? ChamadoDoUsuario.NaoEncontrado() : Results.Ok(await DetalheChamado.Montar(db, m.Usuario.Id, chamado, papel!, prazos));
+        return chamado is null ? ChamadoDoUsuario.NaoEncontrado() : Results.Ok(await DetalheChamado.Montar(db, m.Usuario.Id, chamado, papel!, prazos, m.Usuario.Pode(Funcoes.ChamadosIntervir)));
     }
 }

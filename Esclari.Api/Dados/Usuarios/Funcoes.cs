@@ -14,11 +14,13 @@ public static class Funcoes
     public const string AparenciaGerenciar = "aparencia.gerenciar";
     public const string IntegracoesGerenciar = "integracoes.gerenciar";
     public const string McpUsar = "mcp.usar";
+    public const string ChamadosIntervir = "chamados.intervir";
 
     public static readonly IReadOnlyList<string> Todas =
     [
         AssistenteUsar, FilaAtender, ChamadosVerTodos, IndicadoresVer, ConhecimentoGerenciar, CadastrosGerenciar,
         UsuariosGerenciar, MatriculasImportar, TiposGerenciar, AparenciaGerenciar, IntegracoesGerenciar, McpUsar,
+        ChamadosIntervir,
     ];
 
     public static readonly IReadOnlyList<string> DoAtendente = [FilaAtender, IndicadoresVer, McpUsar];

@@ -171,7 +171,7 @@ public class TransicoesTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             {
                 var numero = await b.Chamado(estado);
                 var antes = await Fotografia(b, numero);
-                var r = await Executar(b, doAluno ? b.ClienteAluno : b.B.Cliente, acao, numero, categoria.Id);
+                var r = await Executar(b, doAluno ? b.ClienteAluno : acao is "resposta pública" or "resolver" ? b.A.Cliente : b.B.Cliente, acao, numero, categoria.Id);
 
                 if (permitidos.Contains(estado))
                     Assert.True(r.IsSuccessStatusCode, $"{acao} em {estado}: {(int)r.StatusCode}");
@@ -228,7 +228,7 @@ public class ConcorrenciaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var outro = await b.Chamado(EmAtendimento);
         var respostas = await Task.WhenAll(
             b.A.Cliente.PostAsJsonAsync($"/api/chamados/{outro}/resolver", new { texto = "Feito por A." }),
-            b.B.Cliente.PostAsJsonAsync($"/api/chamados/{outro}/resolver", new { texto = "Feito por B." }));
+            b.A.Cliente.PostAsJsonAsync($"/api/chamados/{outro}/resolver", new { texto = "Feito por A de novo." }));
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], respostas.Select(r => r.StatusCode).Order());
         var resolucoes = await f.Db(b.Instituicao.Id, db => db.MensagensChamado.CountAsync(m => db.Chamados.Any(x => x.Id == m.ChamadoId && x.Numero == outro)));
         Assert.Equal(1, resolucoes);

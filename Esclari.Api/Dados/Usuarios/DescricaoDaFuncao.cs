@@ -16,5 +16,6 @@ public sealed record DescricaoDaFuncao(string Codigo, string Rotulo, string Desc
         new(Funcoes.AparenciaGerenciar, "Gerenciar a aparência", "Mudar o nome, as cores e as imagens da instituição.", false, false),
         new(Funcoes.IntegracoesGerenciar, "Gerenciar integrações", "Configurar o Moodle e criar ou revogar tokens de acesso ao MCP.", false, false),
         new(Funcoes.McpUsar, "Usar o acesso por MCP", "Consultar a instituição por um token MCP, com os mesmos dados que a pessoa vê no sistema.", true, false),
+        new(Funcoes.ChamadosIntervir, "Intervir em chamados de outros", "Responder, resolver e marcar duplicado em chamados que estão com outra pessoa do setor.", false, false),
     ];
 }

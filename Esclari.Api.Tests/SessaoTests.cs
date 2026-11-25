@@ -98,7 +98,7 @@ public class SessaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 
         var (g, a, l) = (await Me(gestor), await Me(aluno), await Me(lider));
 
-        Assert.Equal(["aparencia.gerenciar", "cadastros.gerenciar", "chamados.ver_todos", "conhecimento.gerenciar", "indicadores.ver", "integracoes.gerenciar", "matriculas.importar", "mcp.usar", "tipos.gerenciar", "usuarios.gerenciar"], Permissoes(g));
+        Assert.Equal(["aparencia.gerenciar", "cadastros.gerenciar", "chamados.intervir", "chamados.ver_todos", "conhecimento.gerenciar", "indicadores.ver", "integracoes.gerenciar", "matriculas.importar", "mcp.usar", "tipos.gerenciar", "usuarios.gerenciar"], Permissoes(g));
         Assert.Equal(["assistente.usar"], Permissoes(a));
         Assert.Equal(["assistente.usar", "fila.atender", "indicadores.ver", "mcp.usar"], Permissoes(l));
         Assert.Equal(["Gestor", "Aluno", TipoDeUsuario.NomeDoLider], [g.GetProperty("tipo").GetProperty("nome").GetString(), a.GetProperty("tipo").GetProperty("nome").GetString(), l.GetProperty("tipo").GetProperty("nome").GetString()]);

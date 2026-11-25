@@ -33,10 +33,18 @@ public static class PermissoesChamado
         [("subir", Lider)] = Abertos,
     };
 
+    public static readonly string[] DoResponsavel = ["responder", "resolver", "duplicado"];
+
+    public static string? Recusa(string acao, string papel, long? responsavelId, long usuarioId, bool podeIntervir) =>
+        papel is Atendente or Lider && DoResponsavel.Contains(acao) && responsavelId is { } r && r != usuarioId && !podeIntervir
+            ? $"Assuma o chamado para {(acao == "responder" ? "responder" : "resolver")}."
+            : null;
+
     public static string[]? Estados(string acao, string papel) => Permitidas.GetValueOrDefault((acao, papel));
 
-    public static IEnumerable<string> Acoes(string estado, string papel, long? responsavelId, long usuarioId) =>
+    public static IEnumerable<string> Acoes(string estado, string papel, long? responsavelId, long usuarioId, bool podeIntervir = false) =>
         Permitidas.Where(p => p.Key.papel == papel && p.Value.Contains(estado))
             .Select(p => p.Key.acao)
-            .Where(a => a != "assumir" || responsavelId != usuarioId);
+            .Where(a => a != "assumir" || responsavelId != usuarioId)
+            .Where(a => Recusa(a, papel, responsavelId, usuarioId, podeIntervir) is null);
 }

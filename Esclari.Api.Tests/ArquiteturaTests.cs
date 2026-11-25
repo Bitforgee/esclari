@@ -1079,11 +1079,11 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             .Where(m => m is not System.Reflection.ConstructorInfo && !(m is System.Reflection.MethodInfo { IsSpecialName: true })).Select(m => m.Name).Order()];
 
         var permissoes = typeof(Esclari.Api.Chamados.Permissao.PermissoesChamado);
-        Assert.Equal(["Acoes", "Aluno", "Atendente", "Estados", "Leitura", "Lider"], Publicos(permissoes));
+        Assert.Equal(["Acoes", "Aluno", "Atendente", "DoResponsavel", "Estados", "Leitura", "Lider", "Recusa"], Publicos(permissoes));
         Assert.Equal(typeof(string[]), permissoes.GetMethod("Estados")!.ReturnType);
         Assert.Equal([typeof(string), typeof(string)], permissoes.GetMethod("Estados")!.GetParameters().Select(p => p.ParameterType));
         Assert.Equal(typeof(IEnumerable<string>), permissoes.GetMethod("Acoes")!.ReturnType);
-        Assert.Equal([typeof(string), typeof(string), typeof(long?), typeof(long)], permissoes.GetMethod("Acoes")!.GetParameters().Select(p => p.ParameterType));
+        Assert.Equal([typeof(string), typeof(string), typeof(long?), typeof(long), typeof(bool)], permissoes.GetMethod("Acoes")!.GetParameters().Select(p => p.ParameterType));
 
         var acesso = typeof(Esclari.Api.Chamados.Permissao.AcessoChamado);
         Assert.Equal(["Agora", "Chamado", "Papel", "Preencher"], Publicos(acesso));

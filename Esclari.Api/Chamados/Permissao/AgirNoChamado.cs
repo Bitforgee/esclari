@@ -27,12 +27,13 @@ public sealed class AgirNoChamado<TMessage, TResponse>(EsclariDb db, AcessoChama
         if (chamado is null) return ChamadoDoUsuario.NaoEncontrado();
         acesso.Preencher(chamado, papel!, relogio.GetUtcNow().UtcDateTime);
         if (PermissoesChamado.Estados(m.Acao, papel!) is not { } estados) return Problemas.Erro(403, "Seu papel neste chamado não permite esta ação.");
+        if (PermissoesChamado.Recusa(m.Acao, papel!, chamado.ResponsavelId, m.Usuario.Id, m.Usuario.Pode(Funcoes.ChamadosIntervir)) is { } recusa) return Problemas.Erro(403, recusa);
         if (await m.Validar(acesso, db) is { } invalido) return invalido;
         if (!estados.Contains(chamado.Estado)) return Problemas.Erro(409, "A ação não é permitida no estado atual do chamado.");
         var aplicada = await aplicar();
         if (aplicada is not EmptyHttpResult) return aplicada;
         await db.SaveChangesAsync();
-        var corpo = await DetalheChamado.Montar(db, m.Usuario.Id, chamado, papel!, await atuais.Ler());
+        var corpo = await DetalheChamado.Montar(db, m.Usuario.Id, chamado, papel!, await atuais.Ler(), m.Usuario.Pode(Funcoes.ChamadosIntervir));
         return m.Criado ? Results.Created($"/api/chamados/{m.Numero}", corpo) : Results.Ok(corpo);
     }
 }
