@@ -67,7 +67,7 @@ public class ForaDoEscopoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     public async Task Pergunta_com_codigo_vira_fora_do_escopo()
     {
         var c = await Cenario.Criar(f);
-        f.Llm.Devolver(new { tipo = "pergunta", texto = "Qual tabela? ```sql```" });
+        f.Llm.Devolver(new { tipo = "pergunta", texto = "Qual tabela ```sql``` você quer?" });
 
         var (id, resposta, _) = await Enviar(c);
 

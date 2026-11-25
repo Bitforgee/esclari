@@ -23,7 +23,7 @@ public static class ChamarProvedor
             var conteudo = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
             if (string.IsNullOrWhiteSpace(conteudo)) return (null, "provedor_conteudo_vazio", uso);
             var saida = JsonSerializer.Deserialize<SaidaModelo>(conteudo, MontarPrompt.Json);
-            if (saida?.Tipo is not (Tipos.Resposta or Tipos.Pergunta or Tipos.SemBase or Tipos.Transferir))
+            if (saida?.Tipo is not (Tipos.Resposta or Tipos.Pergunta or Tipos.SemBase or Tipos.Transferir or Tipos.ForaDoEscopo))
                 return (saida, "provedor_tipo_desconhecido", uso);
             return (saida, null, uso);
         }
