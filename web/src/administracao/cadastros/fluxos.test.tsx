@@ -65,8 +65,8 @@ describe('fluxos', () => {
       return [nome.querySelector('button')!.textContent, detalhe.textContent]
     })
     expect(linhas).toEqual([
-      ['Notas', 'Todos os cursosSetor FinanceiroPublicado v1'],
       ['Boletos', 'ADS, 3º semestreLiderança do semestreCoordenação do curso (48 h)Publicado v2'],
+      ['Notas', 'Todos os cursosSetor FinanceiroPublicado v1'],
     ])
   })
 

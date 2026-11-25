@@ -1,99 +1,18 @@
 import '@xyflow/react/dist/style.css'
-import { applyNodeChanges, Background, BackgroundVariant, ControlButton, Controls, getViewportForBounds, MarkerType, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Connection, type Edge, type EdgeChange, type Node, type NodeChange } from '@xyflow/react'
-import { LayoutGrid, Maximize } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
+import { applyNodeChanges, Background, BackgroundVariant, ControlButton, Controls, getViewportForBounds, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Connection, type EdgeChange, type Node, type NodeChange } from '@xyflow/react'
+import { Keyboard, LayoutGrid, Maximize } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { BotaoDeAdicionar, BotaoFlutuante, TipoArrastado } from './AdicionarEtapa'
-import { Destinos, rotuloDaEtapa, type Destino, type Setor } from '../comum'
-import { acrescentar, caminho, comoEtapa, desligar, inserirEntre, Inicio, ligar, limites, MaximoDeEtapas, mudar, nosInvalidos, novoNo, ordenados, organizar, podeLigar, posicaoDoProximo, posicaoPadrao, remover, type Grafo, type No } from './grafo'
-import { TiposDeLigacao, type DadosDaLigacao } from './LigacaoComMais'
-import { TiposDeNo, type DadosDaEtapa } from './NosDoCanvas'
+import { Destinos, type Destino, type Setor } from '../comum'
+import { Tokens, TextosDoCanvas } from './apresentacaoDoCanvas'
+import { desenhar, desligarRemovidas, etapaSelecionada, gravarPosicoes, ligacoesComoArestas, nosSoltos, precisaConfirmar, preservarMedidas } from './desenho'
+import { AtalhosDoCanvas, ConfirmarRemocao } from './DialogosDoCanvas'
+import { acrescentar, caminho, inserirEntre, ligar, limites, MaximoDeEtapas, mudar, novoNo, organizar, podeLigar, posicaoDoProximo, remover, type Grafo, type No } from './grafo'
+import { TiposDeLigacao } from './LigacaoComMais'
+import { TiposDeNo } from './NosDoCanvas'
 import { PainelDoNo } from './PainelDoNo'
-
-const Tokens = {
-  '--xy-background-color-default': 'var(--muted)',
-  '--xy-background-pattern-dots-color-default': 'color-mix(in oklch, var(--foreground) 22%, transparent)',
-  '--xy-edge-stroke-default': 'var(--muted-foreground)',
-  '--xy-edge-stroke-width-default': '2',
-  '--xy-edge-stroke-selected-default': 'var(--primary)',
-  '--xy-connectionline-stroke-default': 'var(--primary)',
-  '--xy-connectionline-stroke-width-default': '2',
-  '--xy-handle-background-color-default': 'var(--primary)',
-  '--xy-handle-border-color-default': 'var(--card)',
-  '--xy-controls-button-background-color-default': 'var(--card)',
-  '--xy-controls-button-background-color-hover-default': 'var(--accent)',
-  '--xy-controls-button-color-default': 'var(--foreground)',
-  '--xy-controls-button-border-color-default': 'var(--border)',
-  '--xy-attribution-background-color-default': 'var(--card)',
-} as CSSProperties
-
-function desenhar(g: Grafo, setores: Setor[], marcas: Record<string, string>, pedirRemocao: (id: string) => void): Node[] {
-  const invalidos = nosInvalidos(g)
-  const inicio: Node = { id: Inicio, type: 'inicio', position: { x: 0, y: posicaoPadrao(0).y }, data: {}, draggable: false, deletable: false, ariaLabel: 'Início' }
-  const etapas = ordenados(g).map<Node>((n, i) => {
-    const rotulo = rotuloDaEtapa(comoEtapa(n), setores)
-    const padrao = posicaoPadrao(i)
-    const titulo = rotuloDaEtapa({ ...comoEtapa(n), prazoHoras: null }, setores)
-    const dados: DadosDaEtapa = { titulo, prazo: n.prazoHoras === '' ? null : Number(n.prazoHoras), destino: n.destino, posicao: i + 1, marca: marcas[n.id], invalido: invalidos.has(n.id), remover: () => pedirRemocao(n.id) }
-    return { id: n.id, type: 'etapa', position: { x: n.x ?? padrao.x, y: n.y ?? padrao.y }, data: dados, deletable: false, ariaLabel: `Etapa ${i + 1}: ${rotulo}` }
-  })
-  return [inicio, ...etapas]
-}
-
-function ligacoesComoArestas(g: Grafo, setores: Setor[], inserir: (de: string, para: string, destino: Destino) => void): Edge[] {
-  const rotulo = (id: string) => {
-    const no = g.nos.find((n) => n.id === id)
-    return no ? rotuloDaEtapa(comoEtapa(no), setores) : 'Início'
-  }
-  const cheia = g.nos.length >= MaximoDeEtapas
-  return g.ligacoes.map((l) => ({
-    id: `${l.de}>${l.para}`,
-    source: l.de,
-    target: l.para,
-    type: 'ligacao',
-    data: { entre: `entre ${rotulo(l.de)} e ${rotulo(l.para)}`, cheia, inserir: (destino: Destino) => inserir(l.de, l.para, destino) } satisfies DadosDaLigacao,
-    markerEnd: { type: MarkerType.ArrowClosed, color: 'currentColor' },
-    ariaLabel: `Ligação de ${rotulo(l.de)} para ${rotulo(l.para)}`,
-  }))
-}
-
-const Direcoes: Record<string, string> = { left: 'para a esquerda', right: 'para a direita', up: 'para cima', down: 'para baixo' }
-
-const TextosDoCanvas = {
-  'node.a11yDescription.default': 'Pressione Enter ou espaço para selecionar a etapa. Pressione Esc para cancelar.',
-  'node.a11yDescription.keyboardDisabled': 'Pressione Enter ou espaço para selecionar a etapa e use as setas para movê-la. Pressione Esc para cancelar.',
-  'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }: { direction: string; x: number; y: number }) => `Etapa movida ${Direcoes[direction] ?? direction}. Nova posição, x: ${x}, y: ${y}`,
-  'edge.a11yDescription.default': 'Pressione Enter ou espaço para selecionar a ligação. Depois, pressione Delete para removê-la ou Esc para cancelar.',
-  'controls.ariaLabel': 'Controles do canvas',
-  'controls.zoomIn.ariaLabel': 'Aproximar',
-  'controls.zoomOut.ariaLabel': 'Afastar',
-  'controls.fitView.ariaLabel': 'Enquadrar o fluxo',
-  'controls.interactive.ariaLabel': 'Alternar interatividade',
-  'minimap.ariaLabel': 'Minimapa',
-  'handle.ariaLabel': 'Ponto de ligação',
-}
-
-function ConfirmarRemocao({ aberto, cancelar, confirmar }: { aberto: boolean; cancelar: () => void; confirmar: () => void }) {
-  return (
-    <Dialog open={aberto} onOpenChange={(a) => !a && cancelar()}>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Remover a etapa?</DialogTitle>
-        </DialogHeader>
-        <p>A etapa tem setor ou prazo definido. Ela sai do fluxo junto com as ligações, e as vizinhas não se religam.</p>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={cancelar}>
-            Cancelar
-          </Button>
-          <Button type="button" onClick={confirmar}>
-            Remover
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
+import { useAtalhosDoCanvas } from './useAtalhosDoCanvas'
 
 export type CanvasProps = {
   grafo: Grafo
@@ -109,44 +28,8 @@ function useEstavel<A extends unknown[]>(f: (...a: A) => void) {
   return useCallback((...a: A) => ref.current(...a), [])
 }
 
-function precisaConfirmar(n: No) {
-  return n.setorId !== '' || n.prazoHoras !== ''
-}
-
-function preservarMedidas(anteriores: Node[], desenhados: Node[]): Node[] {
-  return desenhados.map((d) => {
-    const a = anteriores.find((x) => x.id === d.id)
-    return { ...d, measured: a?.measured, selected: a?.selected }
-  })
-}
-
-function ficouSolto(m: NodeChange) {
-  return m.type === 'position' && m.dragging === false
-}
-
-function nosSoltos(mudancas: NodeChange[], nos: Node[]) {
-  return mudancas.filter(ficouSolto).map((m) => nos.find((n) => n.id === (m as { id: string }).id)!)
-}
-
-function gravarPosicoes(g: Grafo, prontas: Node[]) {
-  return prontas.reduce((acc, n) => mudar(acc, n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }), g)
-}
-
-function desligarRemovida(m: EdgeChange, editar: (f: (g: Grafo) => Grafo) => void) {
-  if (m.type === 'remove') editar((g) => desligar(g, ...(m.id.split('>') as [string, string])))
-}
-
 function destinoArrastado(e: DragEvent) {
   return Destinos.find(([d]) => d === e.dataTransfer.getData(TipoArrastado))?.[0]
-}
-
-function etapaSelecionada(grafo: Grafo, nodes: Node[]) {
-  const id = nodes.find((n) => n.selected && n.id !== Inicio)?.id
-  return grafo.nos.find((n) => n.id === id)
-}
-
-function desligarRemovidas(mudancas: EdgeChange[], editar: (f: (g: Grafo) => Grafo) => void) {
-  for (const m of mudancas) desligarRemovida(m, editar)
 }
 
 type Adicionar = (destino: Destino) => void
@@ -165,7 +48,8 @@ function AreaVazia({ vazio }: { vazio: boolean }) {
 }
 
 function Corpo({ grafo, setores, marcas, editar, lateral }: CanvasProps) {
-  const { screenToFlowPosition, setViewport } = useReactFlow()
+  const { screenToFlowPosition, setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const [atalhos, setAtalhos] = useState(false)
   const largura = useStore((s) => s.width)
   const altura = useStore((s) => s.height)
   const [removendo, setRemovendo] = useState<string>()
@@ -185,6 +69,19 @@ function Corpo({ grafo, setores, marcas, editar, lateral }: CanvasProps) {
     if (largura > 0) setViewport(getViewportForBounds(limites(grafo, !cheia), largura, altura, 0.4, 1, 0.2))
   }, [setViewport, largura, altura, grafo, cheia])
   const atual = etapaSelecionada(grafo, nodes)
+  useAtalhosDoCanvas({
+    cheia,
+    selecionada: !!atual,
+    executar: (acao) => {
+      if (acao === 'adicionar') document.querySelector<HTMLElement>('[aria-keyshortcuts="N"]')?.click()
+      else if (acao === 'remover') pedirRemocao(atual!.id)
+      else if (acao === 'enquadrar') enquadrar()
+      else if (acao === 'zoomNormal') void zoomTo(1)
+      else if (acao === 'aproximar') void zoomIn()
+      else if (acao === 'afastar') void zoomOut()
+      else setAtalhos(true)
+    },
+  })
 
   useEffect(() => {
     ref.current = preservarMedidas(ref.current, desenhados)
@@ -257,13 +154,19 @@ function Corpo({ grafo, setores, marcas, editar, lateral }: CanvasProps) {
           nodesFocusable
           edgesFocusable
           zoomOnScroll={false}
+          zoomActivationKeyCode={['Control', 'Meta']}
+          minZoom={0.2}
+          maxZoom={1}
           preventScrolling={false}
           onInit={enquadrar}
         >
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} />
           <Controls showInteractive={false} showFitView={false}>
-            <ControlButton onClick={enquadrar} aria-label="Enquadrar o fluxo" title="Enquadrar o fluxo">
+            <ControlButton onClick={enquadrar} aria-label="Enquadrar o fluxo" aria-keyshortcuts="1" title="Enquadrar o fluxo">
               <Maximize aria-hidden="true" />
+            </ControlButton>
+            <ControlButton onClick={() => setAtalhos(true)} aria-label="Atalhos" aria-keyshortcuts="?" title="Atalhos" className="min-h-11">
+              <Keyboard aria-hidden="true" />
             </ControlButton>
           </Controls>
           <BotaoFlutuante adicionar={adicionar} cheia={grafo.nos.length >= MaximoDeEtapas} />
@@ -280,6 +183,7 @@ function Corpo({ grafo, setores, marcas, editar, lateral }: CanvasProps) {
       <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-80 lg:overflow-y-auto">
         <Lateral atual={atual} setores={setores} lateral={lateral} mudarAtual={(p) => editar((g) => mudar(g, atual!.id, p))} remover={() => pedirRemocao(atual!.id)} fechar={fecharPainel} />
       </aside>
+      <AtalhosDoCanvas aberto={atalhos} fechar={() => setAtalhos(false)} />
       <ConfirmarRemocao aberto={!!removida} cancelar={() => setRemovendo(undefined)} confirmar={() => { tirar(removendo!); setRemovendo(undefined) }} />
     </div>
   )

@@ -244,7 +244,7 @@ describe('aspas curvas', () => {
 
   it('C45 o texto do Moodle e os de comum, Documentos e Cadastros não citam com aspas retas', () => {
     expect(fonte('administracao/integracoes/Moodle.tsx')).not.toMatch(/'[^'\n]*"[^"'\n]+"[^'\n]*'/)
-    for (const arquivo of ['conhecimento/comum.tsx', 'conhecimento/Documentos.tsx', 'administracao/cadastros/Cadastros.tsx']) {
+    for (const arquivo of ['conhecimento/comum.tsx', 'conhecimento/Documentos.tsx', 'administracao/cadastros/PainelDaAba.tsx']) {
       expect(fonte(arquivo), arquivo).toContain('“')
       expect(fonte(arquivo), arquivo).toContain('”')
       expect(fonte(arquivo), arquivo).not.toMatch(/>\s*"\{|\}"\s/)

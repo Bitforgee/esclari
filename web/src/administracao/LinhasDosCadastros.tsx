@@ -53,6 +53,7 @@ function DetalheDoFluxo({ f, dados }: { f: Fluxo; dados: Listas }) {
   return (
     <span className="flex flex-col gap-1.5">
       <span>{abrangenciaDoFluxo(f, dados.cursos)}</span>
+      {f.vigente?.publicadaEm && <span className="text-xs text-muted-foreground">{`Publicado em ${new Date(f.vigente.publicadaEm).toLocaleDateString('pt-BR')}`}</span>}
       <MiniCadeia versao={f.vigente ?? f.rascunho} setores={dados.setores} />
       <Selos itens={[...destinoFinal, [estadoDoFluxo(f), f.vigente ? 'secondary' : 'outline'], ...(emEdicao ? [['Rascunho em edição', 'outline'] as [string, Variante]] : [])]} />
     </span>

@@ -268,6 +268,22 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
+    public async Task Lista_traz_publicadaEm_na_vigente_e_null_no_rascunho()
+    {
+        var m = await Montar();
+        var id = await Criar(m.Admin, new { categoriaId = m.Duvida.Id });
+        await Salvar(m.Admin, id, E("SETOR", m.Financeiro.Id));
+        await m.Admin.PostAsync($"/api/admin/fluxos/{id}/publicar", null);
+        var publicadoEm = f.Relogio.GetUtcNow().UtcDateTime;
+        await Salvar(m.Admin, id, E("SETOR", m.Secretaria.Id));
+
+        var fluxo = await Listado(m.Admin, id);
+
+        Assert.Equal(publicadoEm, fluxo.GetProperty("vigente").GetProperty("publicadaEm").GetDateTime().ToUniversalTime());
+        Assert.Equal(JsonValueKind.Null, fluxo.GetProperty("rascunho").GetProperty("publicadaEm").ValueKind);
+    }
+
+    [Fact]
     public async Task Publicar_sem_rascunho_409()
     {
         var m = await Montar();

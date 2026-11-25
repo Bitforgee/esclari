@@ -116,3 +116,7 @@ Um dos 10 códigos de uso único (`xxxx-xxxx`) gerados ao ativar a verificação
 ## Versão da sessão (coluna `usuario.versao_sessao`)
 
 Número copiado para a claim `versao` do cookie `esclari.auth`. Quando muda (troca de senha, desativar ou redefinir o 2FA), todas as sessões abertas do usuário caem com `401`. A sessão também cai com 1 h sem uso e 8 h depois do login (claim `inicio`).
+
+## Situação do fluxo (filtro `?situacao=` da aba Fluxos)
+
+Agrupa os fluxos da lista em `publicado` (tem versão vigente e não tem rascunho), `rascunho` (tem rascunho, com ou sem vigente) e `sem-versao` (nem vigente nem rascunho). Deriva de `estadoDoFluxo`, que continua dando o selo da linha. A ordem da lista vem de `?ordem=categoria|recentes`; valor fora da lista vale como ausente. `GET /api/admin/fluxos` traz `publicadaEm` em cada versão (`null` no rascunho).

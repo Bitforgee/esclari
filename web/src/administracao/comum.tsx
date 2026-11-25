@@ -5,7 +5,7 @@ export type Categoria = Id & { nome: string; ativa: boolean; padrao: boolean }
 export type Curso = Id & { nome: string; setorCoordenacaoId: number | null }
 export type Destino = 'SETOR' | 'COORDENACAO_CURSO' | 'LIDERANCA_SEMESTRE'
 export type Etapa = { destino: Destino; setorId: number | null; prazoHoras: number | null; x: number | null; y: number | null }
-export type VersaoDoFluxo = { numero: number; etapas: Etapa[] }
+export type VersaoDoFluxo = { numero: number; publicadaEm?: string | null; etapas: Etapa[] }
 export type Fluxo = Id & { categoriaId: number; cursoId: number | null; semestre: number | null; vigente: VersaoDoFluxo | null; rascunho: VersaoDoFluxo | null }
 
 export const Destinos: [Destino, string][] = [

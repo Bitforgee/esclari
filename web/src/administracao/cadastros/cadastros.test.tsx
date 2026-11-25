@@ -261,7 +261,7 @@ describe('cadastros', () => {
       cadastros()
       await aba('Fluxos')
       expect(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findAllByText('Rascunho')).not.toHaveLength(0)
-      expect(linhas('Fluxos').at(-1)).toEqual(['Notas', 'Todos os cursosSem etapasRascunho'])
+      expect(linhas('Fluxos')).toContainEqual(['Notas', 'Todos os cursosSem etapasRascunho'])
     } finally {
       f.pop()
     }

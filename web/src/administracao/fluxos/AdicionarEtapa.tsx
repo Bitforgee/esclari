@@ -71,7 +71,7 @@ export function BotaoFlutuante({ adicionar, cheia }: { adicionar: Escolher; chei
     <Panel position="top-left" className="m-3! flex max-w-64 flex-col gap-1.5">
       <MenuDeAdicionar adicionar={adicionar} pergunta="Para onde o chamado vai depois?">
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" className="min-h-11 self-start bg-card shadow-xs focus-visible:ring-2 focus-visible:ring-ring">
+          <Button type="button" variant="outline" aria-keyshortcuts="N" className="min-h-11 self-start bg-card shadow-xs focus-visible:ring-2 focus-visible:ring-ring">
             <Plus aria-hidden="true" />
             Adicionar etapa
           </Button>
