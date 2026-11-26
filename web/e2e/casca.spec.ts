@@ -119,7 +119,7 @@ test('foco com cores forçadas', async ({ page }) => {
 test('foco sem auréola no botão e no campo', async ({ page }) => {
   await instalar(page)
   await abrir(page, 1280, '/univag/indicadores', esperaIndicadores)
-  const [botao, campo] = [page.getByRole('button', { name: 'Consultar' }), page.getByLabel('De')]
+  const [botao, campo] = [page.getByRole('button', { name: 'Consultar' }), page.getByLabel('De', { exact: true })]
   await expect(botao).toHaveCount(1)
   await expect(campo).toHaveCount(1)
   let medidas = 0
@@ -471,7 +471,7 @@ test('caixa de envio em uma linha', async ({ page }) => {
     expect(c.x + c.width, `${largura}: campo antes do Enviar`).toBeLessThanOrEqual(e.x + 1)
     expect(sobreY(a, c) && sobreY(c, e), `${largura}: mesma linha`).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${largura}: sem estouro`).toBe(true)
-    expect(f.height, `${largura}: altura do form`).toBeLessThanOrEqual(60)
+    expect(f.height, `${largura}: altura do form`).toBeLessThanOrEqual(44 + 2 * 8 + 2)
     expect(await form.evaluate((x) => [getComputedStyle(x).boxShadow, getComputedStyle(x).borderTopWidth]), `${largura}: form sem sombra e sem borda`).toEqual(['none', '0px'])
     expect(await campo.evaluate((x) => getComputedStyle(x).boxShadow), `${largura}: campo sem sombra`).toBe('none')
     if (largura === 390) {
@@ -595,9 +595,9 @@ test('barras do ranking na cor calma e sem Recharts', async ({ page }) => {
       for (const largura of [390, 1440]) {
         await abrir(page, largura, '/univag/indicadores', esperaIndicadores, { marca, tema, papeis: ['ADMINISTRADOR'] })
         const rotulo = `${tema} ${marca} a ${largura}`
-        const [calma, acao] = [await referencia(page, '--chart-1'), await referencia(page, '--primary')]
+        const [calma, acao] = [await referencia(page, '--grafico-1'), await referencia(page, '--primary')]
         const linhas = await page.locator('section:has(h2) tbody tr').count()
-        const barras = page.locator('[data-barra]')
+        const barras = page.locator('section:has(h2) td [data-barra]')
         expect(linhas, `${rotulo}: linhas dos rankings`).toBe(2)
         await expect(barras, `${rotulo}: uma barra por linha`).toHaveCount(linhas)
         for (const i of [0, 1]) {
@@ -645,7 +645,7 @@ test('categoria longa inteira nas 5 larguras', async ({ page }) => {
   for (const largura of [360, 390, 768, 1024, 1440]) {
     await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
       papeis: ['ADMINISTRADOR'],
-      rotas: (p) => p.route('**/api/indicadores**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
+      rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
     const celulas = page.locator('section:has(h2) tbody td:first-child')
     await expect(celulas, `${largura}: células de categoria`).toHaveCount(4)
@@ -689,7 +689,7 @@ test('total do ranking em uma linha', async ({ page }) => {
   for (const largura of [360, 390, 768, 1024, 1440]) {
     await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
       papeis: ['ADMINISTRADOR'],
-      rotas: (p) => p.route('**/api/indicadores**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
+      rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
     const totais = page.locator('section:has(h2) tbody td:last-child')
     await expect(totais, `${largura}: totais`).toHaveCount(8)
@@ -901,9 +901,9 @@ test('barra do ranking embaixo do rótulo no estreito', async ({ page }) => {
   for (const largura of [360, 390]) {
     await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
       papeis: ['ADMINISTRADOR'],
-      rotas: (p) => p.route('**/api/indicadores**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
+      rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
-    const barras = page.locator('section:has(h2) [data-barra]')
+    const barras = page.locator('section:has(h2) td [data-barra]')
     await expect(barras, `${largura}: 1 barra por linha`).toHaveCount(4)
     const m = await barras.evaluateAll((bs) =>
       bs.map((b) => {

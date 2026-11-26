@@ -213,9 +213,9 @@ test.describe('mobile-m0 celular', () => {
 
   test('itens de menu de 44 px e Desativar depois do separador', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await simularApi(page)
+    await simularApi(page, undefined, true)
     await abrirTela(page, 'Usuários')
-    await page.getByRole('button', { name: /^Ações de/ }).first().click()
+    await page.getByRole('button', { name: /^Ações de Bruno/ }).click()
     const itens = page.getByRole('menuitem')
     for (const item of await itens.all()) expect((await caixa(item)).height).toBeGreaterThanOrEqual(44)
     const desativar = await caixa(page.getByRole('menuitem', { name: 'Desativar' }))

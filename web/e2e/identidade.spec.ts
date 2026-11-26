@@ -123,6 +123,7 @@ test('serifa só em títulos de 20 px ou mais', async ({ page }) => {
       const todos = [...document.querySelectorAll('body *')].filter(visivel)
       const permitida = (e: Element) =>
         (/^H[12]$/.test(e.tagName) && !e.closest('header')) ||
+        (e.tagName === 'IMG' && !!e.closest('h1, h2') && !e.closest('header')) ||
         (e.matches('main div') && /^\d+(,\d)?\s%$/.test(e.textContent!.trim()) && e.children.length === 0) ||
         (e.tagName === 'P' && !!e.closest('section[aria-label="Prévia"]'))
       return {
@@ -152,7 +153,7 @@ const quatro = (l: Locator) => l.evaluate((e) => ['borderTopLeftRadius', 'border
 
 async function abrirMenuDeArtigos(page: Page) {
   await page.goto('/univag/artigos')
-  await page.getByText('ARQUIVADO').first().waitFor()
+  await page.getByText('Arquivado', { exact: true }).first().waitFor()
   await page.getByRole('button', { name: /^Ações de / }).first().click()
   await page.getByRole('menu').waitFor()
 }
@@ -185,7 +186,7 @@ test('raio pelo papel do componente', async ({ page }) => {
   await em(390, '/univag/cadastros', (p) => p.getByText('Coordenação de Análise e Des').first().waitFor())
   todos('NativeSelect de Cadastros', await quatro(page.locator('[data-slot=native-select]').first()), 4)
 
-  await em(1440, '/univag/artigos', (p) => p.getByText('ARQUIVADO').first().waitFor())
+  await em(1440, '/univag/artigos', (p) => p.getByText('Arquivado', { exact: true }).first().waitFor())
   await page.getByRole('button', { name: /^Ações de / }).first().click()
   await page.getByRole('menu').waitFor()
   todos('primeiro item do menu Ações', await quatro(page.getByRole('menuitem').first()), 4)
@@ -207,7 +208,7 @@ test('raio pelo papel do componente', async ({ page }) => {
   await page.getByText('Isso resolveu?').waitFor()
   todos('"Falar com atendente"', await quatro(page.getByRole('button', { name: 'Falar com atendente' })), 6)
   todos('botão de link da resposta', await quatro(page.getByRole('link', { name: 'portal.univag.edu.br/financeiro/boletos/segunda-via' })), 6)
-  todos('"Enviar"', await quatro(page.getByRole('button', { name: /Enviar/ })), 6)
+  await pilula('"Enviar"', page.getByRole('button', { name: /Enviar/ }))
 
   await em(1440, '/univag/fila', (p) => p.getByText('ESC-000123').waitFor())
   todos('"Tema" na barra', await quatro(page.locator('[data-sidebar=footer]').getByRole('button', { name: 'Tema' })), 4)
@@ -221,7 +222,7 @@ test('raio pelo papel do componente', async ({ page }) => {
   todos('caixa da tabela da Fila', await quatro(page.locator('[data-slot=table-container]').locator('..')), 0)
   await em(1440, '/univag/aparencia', (p) => p.getByLabel('Cor principal').waitFor())
   todos('painel da região "Prévia"', await quatro(page.getByRole('region', { name: 'Prévia' }).locator('> *').first()), 12)
-  await em(390, '/univag/artigos', (p) => p.getByText('ARQUIVADO').first().waitFor())
+  await em(390, '/univag/artigos', (p) => p.getByText('Arquivado', { exact: true }).first().waitFor())
   todos('cartão de uma linha de Artigos', await quatro(page.locator('[data-cartoes] [data-slot=table-row]').first()), 12)
   await em(390, '/univag/conta', (p) => p.getByText('***.456.789-**').waitFor())
   todos('lista agrupada da Conta', await quatro(page.getByRole('main').locator('ul').first()), 12)
@@ -256,6 +257,7 @@ test('pílula só em avatar, botão de ícone, selo e passo', async ({ page }) =
             e.tagName === 'IMG' ||
             e.matches('[data-slot=badge]') ||
             e.matches('button[aria-label*=avisos]') ||
+            e.matches('[data-testid=compositor] button') ||
             e.matches('h2[id^=passo-] > span')
           const todos = [...document.querySelectorAll('body *')].filter(visivel).filter((e) => {
             const b = e.getBoundingClientRect()
@@ -267,7 +269,7 @@ test('pílula só em avatar, botão de ícone, selo e passo', async ({ page }) =
             pilulas: todos.length,
             proibidas: todos.filter((e) => !permitida(e)).map(rotulo),
             botoes: botoes.length,
-            fora: botoes.filter((b) => !b.matches('[aria-label*=avisos]') && !cantos(b).every((c) => c === 6)).map(rotulo),
+            fora: botoes.filter((b) => !b.matches('[aria-label*=avisos]') && !b.matches('[data-testid=compositor] button') && !cantos(b).every((c) => c === 6)).map(rotulo),
           }
         })
         expect(r.proibidas, `${nome} a ${largura}: pílula fora da lista`).toEqual([])
@@ -357,7 +359,7 @@ test('login sem foto em coluna única de até 400 px', async ({ page }) => {
 
 test('login sem foto: logo, nome, textos, formulário e itens nessa ordem', async ({ page }) => {
   const casos = [
-    { rotulo: 'semAparencia', aparencia: semAparencia, marca: (p: Page) => p.getByText('CG', { exact: true }), titulo: 'Atendimento ao estudante', frase: 'Dúvidas, solicitações e respostas da sua instituição em um só lugar.', itens: ['Tire dúvidas com o assistente a qualquer hora', 'Acompanhe suas solicitações até a resposta', 'Fale com a equipe da instituição quando precisar'] },
+    { rotulo: 'semAparencia', aparencia: semAparencia, marca: (p: Page) => p.locator('img[src="/marca/logo-horizontal.svg"][alt="Esclari"]'), titulo: 'Atendimento ao estudante', frase: 'Dúvidas, solicitações e respostas da sua instituição em um só lugar.', itens: ['Tire dúvidas com o assistente a qualquer hora', 'Acompanhe suas solicitações até a resposta', 'Fale com a equipe da instituição quando precisar'] },
     { rotulo: 'comAparencia', aparencia: semFoto, marca: (p: Page) => p.locator('img[src*="/imagens/logo"]'), titulo: 'Fale com a Univag', frase: 'Aqui você resolve tudo sobre a sua vida acadêmica.', itens: ['Boletos', 'Matrícula', 'Documentos'] },
   ]
   for (const largura of [390, 1440])
@@ -464,7 +466,7 @@ test('Primeiro acesso e Criar senha na mesma coluna', async ({ page }) => {
       expect(await familia(nome), `${r}: serifa`).toMatch(/^"Source Serif 4 Variable"/)
       expect((await estilo(nome, 'font-size'))[0], `${r}: 28 px`).toBe('28px')
       const ordem = [
-        page.getByText('CG', { exact: true }),
+        page.locator('img[src="/marca/logo-horizontal.svg"][alt="Esclari"]'),
         nome,
         page.getByRole('heading', { level: 2, name: 'Atendimento ao estudante' }),
         page.getByText('Dúvidas, solicitações e respostas da sua instituição em um só lugar.', { exact: true }),
@@ -814,7 +816,7 @@ test('gráficos sem cartão com o título', async ({ page }) => {
     await em(page, largura, '/univag/indicadores', esperaIndicadores, { rotas: comPrincipal })
     const graficos = page.locator('section:has(h2) table')
     await expect(graficos, `${largura}: 2 rankings`).toHaveCount(2)
-    const barras = page.locator('[data-barra]')
+    const barras = page.locator('section:has(h2) td [data-barra]')
     await expect(barras).toHaveCount(2)
     await expect.poll(async () => (await Promise.all([0, 1].map((i) => barras.nth(i).boundingBox()))).every((b) => b && b.height > 0), `${largura}: barras desenhadas`).toBe(true)
     for (const [i, titulo] of ['Categorias por conversas', 'Categorias por chamados'].entries()) {

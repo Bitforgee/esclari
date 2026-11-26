@@ -230,7 +230,7 @@ test.describe('Indicadores', () => {
     await page.goto('/univag/indicadores')
     await page.getByText('Indicador principal').waitFor()
     const campos = async () => ({
-      de: await caixa(page.getByLabel('De')),
+      de: await caixa(page.getByLabel('De', { exact: true })),
       ate: await caixa(page.getByLabel('Até')),
       consultar: await caixa(page.getByRole('button', { name: 'Consultar' })),
     })
@@ -892,7 +892,7 @@ test.describe('painel', () => {
       if (lado === 'direita') expect(m.x, 'à direita do botão').toBeGreaterThanOrEqual(b.x + b.width - 1)
       else expect(m.y + m.height, 'acima do botão').toBeLessThanOrEqual(b.y + 1)
       const itens = await menu.locator('> *').evaluateAll((es) => es.map((e) => [e.getAttribute('role'), e.textContent]))
-      expect(itens).toEqual([[null, 'AnaGestor'], ['separator', ''], ['menuitem', 'Sair']])
+      expect(itens).toEqual([[null, 'AnaGestor'], ['separator', ''], ['menuitem', 'Tutorial'], ['menuitem', 'Sair']])
       const nome = await caixa(menu.getByText('Ana', { exact: true }))
       expect((await caixa(menu.getByText('Gestor', { exact: true }))).y, 'papel abaixo do nome').toBeGreaterThanOrEqual(nome.y + nome.height - 1)
       await expect(menu.getByRole('menuitem', { name: 'Sair' }).locator('svg.lucide-log-out')).toBeVisible()
@@ -952,7 +952,7 @@ test.describe('painel', () => {
       const rotulo = page.getByRole('main').getByText('Autoatendimento', { exact: true })
       await rotulo.waitFor()
       expect((await caixa(rotulo.locator('xpath=ancestor::div[1]'))).width, `destaque a ${w}`).toBeGreaterThanOrEqual(w === 360 ? 150 : 250)
-      expect(await rotulo.locator('xpath=following-sibling::dd[1]').evaluate((e) => getComputedStyle(e).fontSize), `valor a ${w} px`).toBe('24px')
+      expect(await rotulo.locator('xpath=following-sibling::dd[1]/span[1]').evaluate((e) => getComputedStyle(e).fontSize), `valor a ${w} px`).toBe('24px')
     }
   })
 
@@ -1018,13 +1018,13 @@ test.describe('painel', () => {
 
   test('colunas largas somem no estreito', async ({ page }) => {
     await simularApi(page)
-    await page.route('**/api/admin/setores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, nome: 'Secretaria', triagem: true, ativo: true }]) }))
+    await page.route('**/api/admin/setores', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, nome: 'Secretaria', ativo: false }]) }))
     const Telas5: [string, string, string[], string][] = [
       ['/univag/fila', 'ESC-000123', ['Categoria', 'Responsável', 'Aberto'], 'Financeiro > Boletos e mensalidades'],
       ['/univag/usuarios', 'Carla Regina de Souza Albuquerque', ['CPF', 'E-mail', 'Tipo'], '123.456.789-09 · carla.regina.albuquerque@univag.edu.br · Gestor'],
       ['/univag/artigos', 'Como emitir a segunda via', ['Categoria', 'Versão', 'Validade'], 'Financeiro > Boletos e mensalidades · versão 12'],
       ['/univag/documentos', 'Regulamento do estágio', ['Categoria', 'Versão', 'Arquivo'], 'Financeiro > Boletos e mensalidades · versão 3 · 42 páginas · regulamento-do-estagio-supervisionado-obrigatorio-2026.pdf'],
-      ['/univag/cadastros', 'Secretaria', ['Detalhe'], 'Triagem'],
+      ['/univag/cadastros', 'Secretaria', ['Detalhe'], 'Inativo'],
     ]
     for (const [caminho, espera, largos, linha] of Telas5) {
       await page.setViewportSize({ width: 360, height: 800 })
@@ -1199,9 +1199,9 @@ test.describe('painel', () => {
       })
     const rodapes = [
       'Resolvidas sem reabertura, sobre as conversas com desfecho.',
-      'Chamados não fechados neste momento.',
+      'Transferidas a um atendente, sobre as conversas com desfecho.',
       'Resolvidas pelo assistente, sobre as conversas com desfecho.',
-      'Da abertura à primeira resposta pública.',
+      'Resolvidos que o aluno reabriu.',
     ]
     for (const texto of rodapes) {
       const l = page.getByText(texto, { exact: true })
@@ -1210,9 +1210,9 @@ test.describe('painel', () => {
       expect(e.grampo === '1' || e.quebra === 'nowrap', `rodapé "${texto}" sem corte`).toBe(false)
       expect((await caixa(l)).height, `rodapé "${texto}" renderiza em até 2 linhas (AC 5)`).toBeLessThanOrEqual(48)
     }
-    expect((await estilo(page.getByText('Autoatendimento', { exact: true }).locator('xpath=following-sibling::dd[1]'))).peso, 'valor do destaque').toBe('600')
+    expect((await estilo(page.getByText('Autoatendimento', { exact: true }).locator('xpath=following-sibling::dd[1]/span[1]'))).peso, 'valor do destaque').toBe('600')
     const compacto = page.getByText('Alunos ativos', { exact: true }).locator('..')
-    const [rotulo, valor] = [await estilo(compacto.locator('> dt')), await estilo(compacto.locator('> dd'))]
+    const [rotulo, valor] = [await estilo(compacto.locator('> dt')), await estilo(compacto.locator('> dd > span').first())]
     expect(rotulo.tam, 'rótulo do compacto').toBe('14px')
     expect(valor.peso, 'valor do compacto').toBe('600')
     expect(valor.num, 'valor do compacto').toContain('tabular-nums')
@@ -1287,12 +1287,11 @@ test.describe('entrada institucional', () => {
       for (const [w, recuo] of [[360, 24], [767, 24], [768, 40], [1280, 40]] as const) {
         await ir(page, caminho, w)
         const r = `${caminho} a ${w}`
-        const sigla = marca(page).locator('span')
+        const sigla = marca(page).locator('img[src="/marca/logo-horizontal.svg"][alt="Esclari"]')
+        await expect(sigla, `${r}: logo do Esclari sem logo própria`).toHaveCount(1)
         const o = await caixa(sigla)
-        expect(await marca(page).getByText('Esclari').count(), `${r}: sem "Esclari"`).toBe(0)
-        expect(await marca(page).locator('svg').count(), `${r}: sem ícone`).toBe(0)
-        expect(await estilo(sigla, 'width', 'height', 'background-color', 'font-weight'), `${r}: iniciais`).toEqual(['48px', '48px', await cor(page, '--primary'), '700'])
-        expect(await sigla.textContent(), `${r}: iniciais`).toBe('CG')
+        expect(o.width, `${r}: logo desenhada`).toBeGreaterThan(0)
+        expect(await marca(page).locator('span').count(), `${r}: sem iniciais`).toBe(0)
         expect(await sigla.locator('xpath=ancestor-or-self::a | ancestor-or-self::button').count(), `${r}: sem link nem botão`).toBe(0)
         perto(o.x, (await caixa(bloco(page))).x, `${r}: x da linha`)
         expect(recuo, `${r}: recuo`).toBeGreaterThan(0)

@@ -40,7 +40,7 @@ test.describe('compositor do aluno', () => {
       const falar = await caixa(page.getByRole('button', { name: 'Falar com atendente' }))
       const enviar = await caixa(page.getByRole('button', { name: /Enviar/ }))
       perto(falar.x, c.x, 1, `${largura} esquerda de Falar com atendente`)
-      perto(enviar.x + enviar.width, c.x + c.width, 1, `${largura} direita de Enviar`)
+      perto(enviar.x + enviar.width, c.x + c.width - 1 - 8, 1, `${largura} direita de Enviar a 8 px da borda`)
     }
   })
 
@@ -49,7 +49,9 @@ test.describe('compositor do aluno', () => {
     await page.getByLabel('Mensagem').fill(Array.from({ length: 10 }, (_, i) => `linha ${i + 1}`).join('\n'))
     await assentar(page)
     const campo = await caixa(page.getByLabel('Mensagem'))
-    expect(campo.height).toBeGreaterThan(150)
+    const [teto, rola] = await page.getByLabel('Mensagem').evaluate((e) => [Math.min(innerHeight * 0.3, 4 * parseFloat(getComputedStyle(e).lineHeight) + 20), e.scrollHeight > e.clientHeight])
+    perto(campo.height, teto, 1, 'campo para em min(30dvh, 4 linhas)')
+    expect(rola, 'o resto rola por dentro').toBe(true)
     const base = campo.y + campo.height
     for (const nome of ['Anexar arquivo', /Enviar/]) {
       const b = await caixa(page.getByRole('button', { name: nome }))

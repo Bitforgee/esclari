@@ -424,9 +424,9 @@ test.describe('S2 barra de abas', () => {
     await expect(page.getByRole('navigation', { name: 'Navegação' })).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'Alternar barra lateral' })).toHaveCount(0)
     await expect(page.locator('[data-sidebar=sidebar]')).toHaveCount(0)
-    const sigla = page.locator('main > header span[aria-hidden=true]', { hasText: /^[A-Z]{2}$/ })
+    const sigla = page.locator('main > header img[src="/marca/favicon.svg"][alt=""]')
     await expect(sigla).toHaveCount(1)
-    await expect(page.locator('main > header img')).toHaveCount(0)
+    await expect(page.locator('main > header img')).toHaveCount(1)
     const [s, h] = [await caixa(sigla), await caixa(page.getByRole('heading', { level: 1 }))]
     expect(s.x + s.width, 'a sigla antes do título').toBeLessThanOrEqual(h.x + 1)
     expect(Math.abs(s.y + s.height / 2 - (h.y + h.height / 2)), 'mesmo centro vertical').toBeLessThanOrEqual(2)
@@ -461,8 +461,8 @@ test.describe('S2 Conta', () => {
     }
     await abrir()
     const linhas = page.locator('main li > :is(button, a)')
-    await expect(linhas).toHaveCount(5)
-    const nomes = ['Tema', 'Avisos no celular', 'Contato do atendimento', 'Trocar senha', 'Sair']
+    await expect(linhas).toHaveCount(7)
+    const nomes = ['Tema', 'Avisos no celular', 'Contato do atendimento', 'Tutorial', 'Trocar senha', 'Verificação em 2 etapas', 'Sair']
     for (const [i, nome] of nomes.entries()) {
       await expect(linhas.nth(i)).toContainText(nome)
       expect((await caixa(linhas.nth(i))).height, `${nome}: altura`).toBeGreaterThanOrEqual(51)
@@ -478,7 +478,7 @@ test.describe('S2 Conta', () => {
     expect(t.x + t.width - (v.x + v.width)).toBeLessThanOrEqual(16 + 1)
     expect(Math.abs(t.y + t.height / 2 - (v.y + v.height / 2))).toBeLessThanOrEqual(2)
     const destrutiva = await referencia(page, '--destructive')
-    expect(await linhas.nth(4).evaluate((e) => window.__ux.pintar(['#fff', getComputedStyle(e).color]))).toEqual(destrutiva)
+    expect(await linhas.last().evaluate((e) => window.__ux.pintar(['#fff', getComputedStyle(e).color]))).toEqual(destrutiva)
     const aEsquerda = async (i: number) => {
       const c = await caixa(linhas.nth(i))
       await linhas.nth(i).click({ position: { x: c.width - 4, y: c.height / 2 } })
@@ -492,11 +492,11 @@ test.describe('S2 Conta', () => {
     await aEsquerda(2)
     await expect(page.getByRole('dialog', { name: 'Contato do atendimento' })).toBeVisible()
     await abrir()
-    await aEsquerda(3)
+    await aEsquerda(4)
     await expect(page).toHaveURL(/\/univag\/trocar-senha$/)
     await abrir()
     const saiu = page.waitForRequest((r) => r.url().endsWith('/api/auth/logout') && r.method() === 'POST')
-    await aEsquerda(4)
+    await aEsquerda(6)
     await saiu
     await expect(page).toHaveURL(/\/univag$/)
   })
@@ -1400,7 +1400,7 @@ test.describe('S7 acréscimos', () => {
         await emTema(page, tema, marca)
         await page.goto('/univag/indicadores')
         await page.getByText('Indicador principal').waitFor()
-        const barras = page.locator('[data-barra]')
+        const barras = page.locator('section:has(h2) td [data-barra]')
         await expect(barras).toHaveCount(2)
         await expect.poll(async () => (await Promise.all([0, 1].map((i) => barras.nth(i).boundingBox()))).every((b) => b && b.width > 0), `${tema} ${marca ?? 'sem cor'}: barras desenhadas`).toBe(true)
         const rotulo = `${tema} ${marca ?? 'sem cor'}`

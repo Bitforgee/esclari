@@ -200,7 +200,7 @@ export const Telas: [string, string, (p: Page) => Promise<void>][] = [
   ['Minhas solicitações', '/univag/solicitacoes', async (p) => void (await p.getByText('ESC-000123').waitFor())],
   ['Fila', '/univag/fila', async (p) => void (await p.getByText('ESC-000123').waitFor())],
   ['Detalhe do chamado', '/univag/chamados/ESC-000123', async (p) => void (await p.getByText('Resumo gerado por IA').waitFor())],
-  ['Artigos', '/univag/artigos', async (p) => void (await p.getByText('ARQUIVADO').first().waitFor())],
+  ['Artigos', '/univag/artigos', async (p) => void (await p.getByText('Arquivado', { exact: true }).first().waitFor())],
   ['Indicadores', '/univag/indicadores', async (p) => void (await p.getByText('Indicador principal').waitFor())],
   ['Usuários', '/univag/usuarios', async (p) => void (await p.getByText('Carla Regina de Souza Albuquerque').waitFor())],
   [

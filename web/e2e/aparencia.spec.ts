@@ -191,7 +191,7 @@ test.describe('S9 arranjos das telas', () => {
       await page.goto('/univag/fila')
       const titulo = page.locator('header h1')
       await titulo.waitFor()
-      const marca = page.locator('header').locator(rotulo === 'com ícone' ? 'img[src*="/imagens/icone"]' : 'span.bg-primary')
+      const marca = page.locator('header').locator(rotulo === 'com ícone' ? 'img[src*="/imagens/icone"]' : 'img[src="/marca/favicon.svg"]')
       const [m, t] = [await caixa(marca), await caixa(titulo)]
       perto(m.width, 24, `${rotulo}: largura`)
       perto(m.height, 24, `${rotulo}: altura`)

@@ -112,7 +112,7 @@ test('atendente escolhe Escuro no rodapé e recarrega, o aluno envia com Enter e
   const atual = leituras.sort((a, b) => b.ate.localeCompare(a.ate))[0]
   const real = (await atual.corpo).principaisCategorias.porChamados
   expect(real.length, 'a API devolve ao menos 1 categoria por chamados').toBeGreaterThanOrEqual(1)
-  const secao = page.locator('section', { has: page.getByRole('heading', { name: 'Categorias por chamados' }) })
+  const secao = page.locator('section', { has: page.getByRole('heading', { name: 'Categorias por chamados' }) }).last()
   const linhas = secao.locator('tbody tr')
   await expect(linhas).toHaveCount(real.length)
   await expect(secao.locator('[data-barra]')).toHaveCount(real.length)

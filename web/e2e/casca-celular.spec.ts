@@ -87,7 +87,7 @@ test.describe('casca do celular com toque', () => {
   test('linhas do Gerir', async ({ page }) => {
     await abrir(page, 390, 844, '/univag/gerir', ['ADMINISTRADOR'])
     const links = page.locator('[class*="container/main"]').getByRole('link')
-    await expect(links).toHaveCount(7)
+    await expect(links).toHaveCount(8)
     for (const link of await links.all()) expect((await caixa(link)).height, await link.innerText()).toBeGreaterThanOrEqual(52)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
