@@ -68,6 +68,10 @@ function Barra({ operador, sair }: { operador: Operador; sair: () => void }) {
   )
 }
 
+export function Titulo({ children }: { children: string }) {
+  return <h1 className="font-heading text-[28px] leading-tight font-semibold tracking-tight">{children}</h1>
+}
+
 function Casca({ operador, sair }: { operador: Operador; sair: () => void }) {
   const { pathname } = useLocation()
   const titulo = pathname.startsWith('/plataforma/instituicoes/') ? 'Instituição' : (Itens.find(([c]) => pathname.endsWith(`/${c}`))?.[1] ?? 'Console da plataforma')
@@ -78,7 +82,7 @@ function Casca({ operador, sair }: { operador: Operador; sair: () => void }) {
     <>
       <Barra operador={operador} sair={sair} />
       <main id="conteudo" tabIndex={-1} className="@container/main flex flex-col gap-3 px-4 py-4 outline-none md:py-6 lg:px-6">
-        <h1 className="font-heading text-[28px] leading-tight font-semibold tracking-tight">{titulo}</h1>
+        {titulo !== 'Instituições' && <Titulo>{titulo}</Titulo>}
         <Outlet />
       </main>
     </>

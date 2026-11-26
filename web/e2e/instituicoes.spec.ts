@@ -21,6 +21,20 @@ test.describe('arranjo Instituições', () => {
     expect(botao.y - area.y).toBeLessThanOrEqual(24 + 1)
   })
 
+  test('C5 1440 px: título e botão Nova instituição na mesma linha', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await simularApi(page, ['ADMINISTRADOR'])
+    await page.goto('/plataforma/instituicoes')
+    await page.getByText('Faculdade Antiga').waitFor()
+
+    await expect(page.getByRole('heading', { name: 'Instituições' })).toHaveCount(1)
+    const titulo = await caixa(page.getByRole('heading', { name: 'Instituições', level: 1 }))
+    const botao = await caixa(page.getByRole('button', { name: 'Nova instituição' }))
+    const centro = botao.y + botao.height / 2
+    expect(centro).toBeGreaterThanOrEqual(titulo.y)
+    expect(centro).toBeLessThanOrEqual(titulo.y + titulo.height)
+  })
+
   test('390 px: as linhas viram cartões sem rolagem horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await simularApi(page, ['ADMINISTRADOR'])

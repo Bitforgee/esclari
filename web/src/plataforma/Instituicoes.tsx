@@ -20,6 +20,7 @@ import { Label } from '../ui/label'
 import { NativeSelect } from '../ui/native-select'
 import { TableCell, TableRow } from '../ui/table'
 import { type Alvo, ImportarCarga } from './Carga'
+import { Titulo } from './Plataforma'
 
 type Saude = { ultimaAtividadeEm: string | null; semBaseTaxa30Dias: number | null }
 type Item = { slug: string; nome: string; fuso: string; ativa: boolean; criadaEm: string; administradores: number; situacao: string; saude: Saude; atencao: string[] }
@@ -216,7 +217,9 @@ export function Instituicoes() {
 
   return (
     <div className="flex flex-col gap-2">
-      <Cabecalho botao="Nova instituição" Icone={Plus} aoClicar={criacao.abrir} />
+      <Cabecalho botao="Nova instituição" Icone={Plus} aoClicar={criacao.abrir}>
+        <Titulo>Instituições</Titulo>
+      </Cabecalho>
       <ErroDe erro={erro} oque="as instituições" tentar={recarregar} />
       <ErroDe erro={acao.error} />
       <Tabela colunas={Colunas} itens={dados?.lista} erro={erro} vazio={SemInstituicoes}>

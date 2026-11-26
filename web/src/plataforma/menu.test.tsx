@@ -37,6 +37,13 @@ describe('menu do console e das instituições', () => {
     expect(await screen.findByText('Ainda não há ações registradas.')).toBeInTheDocument()
   })
 
+  it('C6 auditoria tem um só título de nível 1', async () => {
+    api({ 'GET /api/plataforma/eu': () => [200, operador], 'GET /api/plataforma/auditoria?pagina=1': () => [200, auditoria] })
+    abrir('/plataforma/auditoria')
+    expect(await screen.findByRole('heading', { name: 'Auditoria', level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
   it('auditoria com mais de 50 registros pagina para os mais antigos e volta', async () => {
     const pagina = (n: number) => ({ itens: [{ ...auditoria.itens[0], resumo: `Registro da página ${n}` }], total: 120 })
     const chamadas = api({
