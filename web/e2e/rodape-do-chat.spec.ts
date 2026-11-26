@@ -57,12 +57,47 @@ test('C3 a 360x740 a resposta e o aviso de erro ficam acima do rodapé', async (
   await expect.poll(async () => (await caixa(aviso)).y + (await caixa(aviso)).height - (await caixa(rodape(page))).y).toBeLessThanOrEqual(1)
 })
 
-test('C4 sem mensagens a 360x780 a página abre no topo com o título inteiro', async ({ page }) => {
-  await abrir(page, 360, 780)
-  await page.getByRole('link', { name: /Sua solicitação/ }).waitFor()
-  await page.waitForTimeout(300)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  const titulo = await caixa(page.getByRole('heading', { name: /^Atendimento ao estudante/ }))
-  expect(titulo.y).toBeGreaterThanOrEqual(0)
-  expect(titulo.y + titulo.height).toBeLessThanOrEqual(780)
+test('C3 a 360x740 o indicador de digitação de um envio com foto fica acima do rodapé', async ({ page }) => {
+  await abrir(page, 360, 740)
+  await page.route('**/api/conversas', (r) =>
+    r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ conversaId: 1, resposta: { tipo: 'pergunta', texto: 'De qual semestre é o boleto? Se puder, envie uma foto dele.' } }) }),
+  )
+  await page.route('**/api/conversas/1/mensagens', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ resposta: { tipo: 'pergunta', texto: 'Pode enviar uma foto do boleto?' } }) }),
+  )
+  await enviar(page, 'preciso do boleto')
+  await page.getByText('De qual semestre é o boleto?').waitFor()
+  for (const n of [1, 2]) {
+    await enviar(page, `é do semestre ${n}`)
+    await expect(page.getByText('Pode enviar uma foto do boleto?')).toHaveCount(n)
+  }
+  await expect(page.getByText('Isso resolveu?')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)).toBe(true)
+  let liberar = () => {}
+  const retido = new Promise<void>((r) => (liberar = r))
+  await page.route('**/api/conversas/1/mensagens', async (r) => {
+    await retido
+    await r.fallback()
+  })
+  await page.locator('input[type="file"]').setInputFiles({ name: 'boleto.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') })
+  await expect(page.getByRole('button', { name: 'Remover boleto.png' })).toBeVisible()
+  await enviar(page, 'segue a foto do boleto')
+  const digitando = page.getByLabel('Digitando')
+  await digitando.waitFor()
+  await expect.poll(async () => (await caixa(digitando)).y + (await caixa(digitando)).height - (await caixa(rodape(page))).y).toBeLessThanOrEqual(1)
+  liberar()
 })
+
+for (const [largura, altura] of [
+  [360, 780],
+  [844, 390],
+] as const)
+  test(`C4 sem mensagens a ${largura}x${altura} a página abre no topo com o título inteiro`, async ({ page }) => {
+    await abrir(page, largura, altura)
+    await page.getByRole('link', { name: /Sua solicitação/ }).waitFor()
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    const titulo = await caixa(page.getByRole('heading', { name: /^Atendimento ao estudante/ }))
+    expect(titulo.y).toBeGreaterThanOrEqual(0)
+    expect(titulo.y + titulo.height).toBeLessThanOrEqual(altura)
+  })

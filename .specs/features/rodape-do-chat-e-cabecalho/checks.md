@@ -54,14 +54,18 @@ Proof: `npm --prefix web run e2e -- ajustes.spec.ts -g "C9 "`
 | Set (size) | Member -> proof | Unproven |
 | --- | --- | --- |
 | telas do Assistente medidas (3) | 360×780 C1 C2 C4 · 390×844 C1 · 360×740 C3 | - |
-| gatilhos da rolagem até o fim (4) | resposta chega C3 · envio com erro C3 · indicador de digitação C3 (aparece no mesmo envio, antes da resposta) · arquivo escolhido com a conversa aberta C3 (prova `guidelines.spec.ts` -g "todos os alvos", trecho "com arquivo escolhido") | - |
+| gatilhos da rolagem até o fim (4) | resposta chega C3 · envio com erro C3 · indicador de digitação C3 (teste "indicador de digitação de um envio com foto", com o envio retido) · arquivo escolhido com a conversa aberta C3 (prova `guidelines.spec.ts` -g "todos os alvos", trecho "com arquivo escolhido") | - |
 | quando não rolar (1) | abertura sem mensagens C4 | - |
 | largura do ícone de mão (2) | abaixo de 380 px C1 · a partir de 380 px C1 | - |
 | telas do console com título (3) | Instituições C5 · Auditoria C6 · Instituição (detalhe) C6 | - |
 | decisões do AD-088 (4) | placeholder C2 · ícone C1 · teste do AC 10 só a 390 C7 · zoom 100% C8 | - |
 
 - Nenhum check afirma status de rota: nenhuma rota da API muda.
-- C3 cobre o indicador de digitação só de passagem (o teste mede depois da resposta); a rolagem é a mesma chamada para os três gatilhos.
+- C3 mede o indicador de digitação com o envio retido, numa conversa sem avaliação na tela e mais alta que a tela.
+
+## Emendas
+
+- **E1 (26/11, depois do Verify da rodada 1, só provas):** a rodada 1 achou dois mutantes vivos. (1) C4 rolava a página na abertura sem mensagens a 844×390 e passava, porque a 360×780 a página ainda não cresceu quando o efeito roda: o teste do C4 passa a medir também 844×390 (a afirmação "abre no topo" vale nas duas). (2) Tirar `pendente` das dependências passava, porque o indicador de digitação não era medido: entrou o teste "C3 ... indicador de digitação de um envio com foto", com três trocas do tipo `pergunta` (sem avaliação) e o envio com foto retido. Nenhum código de produto mudou.
 
 ## Test policy
 
