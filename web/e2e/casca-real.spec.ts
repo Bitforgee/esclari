@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type APIResponse, type Browser, type BrowserContext } from '@playwright/test'
+import { expect, test, type APIRequestContext, type APIResponse, type Browser, type BrowserContext } from './teste'
 
 const slug = process.env.E2E_INSTITUICAO ?? 'e2e'
 const adminCpf = process.env.E2E_ADMIN_CPF ?? '123.456.789-09'

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './teste'
 import { simularApi } from './simulada'
 
 test.use({ serviceWorkers: 'block' })

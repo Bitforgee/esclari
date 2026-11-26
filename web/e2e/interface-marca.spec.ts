@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './teste'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { abrirTela, comAparencia, instalar, semAparencia, simularApi } from './simulada'

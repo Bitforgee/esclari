@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test'
+import { expect, test, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from './teste'
 import { crc32, deflateSync } from 'node:zlib'
 
 const slug = process.env.E2E_INSTITUICAO ?? 'demo'

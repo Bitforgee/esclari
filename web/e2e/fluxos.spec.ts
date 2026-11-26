@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './teste'
 import { simularApi } from './simulada'
 
 const etapa = (destino: string, x: number | null = null, y: number | null = null, prazoHoras: number | null = null) => ({ destino, setorId: null, prazoHoras, x, y })

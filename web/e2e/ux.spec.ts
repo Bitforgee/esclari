@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Locator, type Page } from './teste'
 import { abrirTela, chamadoSimulado, comAparencia, instalar, referencia, semAparencia, simularApi, Telas, trocaObrigatoria, varrer } from './simulada'
 
 test.use({ serviceWorkers: 'block' })

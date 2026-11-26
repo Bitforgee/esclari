@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './teste'
 import { existsSync, readdirSync } from 'node:fs'
 import { chamadoSimulado, comAparencia, instalar, referencia, semAparencia, simularApi, varrer } from './simulada'
 

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test'
+import { expect, test, type APIRequestContext, type PlaywrightWorkerArgs } from './teste'
 import { createHash } from 'node:crypto'
 
 const slug = process.env.E2E_INSTITUICAO ?? 'demo'

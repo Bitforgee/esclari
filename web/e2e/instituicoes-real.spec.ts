@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext } from './teste'
 import { execFileSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
 

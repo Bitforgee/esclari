@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './teste'
 import { buttonVariants } from '../src/ui/button'
 import { chamadoSimulado, simularApi, Telas } from './simulada'
 

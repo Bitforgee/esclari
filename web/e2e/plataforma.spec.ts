@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './teste'
 import { simularApi, Telas } from './simulada'
 
 test('manifesto e service worker', async ({ page, request }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './teste'
 
 const arquivos: [string, string][] = [
   ['/marca/simbolo.svg', 'image/svg+xml'],

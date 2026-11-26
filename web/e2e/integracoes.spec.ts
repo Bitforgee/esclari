@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './teste'
 import { simularApi } from './simulada'
 
 test.use({ serviceWorkers: 'block' })
