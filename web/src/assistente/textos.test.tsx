@@ -78,7 +78,7 @@ describe('textos', () => {
 
     let montada = assistente()
     const campo = await screen.findByLabelText('Mensagem')
-    expect(campo).toHaveAttribute('placeholder', 'Pergunte sobre a sua instituição…')
+    expect(campo).toHaveAttribute('placeholder', 'Pergunte à instituição…')
     t.conferir(tela())
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['x'], 'foto.png', { type: 'image/png' }))
     await screen.findByText('PDF ou foto, até 10 MB')

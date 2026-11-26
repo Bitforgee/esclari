@@ -277,7 +277,7 @@ function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConv
   const vazio = pendente || !texto.trim()
   const atendente = (
     <Button type="button" size="sm" variant={destaque ? 'default' : 'outline'} data-tutorial="atendente" onClick={() => confirmar('atendente')}>
-      <Hand aria-hidden="true" />
+      <Hand aria-hidden="true" className="max-[379px]:hidden" />
       Falar com atendente
     </Button>
   )
@@ -311,7 +311,7 @@ function Entrada({ noLimite, texto, setTexto, enviar, pendente, destaque, emConv
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 onKeyDown={(e) => enviarComEnter(e, vazio)}
-                placeholder="Pergunte sobre a sua instituição…"
+                placeholder="Pergunte à instituição…"
                 className="max-h-[min(30dvh,calc(4lh_+_1.25rem))] min-h-11 flex-1 resize-none overflow-y-auto border-0 px-1 py-2.5"
               />
               <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Enviar" aria-disabled={vazio} disabled={vazio}>
@@ -449,6 +449,13 @@ function useAtalhoDaBarra() {
   }, [])
 }
 
+function useFimDaConversa(quantas: number, pendente: boolean, erro: Error | null, arquivos: number) {
+  useEffect(() => {
+    const pagina = document.scrollingElement
+    if (pagina && quantas > 0) pagina.scrollTop = pagina.scrollHeight
+  }, [quantas, pendente, erro, arquivos])
+}
+
 function Encerrada({ desfecho }: { desfecho: string }) {
   return <Alert>{desfecho === 'RESOLVIDA_AUTOATENDIMENTO' ? 'Que bom que resolveu! Conversa encerrada.' : 'Conversa encerrada.'}</Alert>
 }
@@ -523,6 +530,7 @@ export function Assistente() {
   const terminada = !!desfecho || !!transferido
   const andamento = emConversa && !terminada
   useAtalhoDaBarra()
+  useFimDaConversa(mensagens.length, envio.isPending, envio.error, anexos.escolhidos.length)
 
   function reiniciar() {
     geracao.current += 1
