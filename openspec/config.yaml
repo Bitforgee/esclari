@@ -1,0 +1,51 @@
+schema: spec-driven
+
+context: |
+  Language: pt-BR
+  All artifacts must be written in pt-BR.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Esclari: helpdesk acadêmico multi-instituição (.NET 10 + React 19 PWA). Leia AGENTS.md e openspec/decisoes.md
+  (AD-NNN; decisão ativa vale mais que código antigo) antes de propor. Features anteriores a OpenSpec: openspec/changes/archive/.
+
+# Regras do projeto (celular primeiro, AD-088; decisões difíceis de desfazer)
+# estão no bloco rules: no fim do arquivo.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+
+# cctk: o que o pedido não diz é a maior fonte de erro (bench/README.md). As dimensões vêm do tlc-spec-lean
+# (Tech Leads Club, CC-BY-4.0). Só no proposal: regras também nos specs e nas tasks custaram +21% (bench, 26/11/2026).
+rules:
+  proposal:
+    - >-
+      Termine com "## Dimensões", uma linha curta para cada: validação e limites (formatos, entrada inválida,
+      acentos, caixa, espaços), falha parcial, duplicatas, autorização, concorrência, ciclo de vida dos dados,
+      dependência externa, transições de estado, observabilidade. Cada linha aponta o requisito que a cobre ou diz
+      "n/a - <motivo>". Regra que pede decisão de produto vira pergunta em aberto com o padrão que você assumiu.
+    - >-
+      Se a change tem tela, acrescente "## Celular" com as linhas "celular 360×780", "celular deitado 844×390",
+      "teclado aberto" e "toque", cada uma com critério ou "n/a - <motivo>" (openspec/historico/prompt-mobile-first.md, seção 5).
+  design:
+    - >-
+      Decisão difícil de desfazer (schema, contrato de API, migration) vai em "## Landing": formato literal e
+      alternativa rejeitada. Decisão nova vira `AD-NNN` em openspec/decisoes.md (próximo número depois de atualizar a main).

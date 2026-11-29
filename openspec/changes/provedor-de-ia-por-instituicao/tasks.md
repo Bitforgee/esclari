@@ -21,7 +21,7 @@
 ## 4. Rotas
 
 - [x] 4.1 `GET /api/admin/ia` (200; 403 sem permissão; nunca devolve a chave; `trechos` e `indexados`); verificação: testes de integração batendo na rota para cada status e para o progresso 3/2.
-- [x] 4.2 `PUT /api/admin/ia` com validação (400), teste da chave (422 para 401/403, 502 para falha de rede), cifragem da chave, `VoltarAoPadrao` ao enviar `openai`, e reindexação na mesma transação (zera vetores, `tentativas` e `proxima_tentativa` dos trechos da instituição e só dela); verificação: testes de integração para 200, 400, 403, 422 e 502, e que a chave não aparece no banco em texto puro nem nos logs capturados.
+- [x] 4.2 `PUT /api/admin/ia` com validação (400), teste da chave (422 para 400, 401 e 403, 502 para falha de rede), cifragem da chave, `VoltarAoPadrao` ao enviar `openai`, e reindexação na mesma transação (zera vetores, `tentativas` e `proxima_tentativa` dos trechos da instituição e só dela); verificação: testes de integração para 200, 400, 403, 422 e 502, e que a chave não aparece no banco em texto puro nem nos logs capturados.
 
 ## 5. Tela
 

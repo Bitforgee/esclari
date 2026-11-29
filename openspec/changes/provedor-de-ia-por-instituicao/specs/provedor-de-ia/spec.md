@@ -22,7 +22,7 @@ O sistema SHALL permitir que quem tem `IntegracoesGerenciar` ative o Google como
 O sistema SHALL testar a chave com uma chamada de embeddings antes de gravá-la.
 
 #### Scenario: Chave recusada pelo Google
-- **WHEN** o Google responde 401 ou 403 ao teste
+- **WHEN** o Google responde 400, 401 ou 403 ao teste
 - **THEN** a resposta é 422 com a mensagem "O Google recusou a chave." e a configuração anterior continua valendo
 
 ### Requirement: Proteção da chave

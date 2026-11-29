@@ -147,6 +147,7 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.BadRequest)]
     public async Task Chave_recusada_pelo_google_422_sem_gravar_nem_reindexar(HttpStatusCode google)
     {
         var (i, c) = await Admin();

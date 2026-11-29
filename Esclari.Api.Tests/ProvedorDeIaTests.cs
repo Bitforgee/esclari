@@ -150,6 +150,49 @@ public class ProvedorDeIaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
+    public async Task Busca_mcp_usa_so_vetores_do_provedor_ativo()
+    {
+        var i = await f.Instituicao();
+        var token = await f.NovoTokenMcp(i, await f.Usuario(i, [Papeis.Atendente]));
+        await f.Artigo(i, "Boleto vencido em dia", "Como pagar o boleto vencido pelo portal.");
+        async Task<int> Fontes() => (await f.Chamar(i.Slug, token, "buscar_conhecimento", new { consulta = "boleto vencido" })).Json().GetProperty("fontes").GetArrayLength();
+        Assert.True(await Fontes() > 0);
+        await AtivarGoogle(i);
+
+        Assert.Equal(0, await Fontes());
+
+        await ZerarVetores(i);
+        await Agendador.Executar();
+
+        Assert.True(await Fontes() > 0);
+    }
+
+    [Fact]
+    public async Task Avaliacao_de_busca_usa_o_provedor_da_instituicao()
+    {
+        var i = await f.Instituicao();
+        await f.Artigo(i, "Boleto vencido em dia", "Como pagar o boleto vencido pelo portal.");
+        var arquivo = Path.GetTempFileName();
+        File.WriteAllText(arquivo, JsonSerializer.Serialize(new[] { new { pergunta = "boleto vencido", fonte = "Boleto vencido em dia" } }));
+        async Task<string> Avaliar()
+        {
+            var (saida, erro) = (new StringWriter(), new StringWriter());
+            var codigo = await Program.Despachar(["instituicao", "avaliar-busca", "--slug", i.Slug, "--arquivo", arquivo], () => f.Services, saida, erro)!;
+            Assert.Equal((0, ""), (codigo, erro.ToString()));
+            return saida.ToString();
+        }
+        Assert.Contains("1/1", await Avaliar());
+        await AtivarGoogle(i);
+
+        Assert.Contains("0/1", await Avaliar());
+
+        await ZerarVetores(i);
+        await Agendador.Executar();
+
+        Assert.Contains("1/1", await Avaliar());
+    }
+
+    [Fact]
     public async Task Falha_do_google_responde_sem_base_sem_chamar_a_openai()
     {
         var c = await Cenario.Criar(f);
