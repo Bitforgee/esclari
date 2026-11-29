@@ -1,0 +1,106 @@
+# provedor-de-ia Specification
+
+## Purpose
+Define como cada instituição escolhe o provedor de IA (OpenAI como padrão da plataforma, Google opcional com chave própria), como a chave é testada e protegida, e como a busca e a indexação passam a usar só os vetores do provedor ativo.
+
+## Requirements
+
+### Requirement: Padrão da plataforma
+O sistema SHALL usar o provedor, a chave e os modelos da configuração da plataforma (`Llm:*`, OpenAI) para toda instituição que não ativou o Google.
+
+#### Scenario: Instituição sem configuração
+- **WHEN** uma instituição sem registro em `configuracao_ia` recebe uma pergunta do aluno
+- **THEN** o chat chama `https://api.openai.com/v1/chat/completions` com `gpt-6-luna` e a busca usa `text-embedding-3-small`
+
+### Requirement: Ativar o Google
+O sistema SHALL permitir que quem tem `IntegracoesGerenciar` ative o Google como provedor da própria instituição informando uma chave de API.
+
+#### Scenario: Ativação com chave válida
+- **WHEN** o gestor envia `PUT /api/admin/ia` com `provedor` `google` e uma chave aceita pelo Google
+- **THEN** a resposta é 200 e `GET /api/admin/ia` devolve `provedor` `google` e `chaveConfigurada` `true`, sem o texto da chave
+
+#### Scenario: Chave ausente
+- **WHEN** o gestor envia `provedor` `google` sem chave e a instituição ainda não tem uma
+- **THEN** a resposta é 400 e nada é gravado
+
+### Requirement: Testar a chave
+O sistema SHALL testar a chave com uma chamada de embeddings antes de gravá-la.
+
+#### Scenario: Chave recusada pelo Google
+- **WHEN** o Google responde 400, 401 ou 403 ao teste
+- **THEN** a resposta é 422 com a mensagem "O Google recusou a chave." e a configuração anterior continua valendo
+
+### Requirement: Proteção da chave
+O sistema SHALL guardar a chave criptografada e MUST NOT devolvê-la em resposta, log ou erro.
+
+#### Scenario: Leitura da configuração
+- **WHEN** o gestor consulta `GET /api/admin/ia` com o Google ativo
+- **THEN** o corpo traz `chaveConfigurada` `true` e nenhum campo com o valor da chave
+
+### Requirement: Chat e busca no provedor ativo
+Com o Google ativo, o sistema SHALL enviar o chat e os embeddings da instituição ao endpoint do Google com a chave dela.
+
+#### Scenario: Pergunta com o Google ativo
+- **WHEN** um aluno da instituição pergunta algo
+- **THEN** o chat vai a `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` com `Authorization: Bearer <chave da instituição>` e o pedido de embeddings usa `gemini-embedding-001`, sem `dimensions`, e o vetor gravado tem 1536 posições, normalizado
+
+#### Scenario: Isolamento entre instituições
+- **WHEN** a instituição A usa o Google e a B não configurou nada
+- **THEN** as perguntas da B continuam indo à OpenAI com a chave da plataforma
+
+### Requirement: Anexos com o Google
+Com o Google ativo, o sistema SHALL enviar imagens como `image_url`, SHALL extrair o texto do PDF anexado em conversa no servidor e enviá-lo como parte de texto, e MUST NOT enviar PDF como parte `file`.
+
+#### Scenario: PDF com texto na conversa
+- **WHEN** a janela da conversa tem um PDF com texto e a instituição usa o Google
+- **THEN** o chat recebe o texto extraído como parte `text` identificada como anexo do aluno e nenhuma parte `file`
+
+#### Scenario: PDF sem texto na conversa
+- **WHEN** a janela da conversa tem um PDF escaneado, sem texto, e a instituição usa o Google
+- **THEN** o assistente responde `sem_base` com o motivo `anexo_pdf_sem_texto` e nenhuma chamada de chat é feita
+
+#### Scenario: Imagem na conversa
+- **WHEN** a janela da conversa tem uma imagem e a instituição usa o Google
+- **THEN** o chat recebe a imagem como `image_url` com `data:` base64
+
+### Requirement: Modelos
+O sistema SHALL aceitar só modelos de uma lista fechada por provedor e usar o padrão do provedor quando o campo vier vazio.
+
+#### Scenario: Modelo fora da lista
+- **WHEN** o gestor envia um `modelo` que não está na lista do provedor
+- **THEN** a resposta é 400 e nada é gravado
+
+### Requirement: Reindexar ao trocar
+Ao ativar ou desativar o Google, o sistema SHALL apagar os vetores da instituição, reindexar todos os trechos com o provedor novo e MUST consultar só vetores marcados com o provedor ativo.
+
+#### Scenario: Troca para o Google
+- **WHEN** a instituição com 3 trechos indexados na OpenAI ativa o Google
+- **THEN** os 3 trechos ficam sem vetor, a tarefa agendada gera vetores com `embedding_provedor` `google` e a busca ignora qualquer vetor `openai`
+
+### Requirement: Progresso da indexação
+O sistema SHALL informar quantos trechos da instituição já têm vetor do provedor ativo.
+
+#### Scenario: Meio da reindexação
+- **WHEN** 2 de 3 trechos já foram reindexados
+- **THEN** `GET /api/admin/ia` devolve `trechos` `3` e `indexados` `2`
+
+### Requirement: Desativar
+Ao voltar ao padrão, o sistema SHALL apagar a chave da instituição.
+
+#### Scenario: Volta para a OpenAI
+- **WHEN** o gestor envia `provedor` `openai`
+- **THEN** `chaveConfigurada` passa a `false` e os trechos são reindexados na OpenAI
+
+### Requirement: Falha do provedor
+Se o provedor ativo falhar, o sistema MUST NOT usar outro provedor e SHALL responder `sem_base`.
+
+#### Scenario: Google responde 500
+- **WHEN** o Google responde 500 a uma pergunta de uma instituição com o Google ativo
+- **THEN** o assistente responde `sem_base`, nenhuma chamada vai à OpenAI e o log traz `provedor=google`
+
+### Requirement: Permissão e isolamento
+O sistema SHALL negar a rota a quem não tem `IntegracoesGerenciar` e MUST NOT expor a configuração de outra instituição.
+
+#### Scenario: Sem permissão
+- **WHEN** um atendente sem `IntegracoesGerenciar` chama `PUT /api/admin/ia`
+- **THEN** a resposta é 403
