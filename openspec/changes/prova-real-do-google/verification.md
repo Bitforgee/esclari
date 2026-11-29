@@ -62,3 +62,101 @@ Sem regressão nos bytes da OpenAI (`LlmRequisicaoTests` e `ProvedorDeIaTests` i
 ## Veredito
 
 PASS COM RESSALVAS: 14 de 15 tarefas PASS, 3.1 NÃO REEXECUTADA. Não fechar até (1) alguém com chave rodar 3.1 e (2) tratar W1 (ou aceitar o risco).
+
+## Rodada 2
+
+Verificador independente, sem apoiar-se na rodada 1. Revisão `bbca843..HEAD`, árvore limpa antes e depois (`git status --short` vazio).
+
+Build: `dotnet build Esclari.slnx -v q -nologo --no-incremental` -> `20 Aviso(s)`, `0 Erro(s)` (mesmos 20 avisos antigos, nenhum novo, nenhum CA1502).
+Suíte completa: `dotnet test Esclari.Api.Tests --no-build -v q --nologo` -> `Aprovado! Com falha: 0, Aprovado: 1555, Total: 1555`.
+
+### Tarefas
+
+| Tarefa | Prova rodada | Resultado |
+|---|---|---|
+| 1.1 | `--filter "ConfigDoGoogleTests|ProvedorDeIaTests"` | PASS (13 aprovados, 0 falhas) |
+| 1.2 | `--filter ProvedorDeIaTests` (12 aprovados); `git diff --numstat bbca843..HEAD -- Esclari.Api.Tests/ProvedorDeIaTests.cs` vazio; `CorpoDoProvedorTests` cobre 2000/minimal/json_object e 800/none | PASS |
+| 1.3 | `--filter "CorpoDoProvedorTests|ProvedorDeIaTests|LlmRequisicaoTests"` (28 aprovados); numstat de `ProvedorDeIaTests.cs` e `LlmRequisicaoTests.cs` vazio | PASS |
+| 2.1 | `--filter ComandoProvarGoogleTests` (10 aprovados, inclui `Tudo_aceito_sai_0_com_4_linhas_ok`) | PASS |
+| 2.2 | `Chat_vai_ao_google_com_o_corpo_do_produto` (mesmo filtro) | PASS |
+| 2.3 | `Chat_recusado_marca_falha_e_segue`, `Embeddings_curtos_marcam_falha`, `Chave_invalida_aceita_marca_falha` | PASS |
+| 2.4 | `Sem_chave_sai_1_sem_chamar_o_google` (3 casos) | PASS |
+| 2.5 | `Chave_nunca_aparece_na_saida_nem_no_log` | PASS |
+| 2.6 | `--filter ProgramDespachoTests` (15 aprovados); `grep -rn '"provar-google"' Esclari.Api.Tests` só acha `ProgramDespachoTests.cs:82` (caso com `"extra"`) | PASS |
+| 2.7 | `Chat_sem_o_prompt_marca_falha` | PASS |
+| 3.1 | NÃO REEXECUTADA (sem `GEMINI_CHAVE`; não procurei chave). Conferido só o registro: `design.md` tem `## Prova real (2026-11-29)` (4 linhas `ok`, `exit=0`) e `## Achado da prova real` (tabela com `prompt_tokens` 15 vs 555). | NÃO REEXECUTADA |
+| 3.2 | O arquivo arquivado de `provedor-de-ia-por-instituicao` termina com `## Rodada 3: prova real do Google`, 4 linhas `ok`, `Código de saída: 0` e "Tarefa 1.1: PASS (reexecutada contra o Google real)". Conteúdo é registro do construtor, não confirmado aqui. | PASS (forma) |
+| 3.3 | `--filter MigracaoModelosIaTests` -> `Aprovado: 1`, exit 0; `git diff --numstat bbca843..HEAD` do `tasks.md` arquivado de `ia-sem-escolha-de-modelo` vazio; nota "WARNING 1 fechado" presente | PASS |
+| 4.1 | `grep -n AD-091 openspec/decisoes.md` (linha 100) e `grep -n "ia provar-google" AGENTS.md` (linha 25) acham uma linha cada; AD-089 ganhou a frase do `system` único; `--filter "NomeDoProdutoTests|ArquiteturaTests"` 88 aprovados; `openspec validate prova-real-do-google` -> `Change 'prova-real-do-google' is valid`, exit 0 | PASS |
+| 4.2 | build 0 erros / 20 avisos (igual ao base); suíte 1555 aprovados, 0 falhas; `git diff --stat bbca843..HEAD -- web` vazio | PASS |
+
+`git grep -n "AQ\.\|AIza"`: (1) `Esclari.Api.Tests/IaAdminTests.cs:16`, `AIza-chave-secreta-da-univag-0001`, chave fictícia de teste; (2) dois PNGs binários de `archive/2026-11-17-interface-marca-esclari/capturas` casam por acaso; (3) `tasks.md:23` e `verification.md:19` citam o próprio padrão do grep. Nenhuma chave real.
+
+### Falhas injetadas (cada uma desfeita com `git checkout --`, rebuild; `git status` limpo no fim)
+
+| Área | Injeção | Resultado |
+|---|---|---|
+| (a) | `Montar` chama `Sistemas` com `Provedor = "openai"` (caminho de produção) | FALHOU em `MensagemSystemDoGoogleTests.Pergunta_com_google_envia_uma_unica_mensagem_system` (W1 da rodada 1 fechado) |
+| (a) | `Corpo` Google `minimal` para `none` | FALHOU: `CorpoDoProvedorTests`, `ComandoProvarGoogleTests.Chat_vai_ao_google...`, `ProvedorDeIaTests.Pergunta_com_google...` |
+| (a) | `Corpo` Google 2000 para 800 | FALHOU: `CorpoDoProvedorTests`, `Chat_vai_ao_google...` |
+| (a) | `Sistemas` sempre com uma única `system` (inclui OpenAI) | FALHOU: `Openai_mantem_tres_mensagens_system`, `Pergunta_com_openai_envia_tres...`, 2 de `LlmRequisicaoTests` |
+| (a) | `ProvedorDeIa.Google` com modelo de chat da OpenAI | FALHOU: `ConfigDoGoogleTests`, `ProvedorDeIaTests`, 4 do comando |
+| (a) | `UrlGoogle` v1beta para v1 | FALHOU: `ConfigDoGoogleTests`, `ProvedorDeIaTests` (2), `IaAdminTests` |
+| (a) | `De` ignora o Google | FALHOU: `ProvedorDeIaTests`, `LlmRequisicaoTests`, `IaAdminTests` |
+| (a) | `De` descarta a chave decifrada | FALHOU: 2 de `ProvedorDeIaTests` |
+| (b) | `PromptMinimo` 300 para 0 | FALHOU: `Chat_sem_o_prompt_marca_falha` |
+| (b) | conferência de `prompt_tokens` desligada | FALHOU: `Chat_sem_o_prompt_marca_falha` |
+| (b) | conferência só com `SemCache` | FALHOU: `Tudo_aceito_sai_0_com_4_linhas_ok` |
+| (b) | `chat-imagem` passa a conferir `prompt_tokens` | FALHOU: `Chat_sem_o_prompt_marca_falha` |
+| (b) | código de saída sempre 0 | FALHOU: 4 testes de falha por item |
+| (b) | `All` para `Any` no código de saída | FALHOU: 4 testes |
+| (b) | `IsNullOrWhiteSpace` para `IsNullOrEmpty` | FALHOU: `Sem_chave_sai_1...(chave: "   ")` |
+| (b) | item de embeddings duplicado | FALHOU: 4 testes |
+| (c) | remover o braço `["ia", ..]` de `Despachar` | FALHOU: 3 casos de `Ia_desconhecido_sai_1_com_o_uso_da_ia` |
+| (c) | `["ia","provar-google", ..]` aceita extra | FALHOU: caso `"extra"` |
+| (c) | `UsoDaIa` devolve 0 | FALHOU: 3 casos |
+
+Falhas injetadas NÃO pegas por nenhum teste:
+
+| Injeção | Observação |
+|---|---|
+| `Sistemas` junta com string vazia em vez de linha em branco | nenhum teste confere a linha em branco |
+| `ChaveRecusada` passa a aceitar 500 como recusa | nenhum teste devolve 5xx ou 404 na chave inválida |
+| `Embeddings`: `Length == Dimensoes` para `Length > 0`, ou remover a faixa da norma | cada checagem mascara a outra (o teste usa 1000 zeros) |
+| `chave.Trim()` removido | nenhum teste com espaços ao redor de chave válida |
+| `prompt_tokens` `<=` para `<` (fronteira 300) | nenhum teste em exatamente 300 |
+| `GEMINI_CHAVE` para `GEMINI_KEY` em `Program.Despachar` | sem teste, por decisão do design (S1 da rodada 1 confirmado) |
+| remover `ia` do `ClearProviders` em `Program.Montar` | sem teste (efeito só cosmético) |
+
+A injeção de ordem Fontes/Categorias não compilou (erro de sed meu) e não foi reavaliada. A ordem Fontes antes de Categorias é conferida por `IndexOf`; as Regras primeiro, só por `Contains`.
+
+### Spec delta
+
+- `Prova real do Google`, 7 cenários: implementados em `ComandoProvarGoogle.cs` e cobertos. Parcial: "status diferente de 400, 401 e 403" na chave inválida só tem teste para o 200 (W1).
+- `Instruções do sistema no Google`: Google (`MensagemSystemDoGoogleTests` no caminho `Montar`, `CorpoDoProvedorTests`) e OpenAI (`LlmRequisicaoTests`, `Openai_mantem_tres...`) cobertos e provados por injeção.
+- Dimensões: cada linha aponta requisito ou traz n/a com motivo. Bordas (chave nula/vazia/espaços, argumento extra, falha parcial, `prompt_tokens` 15, 400 no chat) têm teste; falta 503/tempo esgotado no comando (S3).
+
+### Outras checagens
+
+- Bytes da OpenAI: `ProvedorDeIaTests.cs` e `LlmRequisicaoTests.cs` intocados e passando; a injeção que unificava o `system` quebrou `LlmRequisicaoTests`. Sem regressão.
+- Nenhum teste chama a API real (tudo via `LlmFalso`); nenhum teste usa `Despachar` com `provar-google` sozinho.
+- Sem segredo: a chave só existe em memória; `Motivo(e)` imprime `e.Message`, sem a chave.
+- AGENTS.md: sem comentários no código novo, nomes em português, `Busca` com 6 arquivos (limite 12), `ArquiteturaTests` atualizado, CA1502 sem aviso novo.
+
+### Achados
+
+CRITICAL: nenhum.
+
+WARNING
+- W1. `Esclari.Api/Assistente/Busca/ComandoProvarGoogle.cs:68-72` (`ChaveRecusada`): requisito "Chave inválida não recusada" (status diferente de 400, 401, 403 vira `falha`). Nenhum teste devolve 5xx ou 404 nessa chamada; só existe o caso 200. O código está correto hoje, mas um filtro de status frouxo passa na suíte.
+- W2. Tarefa 3.1 NÃO REEXECUTADA (sem `GEMINI_CHAVE`). Pelo `tasks.md` (Workflow follow-up) a change não fecha até alguém com chave rodar o comando e confirmar as 4 linhas `ok`. A Rodada 3 arquivada (3.2) é registro do construtor.
+
+SUGGESTION
+- S1. `Esclari.Api/Assistente/Respostas/MontarPrompt.cs:57`: o separador de linha em branco (tarefa 1.3) não tem asserção.
+- S2. `ComandoProvarGoogle.cs:56`: as checagens de 1536 posições e de norma não têm teste individual (a de norma é redundante, pois `Embeddings.Gerar` já normaliza). `Program.cs:62` (nome `GEMINI_CHAVE`) e `Program.cs:47` (`ClearProviders` para `ia`) sem teste; risco aceito pelo design.
+- S3. Dimensão "Dependência externa": nenhum teste do comando cobre `TaskCanceledException` ("tempo esgotado") nem 503.
+- S4. Bordas de `chave.Trim()` (`ComandoProvarGoogle.cs:19`) e de `PromptMinimo` (exatamente 300) sem teste.
+
+### Veredito
+
+PASS COM RESSALVAS: 14 de 15 tarefas PASS (3.1 NÃO REEXECUTADA; 3.2 só quanto à forma). A W1 da rodada 1 foi fechada por `MensagemSystemDoGoogleTests`. Antes de arquivar, alguém com `GEMINI_CHAVE` precisa rodar `dotnet run --project Esclari.Api -- ia provar-google` e confirmar as 4 linhas `ok` com exit 0.

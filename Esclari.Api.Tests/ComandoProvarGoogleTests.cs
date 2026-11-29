@@ -140,6 +140,21 @@ public class ComandoProvarGoogleTests(EsclariFactory f) : IClassFixture<EsclariF
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task Chave_invalida_com_outro_status_marca_falha(HttpStatusCode status)
+    {
+        Preparar(paraChaveInvalida: () => Status(status));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        Assert.StartsWith("falha chave-invalida", Linhas(saida)[3]);
+        Assert.Equal(QuatroOk[..3], Linhas(saida)[..3]);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
