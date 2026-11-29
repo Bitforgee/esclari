@@ -94,6 +94,8 @@ POST /api/admin/fluxos/{id:long}/publicar anonimo=False autorizacao=True limite=
 POST /api/admin/fluxos/{id:long}/simular anonimo=False autorizacao=True limite=-
 GET /api/admin/moodle anonimo=False autorizacao=True limite=-
 PUT /api/admin/moodle anonimo=False autorizacao=True limite=-
+GET /api/admin/ia anonimo=False autorizacao=True limite=-
+PUT /api/admin/ia anonimo=False autorizacao=True limite=-
 GET /api/admin/mcp anonimo=False autorizacao=True limite=-
 POST /api/admin/mcp/tokens anonimo=False autorizacao=True limite=-
 DELETE /api/admin/mcp/tokens/{id:long} anonimo=False autorizacao=True limite=-

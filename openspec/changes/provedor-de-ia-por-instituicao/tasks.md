@@ -30,8 +30,8 @@
 
 ## 6. Fechamento
 
-- [ ] 6.1 O `AD-089` já está em `openspec/decisoes.md`; atualizar a linha dele se a tarefa 1.1 mudar o adaptador (PDF, `max_tokens`, `minimal`) e a seção Arquitetura do `AGENTS.md` se a regra de `Llm:*` mudar; verificação: `dotnet test Esclari.Api.Tests --filter NomeDoProdutoTests` passa.
-- [ ] 6.2 Suíte completa e gates; verificação: `dotnet build Esclari.slnx`, `dotnet test Esclari.Api.Tests`, `npm --prefix web test` e `npm --prefix web run build` com exit 0.
+- [x] 6.1 O `AD-089` já está em `openspec/decisoes.md`; atualizar a linha dele se a tarefa 1.1 mudar o adaptador (PDF, `max_tokens`, `minimal`) e a seção Arquitetura do `AGENTS.md` se a regra de `Llm:*` mudar; verificação: `dotnet test Esclari.Api.Tests --filter NomeDoProdutoTests` passa.
+- [x] 6.2 Suíte completa e gates; verificação: `dotnet build Esclari.slnx`, `dotnet test Esclari.Api.Tests`, `npm --prefix web test` e `npm --prefix web run build` com exit 0.
 
 ## Workflow follow-up
 
