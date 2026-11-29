@@ -13,6 +13,8 @@ public class ConfiguracaoIa : IDaInstituicao
     public string? ModeloEmbeddings { get; private set; }
     public DateTime AtualizadaEm { get; private set; }
 
+    public static ConfiguracaoIa Criar(DateTime agora) => new() { AtualizadaEm = agora };
+
     public void Ativar(string provedor, string? chaveProtegida, string? modelo, string? modeloEmbeddings, DateTime agora) =>
         (Provedor, ChaveProtegida, Modelo, ModeloEmbeddings, AtualizadaEm) = (provedor, chaveProtegida, modelo, modeloEmbeddings, agora);
 

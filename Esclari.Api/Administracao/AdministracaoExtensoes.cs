@@ -50,6 +50,8 @@ public static class AdministracaoExtensoes
         var integracoes = api.MapAdmin(Funcoes.IntegracoesGerenciar);
         VerMoodle.Mapear(integracoes);
         AlterarMoodle.Mapear(integracoes);
+        VerIa.Mapear(integracoes);
+        AlterarIa.Mapear(integracoes);
         VerMcp.Mapear(integracoes);
         CriarTokenMcp.Mapear(integracoes);
         RevogarTokenMcp.Mapear(integracoes);
