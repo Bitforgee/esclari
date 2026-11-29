@@ -11,41 +11,41 @@ import { Alert } from '../../ui/alert'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
-import { NativeSelect } from '../../ui/native-select'
+
+type Provedor = 'openai' | 'google'
 
 export type DadosIa = {
-  provedor: 'openai' | 'google'
+  provedor: Provedor
   chaveConfigurada: boolean
-  modelo: string | null
-  modeloEmbeddings: string | null
-  padraoDaPlataforma: { provedor: string; modelo: string; modeloEmbeddings: string }
-  modelosPermitidos: { chat: string[]; embeddings: string[] }
+  modelos: Record<Provedor, { chat: string; embeddings: string }>
   trechos: number
   indexados: number
 }
 
-type Provedor = DadosIa['provedor']
-type Valores = { provedor: Provedor; chave: string; modelo: string; modeloEmbeddings: string }
+type Valores = { provedor: Provedor; chave: string }
 
 export const ChaveDaIa = ['ia-admin']
 const Rotulos: Record<Provedor, string> = { openai: 'OpenAI (padrão da plataforma)', google: 'Google (Gemini)' }
 
-const valoresDe = (d: DadosIa): Valores => ({ provedor: d.provedor, chave: '', modelo: d.modelo ?? '', modeloEmbeddings: d.modeloEmbeddings ?? '' })
+const valoresDe = (d: DadosIa): Valores => ({ provedor: d.provedor, chave: '' })
 
 const corpoDe = (v: Valores) =>
   v.provedor === 'openai'
     ? { provedor: 'openai' }
-    : { provedor: 'google', chave: v.chave === '' ? undefined : v.chave, modelo: v.modelo || undefined, modeloEmbeddings: v.modeloEmbeddings || undefined }
+    : { provedor: 'google', chave: v.chave === '' ? undefined : v.chave }
 
-function SeletorDeProvedor({ valor, mudar }: { valor: Provedor; mudar: (p: Provedor) => void }) {
+function SeletorDeProvedor({ valor, mudar, modelos }: { valor: Provedor; mudar: (p: Provedor) => void; modelos: DadosIa['modelos'] }) {
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
       <legend className="mb-1 p-0 text-sm font-medium">Provedor de IA</legend>
       {(Object.keys(Rotulos) as Provedor[]).map((p) => (
-        <Label key={p} htmlFor={`ia-provedor-${p}`} className="min-h-11 cursor-pointer gap-3">
-          <input type="radio" name="ia-provedor" id={`ia-provedor-${p}`} className="size-5 accent-primary" checked={valor === p} onChange={() => mudar(p)} />
-          {Rotulos[p]}
-        </Label>
+        <div key={p} className={`flex flex-col gap-1 rounded-lg border p-3 ${valor === p ? 'border-primary' : 'border-border'}`}>
+          <Label htmlFor={`ia-provedor-${p}`} className="min-h-11 cursor-pointer gap-3">
+            <input type="radio" name="ia-provedor" id={`ia-provedor-${p}`} className="size-5 accent-primary" checked={valor === p} aria-describedby={`ia-modelos-${p}`} onChange={() => mudar(p)} />
+            {Rotulos[p]}
+          </Label>
+          <p id={`ia-modelos-${p}`} className="m-0 pl-8 text-xs text-muted-foreground">{`Modelos usados: chat ${modelos[p].chat}, busca ${modelos[p].embeddings}`}</p>
+        </div>
       ))}
     </fieldset>
   )
@@ -53,7 +53,17 @@ function SeletorDeProvedor({ valor, mudar }: { valor: Provedor; mudar: (p: Prove
 
 function CampoDaChave({ valor, mudar, configurada, erro }: { valor: string; mudar: (v: string) => void; configurada: boolean; erro?: string }) {
   const [visivel, setVisivel] = useState(false)
-  const dica = configurada ? 'Há uma chave guardada. Deixe em branco para mantê-la ou digite outra para trocá-la.' : 'Gere a chave no Google AI Studio, em uma conta com cobrança ativada.'
+  const [trocando, setTrocando] = useState(false)
+  const dica = 'Gere a chave no Google AI Studio, em uma conta com cobrança ativada.'
+  if (configurada && !trocando && !erro)
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p role="status" className="m-0 text-sm">Chave guardada</p>
+        <Button type="button" variant="outline" className="min-h-11" onClick={() => setTrocando(true)}>
+          Trocar a chave
+        </Button>
+      </div>
+    )
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="ia-chave">Chave de API do Google</Label>
@@ -67,22 +77,6 @@ function CampoDaChave({ valor, mudar, configurada, erro }: { valor: string; muda
         {dica}
       </p>
       <ErroDoCampo id="ia-chave" erro={erro} />
-    </div>
-  )
-}
-
-function SeletorDeModelo({ id, rotulo, lista, padrao, valor, mudar }: { id: string; rotulo: string; lista: string[]; padrao: string; valor: string; mudar: (v: string) => void }) {
-  return (
-    <div className="flex flex-col gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
-      <Label htmlFor={id}>{rotulo}</Label>
-      <NativeSelect id={id} className="w-full min-w-0" value={valor} onChange={(e) => mudar(e.target.value)}>
-        <option value="">{`Padrão (${padrao})`}</option>
-        {lista.filter((m) => m !== padrao).map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </NativeSelect>
     </div>
   )
 }
@@ -115,8 +109,8 @@ function Progresso({ dados }: { dados: DadosIa }) {
   )
 }
 
-function textoDaConfirmacao(muda: boolean, provedor: Provedor) {
-  if (!muda) return 'Os modelos escolhidos passam a valer na próxima mensagem dos alunos.'
+function textoDaConfirmacao(muda: boolean, provedor: Provedor, trocaChave: boolean) {
+  if (!muda) return trocaChave ? 'A nova chave passa a valer na próxima mensagem dos alunos.' : 'Nenhuma alteração será feita na configuração.'
   const destino = provedor === 'google' ? 'o Google' : 'a OpenAI'
   return `Os trechos da base de conhecimento serão indexados de novo com ${destino}. Até terminar, o assistente só encontra o que já foi indexado.`
 }
@@ -147,23 +141,20 @@ export function FormularioIa({ dados }: { dados: DadosIa }) {
         setConfirmando(true)
       }}
     >
-      <SeletorDeProvedor valor={v.provedor} mudar={(provedor) => mudar({ provedor })} />
+      <SeletorDeProvedor valor={v.provedor} mudar={(provedor) => mudar({ provedor })} modelos={dados.modelos} />
       {google && (
         <>
           <Avisos />
           <CampoDaChave valor={v.chave} mudar={(chave) => mudar({ chave })} configurada={dados.chaveConfigurada} erro={erros.chave} />
-          <SeletorDeModelo id="ia-modelo" rotulo="Modelo do chat" lista={dados.modelosPermitidos.chat} padrao={dados.modelosPermitidos.chat[0]} valor={v.modelo} mudar={(modelo) => mudar({ modelo })} />
-          <SeletorDeModelo id="ia-modelo-embeddings" rotulo="Modelo da busca (embeddings)" lista={dados.modelosPermitidos.embeddings} padrao={dados.modelosPermitidos.embeddings[0]} valor={v.modeloEmbeddings} mudar={(modeloEmbeddings) => mudar({ modeloEmbeddings })} />
         </>
       )}
-      {!google && <p className="m-0 text-sm text-muted-foreground">{`Padrão da plataforma: ${dados.padraoDaPlataforma.modelo} no chat e ${dados.padraoDaPlataforma.modeloEmbeddings} na busca.`}</p>}
-      <ErroDe erro={salvar.error} campos={['chave', 'modelo', 'modeloEmbeddings', 'provedor']} />
+      <ErroDe erro={salvar.error} campos={['chave', 'provedor']} />
       <Progresso dados={dados} />
       <BotaoAcao type="submit" pendente={salvar.isPending} className="self-start max-sm:w-full">
         Salvar
       </BotaoAcao>
       <Confirmar aberto={confirmando} fechar={() => setConfirmando(false)} titulo={`Salvar ${Rotulos[v.provedor]}?`} botao="Salvar" voltar="Cancelar" pendente={salvar.isPending} confirmar={() => salvar.mutate()}>
-        {textoDaConfirmacao(v.provedor !== dados.provedor, v.provedor)}
+        {textoDaConfirmacao(v.provedor !== dados.provedor, v.provedor, v.chave !== '')}
       </Confirmar>
     </form>
   )

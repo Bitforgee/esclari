@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Esclari.Api.Conhecimento;
 using Esclari.Api.Dados;
 using Esclari.Api.Dados.Ia;
 using Esclari.Api.Tests.Infra;
@@ -43,10 +45,10 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var j = await r.Json();
         Assert.Equal("openai", j.GetProperty("provedor").GetString());
         Assert.False(j.GetProperty("chaveConfigurada").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, j.GetProperty("modelo").ValueKind);
-        Assert.Equal("gpt-6-luna", j.GetProperty("padraoDaPlataforma").GetProperty("modelo").GetString());
-        Assert.Equal(["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"], j.GetProperty("modelosPermitidos").GetProperty("chat").EnumerateArray().Select(x => x.GetString()));
-        Assert.Equal(["gemini-embedding-001"], j.GetProperty("modelosPermitidos").GetProperty("embeddings").EnumerateArray().Select(x => x.GetString()));
+        var modelos = j.GetProperty("modelos");
+        Assert.Equal(["gpt-6-luna", "text-embedding-3-small"], [modelos.GetProperty("openai").GetProperty("chat").GetString(), modelos.GetProperty("openai").GetProperty("embeddings").GetString()]);
+        Assert.Equal(["gemini-3.1-flash-lite", "gemini-embedding-001"], [modelos.GetProperty("google").GetProperty("chat").GetString(), modelos.GetProperty("google").GetProperty("embeddings").GetString()]);
+        Assert.All(new[] { "modelo", "modeloEmbeddings", "modelosPermitidos", "padraoDaPlataforma" }, campo => Assert.False(j.TryGetProperty(campo, out _), campo));
         Assert.Equal((3, 3), (j.GetProperty("trechos").GetInt32(), j.GetProperty("indexados").GetInt32()));
     }
 
@@ -80,13 +82,13 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var (i, c) = await Admin();
         await ComTrechos(i, 3);
 
-        var r = await Salvar(c, new { provedor = "google", chave = Chave, modelo = "gemini-3.6-flash" });
+        var r = await Salvar(c, new { provedor = "google", chave = Chave });
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var texto = await r.Content.ReadAsStringAsync();
         Assert.DoesNotContain(Chave, texto);
         var j = JsonDocument.Parse(texto).RootElement;
-        Assert.Equal(("google", true, "gemini-3.6-flash"), (j.GetProperty("provedor").GetString(), j.GetProperty("chaveConfigurada").GetBoolean(), j.GetProperty("modelo").GetString()));
+        Assert.Equal(("google", true), (j.GetProperty("provedor").GetString(), j.GetProperty("chaveConfigurada").GetBoolean()));
         Assert.Equal((3, 0), (j.GetProperty("trechos").GetInt32(), j.GetProperty("indexados").GetInt32()));
         Assert.DoesNotContain(Chave, await (await c.GetAsync(Rota)).Content.ReadAsStringAsync());
 
@@ -118,8 +120,6 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [InlineData("""{"provedor":"google"}""", "chave")]
     [InlineData("""{"provedor":"google","chave":""}""", "chave")]
     [InlineData("""{"provedor":"google","chave":"   "}""", "chave")]
-    [InlineData("""{"provedor":"google","chave":"x","modelo":"gpt-6-luna"}""", "modelo")]
-    [InlineData("""{"provedor":"google","chave":"x","modeloEmbeddings":"text-embedding-3-small"}""", "modeloEmbeddings")]
     public async Task Entrada_invalida_400_sem_gravar(string corpo, string campo)
     {
         var (i, c) = await Admin();
@@ -209,13 +209,47 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var antes = f.Llm.UrisEmbeddings.Count;
         var protegida = (await Linha(i))!.ChaveProtegida;
 
-        var r = await Salvar(c, new { provedor = "google", modelo = "gemini-3.5-flash-lite" });
+        var r = await Salvar(c, new { provedor = "google" });
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal(antes, f.Llm.UrisEmbeddings.Count);
         Assert.Equal(protegida, (await Linha(i))!.ChaveProtegida);
-        Assert.Equal("gemini-3.5-flash-lite", (await Linha(i))!.Modelo);
         Assert.All(await Trechos(i), t => Assert.Equal("google", t.EmbeddingProvedor));
+    }
+
+    [Fact]
+    public async Task Trocar_a_chave_com_o_google_ativo_mantem_os_trechos_indexados()
+    {
+        var (i, c) = await Admin();
+        await ComTrechos(i, 3);
+        await Salvar(c, new { provedor = "google", chave = Chave });
+        await f.Db(i.Id, db => db.TrechosFonte.ExecuteUpdateAsync(s => s.SetProperty(t => t.Embedding, new Pgvector.Vector(LlmFalso.Vetor("x"))).SetProperty(t => t.EmbeddingProvedor, "google")));
+        var antes = (await Linha(i))!.ChaveProtegida;
+        Assert.Equal(3, (await (await c.GetAsync(Rota)).Json()).GetProperty("indexados").GetInt32());
+
+        var r = await Salvar(c, new { provedor = "google", chave = Chave + "-nova" });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.NotEqual(antes, (await Linha(i))!.ChaveProtegida);
+        Assert.Equal(3, (await r.Json()).GetProperty("indexados").GetInt32());
+        Assert.All(await Trechos(i), t => Assert.Equal(("google", true), (t.EmbeddingProvedor, t.Embedding is not null)));
+    }
+
+    [Fact]
+    public async Task Modelos_enviados_sao_ignorados_e_o_chat_usa_o_modelo_fixo_do_google()
+    {
+        var cenario = await Cenario.Criar(f);
+        var u = await f.Usuario(cenario.Instituicao, [Papeis.Administrador]);
+        var admin = await f.Entrar(cenario.Instituicao, u);
+
+        var r = await Salvar(admin, new { provedor = "google", chave = Chave, modelo = "gemini-3.6-flash", modeloEmbeddings = "text-embedding-3-small" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        await f.Services.GetRequiredService<Agendador>().Executar();
+        f.Llm.Devolver(cenario.RespostaBoletoValida());
+        await cenario.Primeira("onde emito o boleto do semestre?");
+
+        Assert.Equal("gemini-3.1-flash-lite", f.Llm.UltimoCorpo.GetProperty("model").GetString());
+        Assert.Equal("gemini-embedding-001", JsonDocument.Parse(f.Llm.CorposEmbeddings[^1]).RootElement.GetProperty("model").GetString());
     }
 
     [Fact]
@@ -223,7 +257,7 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var (i, c) = await Admin();
         await ComTrechos(i, 2);
-        await Salvar(c, new { provedor = "google", chave = Chave, modelo = "gemini-3.6-flash" });
+        await Salvar(c, new { provedor = "google", chave = Chave });
         await f.Db(i.Id, db => db.TrechosFonte.ExecuteUpdateAsync(s => s.SetProperty(t => t.Embedding, new Pgvector.Vector(LlmFalso.Vetor("x"))).SetProperty(t => t.EmbeddingProvedor, "google")));
 
         var r = await Salvar(c, new { provedor = "openai" });
@@ -232,7 +266,7 @@ public class IaAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var j = await r.Json();
         Assert.Equal(("openai", false), (j.GetProperty("provedor").GetString(), j.GetProperty("chaveConfigurada").GetBoolean()));
         var linha = (await Linha(i))!;
-        Assert.Equal((null, null, null), (linha.ChaveProtegida, linha.Modelo, linha.ModeloEmbeddings));
+        Assert.Null(linha.ChaveProtegida);
         Assert.All(await Trechos(i), t => Assert.Equal((null, null), (t.Embedding, t.EmbeddingProvedor)));
     }
 

@@ -5,11 +5,11 @@ using Esclari.Api.Dados.Ia;
 
 namespace Esclari.Api.Administracao.Integracoes;
 
-public record IaDados(string Provedor, bool ChaveConfigurada, string? Modelo, string? ModeloEmbeddings, IaDados.Padrao PadraoDaPlataforma, IaDados.Permitidos ModelosPermitidos, int Trechos, int Indexados)
+public record IaDados(string Provedor, bool ChaveConfigurada, IaDados.ModelosPorProvedor Modelos, int Trechos, int Indexados)
 {
-    public sealed record Padrao(string Provedor, string Modelo, string ModeloEmbeddings);
+    public sealed record ModeloPar(string Chat, string Embeddings);
 
-    public sealed record Permitidos(IReadOnlyList<string> Chat, IReadOnlyList<string> Embeddings);
+    public sealed record ModelosPorProvedor(ModeloPar Openai, ModeloPar Google);
 
     public static async Task<IaDados> Ler(EsclariDb db, ProvedorDeIa provedor, CancellationToken ct)
     {
@@ -18,7 +18,7 @@ public record IaDados(string Provedor, bool ChaveConfigurada, string? Modelo, st
         var padrao = provedor.Padrao();
         var trechos = await db.TrechosFonte.CountAsync(ct);
         var indexados = await db.TrechosFonte.CountAsync(t => t.Embedding != null && t.EmbeddingProvedor == ativo.Provedor, ct);
-        return new(ativo.Provedor, linha?.ChaveProtegida is not null, linha?.Modelo, linha?.ModeloEmbeddings,
-            new(padrao.Provedor, padrao.Modelo, padrao.ModeloEmbeddings), new(ModelosDeIa.ChatGoogle, ModelosDeIa.EmbeddingsGoogle), trechos, indexados);
+        return new(ativo.Provedor, linha?.ChaveProtegida is not null,
+            new(new(padrao.Modelo, padrao.ModeloEmbeddings), new(ModelosDeIa.PadraoChatGoogle, ModelosDeIa.PadraoEmbeddingsGoogle)), trechos, indexados);
     }
 }

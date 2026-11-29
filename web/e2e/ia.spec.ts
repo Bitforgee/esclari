@@ -8,9 +8,8 @@ const moodleVazio = {
   urlLogin: 'http://localhost:8080/api/moodle/univag/login', urlLancamento: 'http://localhost:8080/api/moodle/univag/lancamento', urlJwks: 'http://localhost:8080/api/moodle/univag/jwks',
 }
 const ia = {
-  provedor: 'openai', chaveConfigurada: false, modelo: null, modeloEmbeddings: null,
-  padraoDaPlataforma: { provedor: 'openai', modelo: 'gpt-6-luna', modeloEmbeddings: 'text-embedding-3-small' },
-  modelosPermitidos: { chat: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'], embeddings: ['gemini-embedding-001'] },
+  provedor: 'openai', chaveConfigurada: false,
+  modelos: { openai: { chat: 'gpt-6-luna', embeddings: 'text-embedding-3-small' }, google: { chat: 'gemini-3.1-flash-lite', embeddings: 'gemini-embedding-001' } },
   trechos: 3, indexados: 3,
 }
 
@@ -50,8 +49,6 @@ for (const [largura, altura, nome] of [
     if (largura < 480) {
       const util = (await page.getByLabel('Chave de API do Google').boundingBox())!
       expect(b.width).toBeGreaterThanOrEqual(util.width)
-      const modelo = (await page.getByLabel('Modelo do chat').boundingBox())!
-      expect(modelo.width).toBeGreaterThanOrEqual(util.width)
     }
 
     const alvos = [
@@ -59,8 +56,6 @@ for (const [largura, altura, nome] of [
       page.getByRole('radio', { name: 'Google (Gemini)' }).locator('xpath=ancestor::label'),
       page.getByLabel('Chave de API do Google'),
       page.getByRole('button', { name: 'Mostrar a chave' }),
-      page.getByLabel('Modelo do chat'),
-      page.getByLabel('Modelo da busca (embeddings)'),
     ]
     for (const alvo of alvos) {
       await alvo.scrollIntoViewIfNeeded()

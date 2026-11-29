@@ -63,13 +63,6 @@ Com o Google ativo, o sistema SHALL enviar imagens como `image_url`, SHALL extra
 - **WHEN** a janela da conversa tem uma imagem e a instituição usa o Google
 - **THEN** o chat recebe a imagem como `image_url` com `data:` base64
 
-### Requirement: Modelos
-O sistema SHALL aceitar só modelos de uma lista fechada por provedor e usar o padrão do provedor quando o campo vier vazio.
-
-#### Scenario: Modelo fora da lista
-- **WHEN** o gestor envia um `modelo` que não está na lista do provedor
-- **THEN** a resposta é 400 e nada é gravado
-
 ### Requirement: Reindexar ao trocar
 Ao ativar ou desativar o Google, o sistema SHALL apagar os vetores da instituição, reindexar todos os trechos com o provedor novo e MUST consultar só vetores marcados com o provedor ativo.
 
@@ -104,3 +97,18 @@ O sistema SHALL negar a rota a quem não tem `IntegracoesGerenciar` e MUST NOT e
 #### Scenario: Sem permissão
 - **WHEN** um atendente sem `IntegracoesGerenciar` chama `PUT /api/admin/ia`
 - **THEN** a resposta é 403
+
+### Requirement: Modelos fixos pela plataforma
+O sistema SHALL usar sempre o modelo de chat e o modelo de embeddings definidos pela plataforma para cada provedor e MUST NOT permitir que a instituição os escolha. Com o Google: chat `gemini-3.1-flash-lite` e embeddings `gemini-embedding-001`. Com a OpenAI: os de `Llm:*` (`gpt-6-luna`, `text-embedding-3-small`).
+
+#### Scenario: Campos de modelo enviados são ignorados
+- **WHEN** o gestor envia `PUT /api/admin/ia` com `provedor` `google`, uma chave aceita e `modelo` `gemini-3.6-flash`
+- **THEN** a resposta é 200, nenhum modelo é gravado e a próxima pergunta usa `gemini-3.1-flash-lite`
+
+#### Scenario: Leitura sem escolha de modelo
+- **WHEN** o gestor consulta `GET /api/admin/ia`
+- **THEN** o corpo não traz `modelo`, `modeloEmbeddings` nem `modelosPermitidos` e traz `modelos` com `openai` e `google`, cada um com `chat` e `embeddings`
+
+#### Scenario: Trocar só a chave
+- **WHEN** a instituição com o Google ativo e 3 trechos indexados envia `provedor` `google` com uma chave nova aceita
+- **THEN** a chave é trocada, os 3 trechos continuam indexados e nenhum vetor é apagado

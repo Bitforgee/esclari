@@ -11,7 +11,7 @@ public sealed record AlterarIa(AlterarIa.Entrada Corpo) : IRequest<IResult>
 {
     const int MaximoDaChave = 200;
 
-    public sealed record Entrada(string? Provedor, string? Chave, string? Modelo, string? ModeloEmbeddings);
+    public sealed record Entrada(string? Provedor, string? Chave);
 
     public sealed record Resposta : IaDados
     {
@@ -22,12 +22,12 @@ public sealed record AlterarIa(AlterarIa.Entrada Corpo) : IRequest<IResult>
 
     static string? Limpo(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    public static Entrada Normalizar(Entrada e) => new(Limpo(e.Provedor)?.ToLowerInvariant(), e.Chave?.Trim(), Limpo(e.Modelo), Limpo(e.ModeloEmbeddings));
+    public static Entrada Normalizar(Entrada e) => new(Limpo(e.Provedor)?.ToLowerInvariant(), e.Chave?.Trim());
 
     public static IResult? Validar(Entrada e, bool temChave)
     {
         if (!ModelosDeIa.ProvedorConhecido(e.Provedor)) return Problemas.Invalido("O provedor deve ser openai ou google.", "provedor");
-        return e.Provedor == ConfiguracaoIa.OpenAi ? null : ValidarChave(e.Chave, temChave) ?? ValidarModelos(e);
+        return e.Provedor == ConfiguracaoIa.OpenAi ? null : ValidarChave(e.Chave, temChave);
     }
 
     static IResult? ValidarChave(string? chave, bool temChave)
@@ -37,11 +37,6 @@ public sealed record AlterarIa(AlterarIa.Entrada Corpo) : IRequest<IResult>
         return chave is null && !temChave ? Problemas.Invalido("Informe a chave de API do Google.", "chave") : null;
     }
 
-    static IResult? ValidarModelos(Entrada e)
-    {
-        if (e.Modelo is not null && !ModelosDeIa.ChatGoogle.Contains(e.Modelo)) return Problemas.Invalido("Modelo de chat não permitido.", "modelo");
-        return e.ModeloEmbeddings is not null && !ModelosDeIa.EmbeddingsGoogle.Contains(e.ModeloEmbeddings) ? Problemas.Invalido("Modelo de embeddings não permitido.", "modeloEmbeddings") : null;
-    }
 }
 
 public sealed class AlterarIaHandler(EsclariDb db, ProvedorDeIa provedor, Embeddings embeddings, TimeProvider relogio) : IRequestHandler<AlterarIa, IResult>
@@ -64,16 +59,16 @@ public sealed class AlterarIaHandler(EsclariDb db, ProvedorDeIa provedor, Embedd
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
         if (linha is null) db.ConfiguracoesIa.Add(linha = ConfiguracaoIa.Criar(agora));
         if (e.Provedor == ConfiguracaoIa.OpenAi) linha.VoltarAoPadrao(agora);
-        else linha.Ativar(ConfiguracaoIa.Google, chaveProtegida, e.Modelo, e.ModeloEmbeddings, agora);
+        else linha.Ativar(ConfiguracaoIa.Google, chaveProtegida, agora);
         await db.SaveChangesAsync(ct);
-        if (antes.Provedor != depois.Provedor || antes.ModeloEmbeddings != depois.ModeloEmbeddings) await Reindexar(agora, ct);
+        if (antes.Provedor != depois.Provedor) await Reindexar(agora, ct);
         await transacao.CommitAsync(ct);
     }
 
     static ConfiguracaoIa Montar(AlterarIa.Entrada e, string? chaveProtegida, TimeProvider relogio)
     {
         var nova = ConfiguracaoIa.Criar(relogio.GetUtcNow().UtcDateTime);
-        nova.Ativar(ConfiguracaoIa.Google, chaveProtegida, e.Modelo, e.ModeloEmbeddings, relogio.GetUtcNow().UtcDateTime);
+        nova.Ativar(ConfiguracaoIa.Google, chaveProtegida, relogio.GetUtcNow().UtcDateTime);
         return nova;
     }
 

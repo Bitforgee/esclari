@@ -9,14 +9,12 @@ public class ConfiguracaoIa : IDaInstituicao
     public long InstituicaoId { get; set; }
     public string Provedor { get; private set; } = OpenAi;
     public string? ChaveProtegida { get; private set; }
-    public string? Modelo { get; private set; }
-    public string? ModeloEmbeddings { get; private set; }
     public DateTime AtualizadaEm { get; private set; }
 
     public static ConfiguracaoIa Criar(DateTime agora) => new() { AtualizadaEm = agora };
 
-    public void Ativar(string provedor, string? chaveProtegida, string? modelo, string? modeloEmbeddings, DateTime agora) =>
-        (Provedor, ChaveProtegida, Modelo, ModeloEmbeddings, AtualizadaEm) = (provedor, chaveProtegida, modelo, modeloEmbeddings, agora);
+    public void Ativar(string provedor, string? chaveProtegida, DateTime agora) =>
+        (Provedor, ChaveProtegida, AtualizadaEm) = (provedor, chaveProtegida, agora);
 
-    public void VoltarAoPadrao(DateTime agora) => Ativar(OpenAi, null, null, null, agora);
+    public void VoltarAoPadrao(DateTime agora) => Ativar(OpenAi, null, agora);
 }

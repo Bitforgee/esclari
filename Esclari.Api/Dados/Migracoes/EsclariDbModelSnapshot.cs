@@ -1250,16 +1250,6 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("instituicao_id");
 
-                    b.Property<string>("Modelo")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("modelo");
-
-                    b.Property<string>("ModeloEmbeddings")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("modelo_embeddings");
-
                     b.Property<string>("Provedor")
                         .IsRequired()
                         .HasMaxLength(20)

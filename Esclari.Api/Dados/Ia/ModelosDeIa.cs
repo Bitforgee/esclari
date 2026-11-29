@@ -7,8 +7,5 @@ public static class ModelosDeIa
     public const string PadraoChatGoogle = "gemini-3.1-flash-lite";
     public const string PadraoEmbeddingsGoogle = "gemini-embedding-001";
 
-    public static readonly IReadOnlyList<string> ChatGoogle = [PadraoChatGoogle, "gemini-3.5-flash-lite", "gemini-3.6-flash"];
-    public static readonly IReadOnlyList<string> EmbeddingsGoogle = [PadraoEmbeddingsGoogle];
-
     public static bool ProvedorConhecido(string? provedor) => provedor is ConfiguracaoIa.OpenAi or ConfiguracaoIa.Google;
 }

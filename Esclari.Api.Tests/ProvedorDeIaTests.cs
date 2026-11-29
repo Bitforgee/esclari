@@ -36,24 +36,24 @@ public class ProvedorDeIaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
-    public void Com_google_devolve_a_base_do_google_o_modelo_escolhido_e_a_chave_decifrada()
+    public void Com_google_devolve_a_base_do_google_os_modelos_fixos_e_a_chave_decifrada()
     {
         var provedor = SemConfiguracao();
         var linha = new ConfiguracaoIa();
-        linha.Ativar("google", provedor.Proteger("chave-da-instituicao"), "gemini-3.6-flash", null, new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc));
+        linha.Ativar("google", provedor.Proteger("chave-da-instituicao"), new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc));
 
         var config = provedor.De(linha);
 
-        Assert.Equal(("google", BaseGoogle, "chave-da-instituicao", "gemini-3.6-flash", "gemini-embedding-001"), (config.Provedor, config.BaseUrl, config.Chave, config.Modelo, config.ModeloEmbeddings));
+        Assert.Equal(("google", BaseGoogle, "chave-da-instituicao", "gemini-3.1-flash-lite", "gemini-embedding-001"), (config.Provedor, config.BaseUrl, config.Chave, config.Modelo, config.ModeloEmbeddings));
         Assert.DoesNotContain("chave-da-instituicao", linha.ChaveProtegida);
     }
 
-    async Task AtivarGoogle(Instituicao i, string chave = "chave-da-univag", string? modelo = null)
+    async Task AtivarGoogle(Instituicao i, string chave = "chave-da-univag")
     {
         await f.Db(i.Id, async db =>
         {
             var linha = new ConfiguracaoIa();
-            linha.Ativar("google", Provedor.Proteger(chave), modelo, null, new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc));
+            linha.Ativar("google", Provedor.Proteger(chave), new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc));
             db.ConfiguracoesIa.Add(linha);
             await db.SaveChangesAsync();
         });

@@ -7,14 +7,11 @@ const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
 const padrao = {
   provedor: 'openai',
   chaveConfigurada: false,
-  modelo: null,
-  modeloEmbeddings: null,
-  padraoDaPlataforma: { provedor: 'openai', modelo: 'gpt-6-luna', modeloEmbeddings: 'text-embedding-3-small' },
-  modelosPermitidos: { chat: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'], embeddings: ['gemini-embedding-001'] },
+  modelos: { openai: { chat: 'gpt-6-luna', embeddings: 'text-embedding-3-small' }, google: { chat: 'gemini-3.1-flash-lite', embeddings: 'gemini-embedding-001' } },
   trechos: 3,
   indexados: 3,
 }
-const google = { ...padrao, provedor: 'google', chaveConfigurada: true, modelo: 'gemini-3.6-flash', trechos: 3, indexados: 2 }
+const google = { ...padrao, provedor: 'google', chaveConfigurada: true, trechos: 3, indexados: 2 }
 const chave = 'AIza-chave-de-teste-0001'
 
 const rotas = (get: Rota, extra: Record<string, Rota> = {}) =>
@@ -37,12 +34,12 @@ describe('aba IA', () => {
 
     expect(await screen.findByRole('radio', { name: 'OpenAI (padrão da plataforma)' })).toBeChecked()
     expect(screen.getByRole('heading', { name: 'IA', level: 2 })).toBeInTheDocument()
-    expect(screen.getByText('Padrão da plataforma: gpt-6-luna no chat e text-embedding-3-small na busca.')).toBeInTheDocument()
+    expect(screen.getByText('Modelos usados: chat gpt-6-luna, busca text-embedding-3-small')).toBeInTheDocument()
     expect(screen.queryByLabelText('Chave de API do Google')).not.toBeInTheDocument()
     expect(screen.getByText('3 de 3 trechos indexados')).toBeInTheDocument()
   })
 
-  it('escolher o Google mostra avisos de LGPD e custo, a chave oculta e os modelos', async () => {
+  it('escolher o Google mostra avisos de LGPD e custo, a chave oculta e os modelos fixos sem seletor', async () => {
     rotas(() => [200, padrao])
     abrirIa()
     await userEvent.click(await screen.findByRole('radio', { name: 'Google (Gemini)' }))
@@ -50,9 +47,9 @@ describe('aba IA', () => {
     expect(screen.getByText(/LGPD/)).toBeInTheDocument()
     expect(screen.getByText(/US\$ 0,15 por 1 milhão de tokens/)).toBeInTheDocument()
     expect(screen.getByLabelText('Chave de API do Google')).toHaveAttribute('type', 'password')
-    const chat = screen.getByLabelText('Modelo do chat')
-    expect(within(chat).getAllByRole('option').map((o) => o.textContent)).toEqual(['Padrão (gemini-3.1-flash-lite)', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'])
-    expect(within(screen.getByLabelText('Modelo da busca (embeddings)')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Padrão (gemini-embedding-001)'])
+    expect(screen.getByText('Modelos usados: chat gemini-3.1-flash-lite, busca gemini-embedding-001')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Modelo do chat')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Modelo da busca (embeddings)')).not.toBeInTheDocument()
   })
 
   it('mostrar e ocultar a chave troca o tipo do campo', async () => {
@@ -67,12 +64,11 @@ describe('aba IA', () => {
     expect(campo).toHaveAttribute('type', 'password')
   })
 
-  it('salvar pede confirmação e só então envia a chave e o modelo', async () => {
+  it('salvar pede confirmação e só então envia a chave, sem modelo', async () => {
     const chamadas = rotas(() => [200, padrao], { 'PUT /api/admin/ia': () => [200, google] })
     abrirIa()
     await userEvent.click(await screen.findByRole('radio', { name: 'Google (Gemini)' }))
     await userEvent.type(screen.getByLabelText('Chave de API do Google'), chave)
-    await userEvent.selectOptions(screen.getByLabelText('Modelo do chat'), 'gemini-3.6-flash')
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Salvar Google (Gemini)?' })
@@ -81,7 +77,8 @@ describe('aba IA', () => {
 
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(1))
-    expect(chamadas.find((c) => c.metodo === 'PUT')).toMatchObject({ url: '/api/admin/ia', corpo: { provedor: 'google', chave, modelo: 'gemini-3.6-flash' } })
+    expect(chamadas.find((c) => c.metodo === 'PUT')).toMatchObject({ url: '/api/admin/ia', corpo: { provedor: 'google', chave } })
+    expect(chamadas.find((c) => c.metodo === 'PUT')?.corpo).not.toHaveProperty('modelo')
     expect(await screen.findByText('Google ativo', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
     expect(screen.getByText(/^2 de 3 trechos indexados/)).toBeInTheDocument()
   })
@@ -129,10 +126,8 @@ describe('aba IA', () => {
     const chamadas = rotas(() => [200, google], { 'PUT /api/admin/ia': () => [200, padrao] })
     abrirIa()
 
-    const campo = await screen.findByLabelText('Chave de API do Google')
-    expect(campo).toHaveValue('')
-    expect(screen.getByText(/Há uma chave guardada/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Modelo do chat')).toHaveValue('gemini-3.6-flash')
+    expect(await screen.findByText('Chave guardada')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chave de API do Google')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: 'OpenAI (padrão da plataforma)' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
@@ -149,13 +144,17 @@ describe('aba IA', () => {
     expect(await screen.findByText('2 de 3 trechos indexados. Até terminar, o assistente só encontra o que já foi indexado.')).toBeInTheDocument()
   })
 
-  it('trocar só o modelo não promete reindexação', async () => {
-    rotas(() => [200, google], { 'PUT /api/admin/ia': () => [200, google] })
+  it('trocar a chave com o Google ativo envia só a chave nova e não promete reindexação', async () => {
+    const chamadas = rotas(() => [200, google], { 'PUT /api/admin/ia': () => [200, google] })
     abrirIa()
-    await userEvent.selectOptions(await screen.findByLabelText('Modelo do chat'), 'gemini-3.5-flash-lite')
+    await userEvent.click(await screen.findByRole('button', { name: 'Trocar a chave' }))
+    await userEvent.type(screen.getByLabelText('Chave de API do Google'), chave)
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
 
     const dialogo = await screen.findByRole('dialog')
-    expect(within(dialogo).getByText('Os modelos escolhidos passam a valer na próxima mensagem dos alunos.')).toBeInTheDocument()
+    expect(within(dialogo).getByText('A nova chave passa a valer na próxima mensagem dos alunos.')).toBeInTheDocument()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(1))
+    expect(chamadas.find((c) => c.metodo === 'PUT')?.corpo).toEqual({ provedor: 'google', chave })
   })
 })

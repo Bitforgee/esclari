@@ -10,7 +10,5 @@ public sealed class ConfiguracaoIaMapeamento : IEntityTypeConfiguration<Configur
         e.HasIndex(x => x.InstituicaoId).IsUnique();
         e.Property(x => x.Provedor).HasMaxLength(20).IsRequired();
         e.Property(x => x.ChaveProtegida).HasMaxLength(2000);
-        e.Property(x => x.Modelo).HasMaxLength(100);
-        e.Property(x => x.ModeloEmbeddings).HasMaxLength(100);
     }
 }
