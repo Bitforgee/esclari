@@ -10,6 +10,20 @@ public static class LeitorDePdf
 
     public record Pdf(byte[] Conteudo, string Texto, int Paginas, string Nome);
 
+    public static string? Texto(byte[] conteudo)
+    {
+        try
+        {
+            using var doc = PdfDocument.Open(conteudo);
+            var texto = string.Join("\n\n", doc.GetPages().Select(p => ContentOrderTextExtractor.GetText(p))).Trim();
+            return texto.Length == 0 ? null : texto;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
     public static async Task<(Pdf?, IResult?)> Ler(IFormFile? arquivo)
     {
         if (arquivo is null) return (null, Problemas.Invalido("Envie o PDF no campo arquivo.", "arquivo"));

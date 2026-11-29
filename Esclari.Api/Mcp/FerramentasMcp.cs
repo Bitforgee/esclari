@@ -18,7 +18,7 @@ using Esclari.Api.Indicadores;
 namespace Esclari.Api.Mcp;
 
 [McpServerToolType]
-public sealed class FerramentasMcp(EsclariDb db, IConfiguration cfg, IMediator mediator, Embeddings embeddings, TimeProvider relogio, ILogger<FerramentasMcp> log)
+public sealed class FerramentasMcp(EsclariDb db, IConfiguration cfg, IMediator mediator, Embeddings embeddings, ProvedorDeIa provedor, TimeProvider relogio, ILogger<FerramentasMcp> log)
 {
     public const int MaximoDaLista = 50;
     public const int MaximoDaConsulta = 500;
@@ -71,15 +71,16 @@ public sealed class FerramentasMcp(EsclariDb db, IConfiguration cfg, IMediator m
             if (string.IsNullOrWhiteSpace(consulta) || consulta.Length > MaximoDaConsulta) throw new McpException($"A consulta deve ter de 1 a {MaximoDaConsulta} caracteres.");
             if (k is < 1 or > LimiteMaximo) throw new McpException($"O limite deve ficar entre 1 e {LimiteMaximo}.");
             if (await db.SoLideranca(usuario)) throw new McpException("Seu papel não tem acesso à base de conhecimento.");
-            var fontes = await BuscarFontes.Buscar(db, await Vetor(consulta), Hoje(instituicao), k, Tokens.UrlBase(cfg));
+            var config = await provedor.Resolver(db, instituicao.Id);
+            var fontes = await BuscarFontes.Buscar(db, await Vetor(config, consulta), Hoje(instituicao), k, Tokens.UrlBase(cfg), config.Provedor);
             return new ResultadoDaBusca([.. fontes.Select(f => new FonteDeConhecimento(f.ArtigoId is null ? "DOCUMENTO" : "ARTIGO", f.Titulo, f.Texto, f.Links))]);
         });
 
-    async Task<float[]> Vetor(string consulta)
+    async Task<float[]> Vetor(ConfigDeIa config, string consulta)
     {
         try
         {
-            return (await embeddings.Gerar([Mascara.Aplicar(consulta)]))[0];
+            return (await embeddings.Gerar(config, [Mascara.Aplicar(consulta)]))[0];
         }
         catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
         {

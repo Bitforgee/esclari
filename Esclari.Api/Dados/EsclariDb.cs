@@ -47,14 +47,14 @@ public class EsclariDb(DbContextOptions<EsclariDb> options) : DbContext(options)
     public DbSet<LtiLancamento> LtiLancamentos => Set<LtiLancamento>();
     public DbSet<TokenMcp> TokensMcp => Set<TokenMcp>();
     public DbSet<AvisoValidade> AvisosValidade => Set<AvisoValidade>();
+    public DbSet<ConfiguracaoIa> ConfiguracoesIa => Set<ConfiguracaoIa>();
     public DbSet<OperadorPlataforma> OperadoresPlataforma => Set<OperadorPlataforma>();
     public DbSet<AuditoriaPlataforma> AuditoriaDaPlataforma => Set<AuditoriaPlataforma>();
-
     protected override void OnModelCreating(ModelBuilder mb)
     {
         mb.HasPostgresExtension("vector");
         mb.HasPostgresExtension("unaccent");
-mb.ApplyConfiguration(new InstituicaoMapeamento());
+        mb.ApplyConfiguration(new InstituicaoMapeamento());
         mb.ApplyConfiguration(new ImagemInstituicaoMapeamento());
         mb.ApplyConfiguration(new PlataformaMoodleMapeamento());
         mb.ApplyConfiguration(new VinculoMoodleMapeamento());
@@ -92,6 +92,7 @@ mb.ApplyConfiguration(new InstituicaoMapeamento());
         mb.ApplyConfiguration(new MensagemConversaMapeamento());
         mb.ApplyConfiguration(new EmailSaidaMapeamento());
         mb.ApplyConfiguration(new AvisoValidadeMapeamento());
+        mb.ApplyConfiguration(new ConfiguracaoIaMapeamento());
         mb.ApplyConfiguration(new OperadorPlataformaMapeamento());
         mb.ApplyConfiguration(new AuditoriaPlataformaMapeamento());
 

@@ -50,7 +50,7 @@ public class CorpoParaProvedorTests
     {
         await using var f = await NovaFabrica();
 
-        await f.Services.GetRequiredService<Embeddings>().Gerar(["onde tiro o boleto?", "segunda via"]);
+        await f.Services.GetRequiredService<Embeddings>().Gerar(f.Services.GetRequiredService<ProvedorDeIa>().Padrao(), ["onde tiro o boleto?", "segunda via"]);
 
         Dourado.Igual(Arquivo, Dourado.Secao(Arquivo, "embedding"), f.Llm.CorposEmbeddings[^1]);
     }

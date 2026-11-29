@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Esclari.Api.Assistente.Busca;
 
 namespace Esclari.Api.Assistente.Respostas;
@@ -8,13 +9,13 @@ public static class ChamarProvedor
 {
     public record struct Uso(int ComCache, int SemCache, int Saida);
 
-    public static async Task<(SaidaModelo?, string?, Uso)> Chamar(IHttpClientFactory http, TimeProvider relogio, ILogger log, CorpoDoProvedor corpo)
+    public static async Task<(SaidaModelo?, string?, Uso)> Chamar(IHttpClientFactory http, TimeProvider relogio, ILogger log, ConfigDeIa config, CorpoDoProvedor corpo)
     {
         using var limite = new CancellationTokenSource(Embeddings.TempoLimite, relogio);
         var uso = new Uso();
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(corpo, options: MontarPrompt.Json) };
+            using var req = Pedido(config, corpo);
             using var resp = await http.CreateClient("llm").SendAsync(req, limite.Token);
             if (!resp.IsSuccessStatusCode) return (null, $"provedor_http_{(int)resp.StatusCode}", uso);
 
@@ -37,6 +38,22 @@ public static class ChamarProvedor
             log.LogWarning(e, "Falha de rede ao chamar o provedor de IA");
             return (null, "provedor_indisponivel", uso);
         }
+    }
+
+    static HttpRequestMessage Pedido(ConfigDeIa config, CorpoDoProvedor corpo)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(config.BaseUrl), "chat/completions")) { Content = Conteudo(config, corpo) };
+        if (config.Chave is { Length: > 0 } chave) req.Headers.Authorization = new("Bearer", chave);
+        return req;
+    }
+
+    static JsonContent Conteudo(ConfigDeIa config, CorpoDoProvedor corpo)
+    {
+        if (!config.EhGoogle) return JsonContent.Create(corpo, options: MontarPrompt.Json);
+        var no = JsonSerializer.SerializeToNode(corpo, MontarPrompt.Json)!.AsObject();
+        no.Remove("max_completion_tokens", out var maximo);
+        no["max_tokens"] = maximo;
+        return JsonContent.Create(no, options: MontarPrompt.Json);
     }
 
     static Uso LerUso(JsonElement raiz)

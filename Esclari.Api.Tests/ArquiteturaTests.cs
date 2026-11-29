@@ -17,7 +17,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         "usuario", "usuario_papel", "tipo_usuario", "tipo_usuario_funcao", "setor", "atendente_setor", "curso", "matricula", "categoria", "fluxo", "versao_fluxo", "etapa_fluxo",
         "artigo", "versao_artigo", "token_acesso", "codigo_recuperacao", "conversa", "mensagem_conversa", "citacao_artigo", "chamado",
         "mensagem_chamado", "anexo", "anexo_conversa", "evento_chamado", "resposta_pronta", "email_saida",
-        "documento", "versao_documento", "trecho_fonte", "subscricao_push", "push_saida", "imagem_instituicao", "plataforma_moodle", "vinculo_moodle", "lti_lancamento", "token_mcp", "aviso_validade",
+        "documento", "versao_documento", "trecho_fonte", "subscricao_push", "push_saida", "imagem_instituicao", "plataforma_moodle", "vinculo_moodle", "lti_lancamento", "token_mcp", "aviso_validade", "configuracao_ia",
     ];
 
     public static string Raiz()
@@ -208,12 +208,9 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         int Leituras(string chave) => CodigoApi().Sum(p => Regex.Matches(File.ReadAllText(p), Regex.Escape($"\"{chave}\"")).Count);
         foreach (var chave in new[] { "Llm:BaseUrl", "Llm:ChaveApi", "App:UrlBase" })
             Assert.True(Leituras(chave) == 1, $"{chave} lida {Leituras(chave)} vezes");
-        var program = File.ReadAllText(Path.Combine(Api, "Assistente", "AssistenteExtensoes.cs"));
-        var metodo = Regex.Match(program, @"AddHttpClient\(""llm"", (\w+)\)").Groups[1].Value;
-        Assert.NotEqual("", metodo);
-        var registro = Regex.Match(program, $@"static void {metodo}\(IServiceProvider \w+, HttpClient \w+\)\s*\{{.*?\n    \}}", RegexOptions.Singleline).Value;
-        Assert.Contains("\"Llm:BaseUrl\"", registro);
-        Assert.Contains("\"Llm:ChaveApi\"", registro);
+        var provedor = File.ReadAllText(Path.Combine(Api, "Assistente", "Busca", "ProvedorDeIa.cs"));
+        Assert.Contains("\"Llm:BaseUrl\"", provedor);
+        Assert.Contains("\"Llm:ChaveApi\"", provedor);
     }
 
     [Fact]
@@ -250,7 +247,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [Fact]
     public void Glossario_lista_os_termos()
     {
-        var linhas = File.ReadAllLines(Path.Combine(Raiz(), ".specs", "GLOSSARIO.md")).Where(l => l.StartsWith('|')).ToList();
+        var linhas = File.ReadAllLines(Path.Combine(Raiz(), "openspec", "glossario.md")).Where(l => l.StartsWith('|')).ToList();
         static string Significado(string linha) => linha.Trim().Trim('|').Split('|')[^1].Trim();
         var grupos = new Dictionary<Type, string>
         {
@@ -403,9 +400,9 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         {
             ["Conversas"] = ["NovaConversa", "NovaMensagem", "EnvioDeMensagem", "VerConversa", "VerDestino", "EncerrarConversa", "AvaliarConversa", "TransferirConversa", "ConversaDoAluno", "BaixarAnexoConversa", "AtendimentoDireto", "AbandonarConversas"],
             ["Respostas"] = ["Assistente", "MontarPrompt", "ChamarProvedor", "CorpoDoProvedor", "SaidaModelo", "Conferencia", "ConferirResposta", "Pergunta", "Textos", "LerAnexosDaJanela"],
-            ["Busca"] = ["Embeddings", "IndexarTrechos", "Trecho", "ComandoAvaliarBusca"],
+            ["Busca"] = ["Embeddings", "IndexarTrechos", "Trecho", "ComandoAvaliarBusca", "ProvedorDeIa"],
             [""] = ["AssistenteExtensoes"],
-        }, 27);
+        }, 28);
 
     [Fact]
     public void Mapa_de_Conhecimento() =>
@@ -707,6 +704,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         ["Moodle"] = ["PlataformaMoodle", "VinculoMoodle", "LtiLancamento"],
         ["Mcp"] = ["TokenMcp"],
         ["Avisos"] = ["AvisoValidade"],
+        ["Ia"] = ["ConfiguracaoIa"],
     };
 
     static readonly Regex TipoDeTopo = new(@"(?m)^(?:public |internal )?(?:static |sealed |abstract |partial )*(?:class|record|struct|interface|enum)\s+(\w+)");
@@ -716,7 +714,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var modelo = await f.Db(null, db => Task.FromResult(db.Model));
         var tipos = modelo.GetEntityTypes().Select(e => e.ClrType).ToList();
-        Assert.Equal(40, tipos.Count);
+        Assert.Equal(41, tipos.Count);
         Assert.Equal(EntidadesPorPasta.Values.SelectMany(n => n).Order(), tipos.Select(t => t.Name).Order());
         foreach (var (pasta, nomes) in EntidadesPorPasta)
             foreach (var nome in nomes)
@@ -1206,7 +1204,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [Fact]
     public void Glossario_tem_armazenamento()
     {
-        var linhas = File.ReadAllLines(Path.Combine(Raiz(), ".specs", "GLOSSARIO.md")).Where(l => l.StartsWith('|') && l.Contains("`Armazenamento`"));
+        var linhas = File.ReadAllLines(Path.Combine(Raiz(), "openspec", "glossario.md")).Where(l => l.StartsWith('|') && l.Contains("`Armazenamento`"));
         Assert.Contains(linhas, l => l.Trim().Trim('|').Split('|')[^1].Trim().Length >= 10);
     }
 
@@ -1310,7 +1308,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [Fact]
     public void Glossario_lista_subscricao_e_push_saida()
     {
-        var linhas = File.ReadAllLines(Path.Combine(Raiz(), ".specs", "GLOSSARIO.md")).Where(l => l.StartsWith('|')).ToList();
+        var linhas = File.ReadAllLines(Path.Combine(Raiz(), "openspec", "glossario.md")).Where(l => l.StartsWith('|')).ToList();
         foreach (var termo in new[] { "SubscricaoPush", "PushSaida" })
             Assert.Contains(linhas, l => l.Contains($"`{termo}`") && l.Trim().Trim('|').Split('|')[^1].Trim().Length >= 10);
     }

@@ -11,7 +11,7 @@ public class BuscaValidadeTests(EsclariFactoryValidade f) : IClassFixture<Esclar
     static readonly DateOnly Hoje = EsclariFactoryValidade.Hoje;
 
     Task<List<string>> Titulos(Instituicao i, string consulta) =>
-        f.Db(i.Id, async db => (await BuscarFontes.Buscar(db, LlmFalso.Vetor(consulta), Hoje, 10, "http://localhost:8080")).Select(x => x.Titulo).Order().ToList());
+        f.Db(i.Id, async db => (await BuscarFontes.Buscar(db, LlmFalso.Vetor(consulta), Hoje, 10, "http://localhost:8080", "openai")).Select(x => x.Titulo).Order().ToList());
 
     [Fact]
     public async Task Artigo_vencido_sai_da_busca_e_o_do_dia_fica()

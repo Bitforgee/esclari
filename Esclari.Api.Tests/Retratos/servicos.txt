@@ -8,6 +8,7 @@ Singleton Esclari.Api.Acesso.ProtecaoDoAcesso -> Esclari.Api.Acesso.ProtecaoDoAc
 Singleton Esclari.Api.Agendador -> Esclari.Api.Agendador
 Singleton Esclari.Api.Armazenamento -> fabrica
 Singleton Esclari.Api.Assistente.Busca.Embeddings -> Esclari.Api.Assistente.Busca.Embeddings
+Singleton Esclari.Api.Assistente.Busca.ProvedorDeIa -> Esclari.Api.Assistente.Busca.ProvedorDeIa
 Singleton Esclari.Api.Chamados.TempoReal.AvisarMudanca -> Esclari.Api.Chamados.TempoReal.AvisarMudanca
 Singleton Esclari.Api.Chamados.Push.IEnviadorPush -> Esclari.Api.Chamados.Push.EnviadorPush
 Singleton Esclari.Api.Chamados.Push.IEnviadorPush -> fabrica

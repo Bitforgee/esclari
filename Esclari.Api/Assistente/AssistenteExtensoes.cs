@@ -8,6 +8,7 @@ public static class AssistenteExtensoes
     public static IServiceCollection AddAssistente(this IServiceCollection s)
     {
         s.AddScoped<Respostas.Assistente>();
+        s.AddSingleton<ProvedorDeIa>();
         s.AddSingleton<Embeddings>();
         s.AddHttpClient("llm", Llm);
         s.AddSingleton<ITarefaAgendada, AbandonarConversas>();
@@ -29,11 +30,5 @@ public static class AssistenteExtensoes
         EncerrarConversa.Mapear(api);
     }
 
-    static void Llm(IServiceProvider sp, HttpClient c)
-    {
-        var cfg = sp.GetRequiredService<IConfiguration>();
-        c.BaseAddress = new Uri((cfg["Llm:BaseUrl"] ?? "https://api.openai.com/v1").TrimEnd('/') + "/");
-        if (cfg["Llm:ChaveApi"] is { Length: > 0 } chave) c.DefaultRequestHeaders.Authorization = new("Bearer", chave);
-        c.Timeout = Timeout.InfiniteTimeSpan;
-    }
+    static void Llm(IServiceProvider sp, HttpClient c) => c.Timeout = Timeout.InfiniteTimeSpan;
 }

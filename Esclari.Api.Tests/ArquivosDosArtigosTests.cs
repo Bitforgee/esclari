@@ -169,7 +169,7 @@ public class ArquivosDosArtigosTests(EsclariFactory f) : IClassFixture<EsclariFa
         await f.Artigo(i, "Estágio com anexos", "Regulamento do estágio supervisionado.",
             [$"documento:{ativo}", $"documento:{arquivado}", "https://dropbox.com/s/x.pdf", "https://drive.google.com/file/d/x/view", "https://univag.edu.br/estagio"]);
 
-        var fontes = await f.Db(i.Id, async db => await BuscarFontes.Buscar(db, LlmFalso.Vetor("Estágio com anexos"), DateOnly.FromDateTime(f.Relogio.GetUtcNow().UtcDateTime), 5, Url));
+        var fontes = await f.Db(i.Id, async db => await BuscarFontes.Buscar(db, LlmFalso.Vetor("Estágio com anexos"), DateOnly.FromDateTime(f.Relogio.GetUtcNow().UtcDateTime), 5, Url, "openai"));
 
         var doArtigo = Assert.Single(fontes, x => x.ArtigoId is not null);
         Assert.Equal([$"{Url}/api/documentos/{ativo}/arquivo", "https://univag.edu.br/estagio"], doArtigo.Links);

@@ -39,12 +39,12 @@ public static class BuscarFontes
     public static async Task<Validade> NovaValidade(this EsclariDb db, TimeProvider relogio, Prazos prazos) =>
         new(await db.Hoje(relogio), prazos.ValidadeConhecimentoMeses);
 
-    public static async Task<List<Fonte>> Buscar(EsclariDb db, float[] vetor, DateOnly hoje, int k, string urlBase)
+    public static async Task<List<Fonte>> Buscar(EsclariDb db, float[] vetor, DateOnly hoje, int k, string urlBase, string provedor)
     {
         var consulta = new Vector(vetor);
         var (artigos, documentos) = (ArtigosBuscaveis(db, hoje), DocumentosBuscaveis(db, hoje));
         var achados = await db.TrechosFonte
-            .Where(t => t.Embedding != null && (artigos.Contains(t.VersaoArtigoId) || documentos.Contains(t.VersaoDocumentoId)))
+            .Where(t => t.Embedding != null && t.EmbeddingProvedor == provedor && (artigos.Contains(t.VersaoArtigoId) || documentos.Contains(t.VersaoDocumentoId)))
             .OrderBy(t => t.Embedding!.CosineDistance(consulta)).ThenBy(t => t.Id)
             .Take(k)
             .Select(t => new

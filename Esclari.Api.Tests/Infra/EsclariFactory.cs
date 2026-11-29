@@ -279,11 +279,13 @@ public class LlmFalso : HttpMessageHandler
         return v.Select(x => x / norma).ToArray();
     }
 
-    public static HttpResponseMessage RespostaEmbeddings(IEnumerable<string> textos) => new(System.Net.HttpStatusCode.OK)
+    public static float[] VetorDoGoogle(string texto) => [.. Vetor(texto).Select(x => x * 3), .. Enumerable.Repeat(1f, 1536)];
+
+    public static HttpResponseMessage RespostaEmbeddings(IEnumerable<string> textos, bool google = false) => new(System.Net.HttpStatusCode.OK)
     {
         Content = new StringContent(JsonSerializer.Serialize(new
         {
-            data = textos.Select((t, i) => new { index = i, embedding = Vetor(t) }),
+            data = textos.Select((t, i) => new { index = i, embedding = google ? VetorDoGoogle(t) : Vetor(t) }),
             usage = new { prompt_tokens = 10, total_tokens = 10 },
         }), Encoding.UTF8, "application/json"),
     };
@@ -309,7 +311,7 @@ public class LlmFalso : HttpMessageHandler
         {
             lock (CorposEmbeddings) { CorposEmbeddings.Add(corpo); UrisEmbeddings.Add(request.RequestUri); AutorizacoesEmbeddings.Add(request.Headers.Authorization?.ToString()); }
             if (ResponderEmbeddings is { } r) return await r(corpo, cancellationToken);
-            return RespostaEmbeddings(JsonDocument.Parse(corpo).RootElement.GetProperty("input").EnumerateArray().Select(e => e.GetString()!));
+            return RespostaEmbeddings(JsonDocument.Parse(corpo).RootElement.GetProperty("input").EnumerateArray().Select(e => e.GetString()!), request.RequestUri.Host.Contains("generativelanguage"));
         }
         Pedidos.Add(request);
         Corpos.Add(corpo);

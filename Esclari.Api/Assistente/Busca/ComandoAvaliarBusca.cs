@@ -6,7 +6,7 @@ using Esclari.Api.Dados;
 
 namespace Esclari.Api.Assistente.Busca;
 
-public sealed class ComandoAvaliarBusca(EsclariDb db, Embeddings embeddings, Respostas.Assistente assistente)
+public sealed class ComandoAvaliarBusca(EsclariDb db, Embeddings embeddings, ProvedorDeIa provedor, Respostas.Assistente assistente)
 {
     record PerguntaAvaliacao(string? Pergunta, string? Fonte);
 
@@ -68,12 +68,13 @@ public sealed class ComandoAvaliarBusca(EsclariDb db, Embeddings embeddings, Res
     async Task<(int, string?)> Avaliar(long instituicaoId, PerguntaAvaliacao p, TextWriter saida)
     {
         float[] vetor;
-        try { vetor = (await embeddings.Gerar([Mascara.Aplicar(p.Pergunta!)]))[0]; }
+        var config = await provedor.Resolver(db, instituicaoId);
+        try { vetor = (await embeddings.Gerar(config, [Mascara.Aplicar(p.Pergunta!)]))[0]; }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
         {
             return (0, $"embeddings: falha ao gerar o vetor da pergunta \"{p.Pergunta}\" ({e.Message})");
         }
-        var buscadas = await assistente.Buscar(vetor, instituicaoId);
+        var buscadas = await assistente.Buscar(vetor, instituicaoId, config.Provedor);
         var posicao = buscadas.FindIndex(f => f.Titulo == p.Fonte) + 1;
         var lista = string.Join(" | ", buscadas.Select(f => $"{f.Titulo} ({f.Distancia.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)})"));
         saida.WriteLine(posicao > 0 ? $"acerto {posicao}: {p.Pergunta} -> {lista}" : $"erro: {p.Pergunta} (esperado \"{p.Fonte}\") -> {lista}");

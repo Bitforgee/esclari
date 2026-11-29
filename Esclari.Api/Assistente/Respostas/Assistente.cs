@@ -10,30 +10,31 @@ using Esclari.Api.Dados.Conversas;
 
 namespace Esclari.Api.Assistente.Respostas;
 
-public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvider relogio, ILogger<Assistente> log, EsclariDb db, Embeddings embeddings, Armazenamento armazenamento)
+public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvider relogio, ILogger<Assistente> log, EsclariDb db, Embeddings embeddings, ProvedorDeIa provedor, Armazenamento armazenamento)
 {
     public const string Autor = MensagemConversa.AutorAssistente;
 
-    public async Task<List<Fonte>> Buscar(float[] vetor, long instituicaoId)
+    public async Task<List<Fonte>> Buscar(float[] vetor, long instituicaoId, string provedorAtivo)
     {
         var k = cfg.GetValue("Rag:K", 5);
         var fuso = await db.Instituicoes.Where(i => i.Id == instituicaoId).Select(i => i.Fuso).SingleAsync();
         var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(relogio.GetUtcNow().UtcDateTime, TimeZoneInfo.FindSystemTimeZoneById(fuso)));
-        return await BuscarFontes.Buscar(db, vetor, hoje, k, Tokens.UrlBase(cfg));
+        return await BuscarFontes.Buscar(db, vetor, hoje, k, Tokens.UrlBase(cfg), provedorAtivo);
     }
 
     public async Task<MensagemConversa> Responder(Conversa conversa)
     {
-        var modelo = cfg["Llm:Modelo"] ?? "gpt-6-luna";
+        var config = await provedor.Resolver(db, conversa.InstituicaoId);
+        var modelo = config.Modelo;
         var inicioBusca = relogio.GetTimestamp();
         List<Fonte> fontes;
         try
         {
-            fontes = await Buscar((await embeddings.Gerar([MontarPrompt.Consulta(conversa.Mensagens)]))[0], conversa.InstituicaoId);
+            fontes = await Buscar((await embeddings.Gerar(config, [MontarPrompt.Consulta(conversa.Mensagens)]))[0], conversa.InstituicaoId, config.Provedor);
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
         {
-            log.LogWarning(e, "Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId})", "busca_indisponivel", conversa.InstituicaoId, conversa.Id);
+            log.LogWarning(e, "Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", "busca_indisponivel", conversa.InstituicaoId, conversa.Id, config.Provedor);
             return SemBase(modelo);
         }
         log.LogInformation("Busca de fontes: instituicao={InstituicaoId} conversa={ConversaId} trechos={Trechos} distancias={Distancias} duracaoMs={DuracaoMs}",
@@ -41,22 +42,22 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
             string.Join(",", fontes.Select(f => f.Distancia.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture))),
             (long)relogio.GetElapsedTime(inicioBusca).TotalMilliseconds);
 
-        var anexos = await LerAnexosDaJanela.Ler(db, armazenamento, conversa);
+        var (anexos, motivoDoAnexo) = await LerAnexosDaJanela.Ler(db, armazenamento, conversa, config.EhGoogle);
         if (anexos is null)
         {
-            log.LogWarning("Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId})", "anexo_indisponivel", conversa.InstituicaoId, conversa.Id);
+            log.LogWarning("Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", motivoDoAnexo, conversa.InstituicaoId, conversa.Id, config.Provedor);
             return SemBase(modelo);
         }
-        var corpo = await MontarPrompt.Montar(db, conversa, modelo, fontes, anexos);
+        var corpo = await MontarPrompt.Montar(db, conversa, config, fontes, anexos);
         var inicio = relogio.GetTimestamp();
-        var (saida, motivoDoProvedor, uso) = await ChamarProvedor.Chamar(http, relogio, log, corpo);
+        var (saida, motivoDoProvedor, uso) = await ChamarProvedor.Chamar(http, relogio, log, config, corpo);
         var (tipoFinal, motivo, citacoes) = motivoDoProvedor is null ? ConferirResposta.Classificar(saida!, fontes, conversa) : (Tipos.SemBase, motivoDoProvedor, []);
 
         if (motivo is not null)
-            log.LogWarning("Assistente respondeu {TipoFinal} por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId})", tipoFinal, motivo, conversa.InstituicaoId, conversa.Id);
+            log.LogWarning("Assistente respondeu {TipoFinal} por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", tipoFinal, motivo, conversa.InstituicaoId, conversa.Id, config.Provedor);
         log.LogInformation(
-            "Chamada ao provedor de IA: instituicao={InstituicaoId} modelo={Modelo} duracaoMs={DuracaoMs} entradaComCache={EntradaComCache} entradaSemCache={EntradaSemCache} saida={TokensSaida} tipoDevolvido={TipoDevolvido} tipoFinal={TipoFinal} artigos={Artigos} anexos={Anexos}",
-            conversa.InstituicaoId, modelo, (long)relogio.GetElapsedTime(inicio).TotalMilliseconds, uso.ComCache, uso.SemCache, uso.Saida,
+            "Chamada ao provedor de IA: instituicao={InstituicaoId} provedor={Provedor} modelo={Modelo} duracaoMs={DuracaoMs} entradaComCache={EntradaComCache} entradaSemCache={EntradaSemCache} saida={TokensSaida} tipoDevolvido={TipoDevolvido} tipoFinal={TipoFinal} artigos={Artigos} anexos={Anexos}",
+            conversa.InstituicaoId, config.Provedor, modelo, (long)relogio.GetElapsedTime(inicio).TotalMilliseconds, uso.ComCache, uso.SemCache, uso.Saida,
             saida?.Tipo, tipoFinal, ConferirResposta.ArtigosCitados(saida, fontes), anexos.Count);
 
         return MensagemConversa.DoAssistente(new MensagemConversa.RespostaDoAssistente

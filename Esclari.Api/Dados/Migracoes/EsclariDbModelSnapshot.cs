@@ -1228,6 +1228,54 @@ namespace Esclari.Api.Dados.Migracoes
                     b.ToTable("versao_fluxo");
                 });
 
+            modelBuilder.Entity("Esclari.Api.Dados.Ia.ConfiguracaoIa", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtualizadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizada_em");
+
+                    b.Property<string>("ChaveProtegida")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("chave_protegida");
+
+                    b.Property<long>("InstituicaoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("instituicao_id");
+
+                    b.Property<string>("Modelo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modelo");
+
+                    b.Property<string>("ModeloEmbeddings")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modelo_embeddings");
+
+                    b.Property<string>("Provedor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provedor");
+
+                    b.HasKey("Id")
+                        .HasName("pk_configuracao_ia");
+
+                    b.HasIndex("InstituicaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_configuracao_ia_instituicao_id");
+
+                    b.ToTable("configuracao_ia");
+                });
+
             modelBuilder.Entity("Esclari.Api.Dados.ImagemInstituicao", b =>
                 {
                     b.Property<long>("Id")
@@ -1835,6 +1883,11 @@ namespace Esclari.Api.Dados.Migracoes
                     b.Property<Vector>("Embedding")
                         .HasColumnType("vector(1536)")
                         .HasColumnName("embedding");
+
+                    b.Property<string>("EmbeddingProvedor")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("embedding_provedor");
 
                     b.Property<long>("InstituicaoId")
                         .HasColumnType("bigint")
@@ -2657,6 +2710,16 @@ namespace Esclari.Api.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_versao_fluxo_instituicao_instituicao_id");
+                });
+
+            modelBuilder.Entity("Esclari.Api.Dados.Ia.ConfiguracaoIa", b =>
+                {
+                    b.HasOne("Esclari.Api.Dados.Instituicao", null)
+                        .WithMany()
+                        .HasForeignKey("InstituicaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_configuracao_ia_instituicoes_instituicao_id");
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.ImagemInstituicao", b =>
