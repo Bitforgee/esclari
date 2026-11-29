@@ -140,6 +140,20 @@ public class ComandoProvarGoogleTests(EsclariFactory f) : IClassFixture<EsclariF
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task Chave_invalida_recusada_com_400_401_ou_403_passa(HttpStatusCode status)
+    {
+        Preparar(paraChaveInvalida: () => Status(status));
+
+        var (codigo, saida, erro) = await Rodar();
+
+        Assert.Equal((0, ""), (codigo, erro));
+        Assert.Equal($"ok chave-invalida: recusada com {(int)status}", Linhas(saida)[3]);
+    }
+
+    [Theory]
     [InlineData(HttpStatusCode.NotFound)]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
