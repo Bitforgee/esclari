@@ -30,6 +30,8 @@ public partial class NomeDoProdutoTests
         "prototipo-v1-one",
         "prompt-evolucao-one.md",
         "One or more validation errors",
+        "One `\"root\": null` is not about setup",
+        "the same as a missing one.",
         "=== 'one'",
         "one-time-code",
     ];
