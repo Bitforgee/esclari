@@ -11,12 +11,24 @@ const Urls = {
 }
 const vazia = { configurada: false, ativa: false, emissor: '', clientId: '', deploymentId: '', authUrl: '', jwksUrl: '', ...Urls }
 
+const iaPadrao = {
+  provedor: 'openai',
+  chaveConfigurada: false,
+  modelo: null,
+  modeloEmbeddings: null,
+  padraoDaPlataforma: { provedor: 'openai', modelo: 'gpt-6-luna', modeloEmbeddings: 'text-embedding-3-small' },
+  modelosPermitidos: { chat: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'], embeddings: ['gemini-embedding-001'] },
+  trechos: 3,
+  indexados: 3,
+}
+
 const rotas = (get: Rota, extra: Record<string, Rota> = {}) =>
   api({
     'GET /api/auth/me': () => [200, admin],
     'GET /api/instituicoes/univag': () => [200, instituicao()],
     'GET /api/admin/moodle': get,
     'GET /api/admin/mcp': () => [200, { url: 'https://esclari.teste/api/mcp/univag', tokens: [] }],
+    'GET /api/admin/ia': () => [200, iaPadrao],
     ...extra,
   })
 
@@ -65,7 +77,7 @@ describe('tela Integrações', () => {
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Integrações'])
     const lista = screen.getByRole('tablist')
     expect(lista).toHaveAttribute('aria-orientation', 'vertical')
-    expect(nomesDasAbas()).toEqual(['Moodle', 'MCP'])
+    expect(nomesDasAbas()).toEqual(['Moodle', 'MCP', 'IA'])
     expect(screen.getByRole('tab', { name: 'Moodle' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'MCP' })).toHaveAttribute('aria-selected', 'false')
   })
@@ -116,7 +128,7 @@ describe('tela Integrações', () => {
     abrir('/univag/integracoes')
     await screen.findByLabelText('Emissor (iss)')
     const seletor = screen.getByRole('combobox', { name: 'Integração' })
-    await waitFor(() => expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle · Não configurado', 'MCP · Sem tokens ativos']))
+    await waitFor(() => expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle · Não configurado', 'MCP · Sem tokens ativos', 'IA · Padrão da plataforma']))
     expect(seletor).toHaveValue('moodle')
     await userEvent.selectOptions(seletor, 'mcp')
     expect(await screen.findByText('Nenhum token ainda.')).toBeInTheDocument()
@@ -202,7 +214,7 @@ describe('tela Integrações', () => {
       rotas(() => [200, vazia], { 'GET /api/admin/mcp': comTokens(tokens) })
       const { unmount } = abrir('/univag/integracoes')
       await waitFor(() => expect(estadoDe('MCP')).toBe(texto))
-      expect(nomesDasAbas()).toEqual(['Moodle', 'MCP'])
+      expect(nomesDasAbas()).toEqual(['Moodle', 'MCP', 'IA'])
       unmount()
     }
   })
@@ -228,16 +240,16 @@ describe('tela Integrações', () => {
     expect(within(cabecalho).getByText('Indisponível')).toHaveAttribute('data-variant', 'secondary')
   })
   it('estado no seletor', async () => {
-    rotas(() => new Promise(() => {}), { 'GET /api/admin/mcp': () => new Promise(() => {}) })
+    rotas(() => new Promise(() => {}), { 'GET /api/admin/mcp': () => new Promise(() => {}), 'GET /api/admin/ia': () => new Promise(() => {}) })
     let montada = abrir('/univag/integracoes')
     const carregando = await screen.findByRole('combobox', { name: 'Integração' })
-    expect(within(carregando).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle', 'MCP'])
+    expect(within(carregando).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle', 'MCP', 'IA'])
     montada.unmount()
 
     rotas(() => [200, configurada(true)], { 'GET /api/admin/mcp': comTokens([token(1, 'ATIVO')]) })
     montada = abrir('/univag/integracoes')
     const seletor = await screen.findByRole('combobox', { name: 'Integração' })
-    await waitFor(() => expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle · Ativo', 'MCP · 1 token ativo']))
+    await waitFor(() => expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Moodle · Ativo', 'MCP · 1 token ativo', 'IA · Padrão da plataforma']))
   })
 
   it('estado no cabeçalho do painel', async () => {

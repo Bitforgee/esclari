@@ -6,12 +6,13 @@ import { Button } from '../../ui/button'
 import { NativeSelect } from '../../ui/native-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
 import { AbaIntegracao, type Estado } from './AbaIntegracao'
+import { ChaveDaIa, FormularioIa, type DadosIa } from './Ia'
 import { ConteudoMcp, type Dados } from './Mcp'
 import { FormularioMoodle, type Plataforma } from './Moodle'
 
-const Abas = ['moodle', 'mcp'] as const
+const Abas = ['moodle', 'mcp', 'ia'] as const
 type Aba = (typeof Abas)[number]
-const Titulos: Record<Aba, string> = { moodle: 'Moodle', mcp: 'MCP' }
+const Titulos: Record<Aba, string> = { moodle: 'Moodle', mcp: 'MCP', ia: 'IA' }
 
 const abaPedida = (valor: string | null): Aba => (Abas.includes(valor as Aba) ? (valor as Aba) : 'moodle')
 
@@ -28,12 +29,18 @@ function estadoDoMcp(d: Dados): Estado {
   return { texto: ativos === 1 ? '1 token ativo' : `${ativos} tokens ativos`, bom: true }
 }
 
+function estadoDaIa(d: DadosIa): Estado {
+  return d.provedor === 'google' ? { texto: 'Google ativo', bom: true } : { texto: 'Padrão da plataforma', bom: false }
+}
+
 function useEstados(): Record<Aba, Estado | undefined> {
   const moodle = useQuery({ queryKey: ['moodle-admin'], queryFn: () => api<Plataforma>('/api/admin/moodle') })
   const mcp = useQuery({ queryKey: ['mcp-admin'], queryFn: () => api<Dados>('/api/admin/mcp') })
+  const ia = useQuery({ queryKey: ChaveDaIa, queryFn: () => api<DadosIa>('/api/admin/ia') })
   return {
     moodle: moodle.error ? Indisponivel : moodle.data && estadoDoMoodle(moodle.data),
     mcp: mcp.error ? Indisponivel : mcp.data && estadoDoMcp(mcp.data),
+    ia: ia.error ? Indisponivel : ia.data && estadoDaIa(ia.data),
   }
 }
 
@@ -104,6 +111,18 @@ export function Integracoes() {
       </TabsContent>
       <TabsContent value="mcp" className="flex min-w-0 max-w-4xl flex-1 flex-col gap-4">
         <PainelMcp estado={estados.mcp} />
+      </TabsContent>
+      <TabsContent value="ia" className="flex min-w-0 max-w-2xl flex-1 flex-col gap-4">
+        <AbaIntegracao<DadosIa>
+          titulo="IA"
+          estado={estados.ia}
+          introducao="Escolha qual IA responde aos alunos e faz a busca na base de conhecimento. Sem configurar, vale o padrão da plataforma."
+          oque="a configuração de IA"
+          chave="ia-admin"
+          url="/api/admin/ia"
+        >
+          {(dados) => <FormularioIa dados={dados} />}
+        </AbaIntegracao>
       </TabsContent>
     </Tabs>
   )
