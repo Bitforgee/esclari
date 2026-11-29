@@ -177,7 +177,7 @@ describe('textos', () => {
   })
 
   it('todo tipo de evento tem frase', () => {
-    const glossario = readFileSync(path.resolve(process.cwd(), '../.specs/GLOSSARIO.md'), 'utf8')
+    const glossario = readFileSync(path.resolve(process.cwd(), '../openspec/glossario.md'), 'utf8')
     const tipos = [...glossario.matchAll(/^\| `([A-Z_]+)` \| tipo de evento \|/gm)].map((m) => m[1])
     expect(tipos).toContain('SUBIDA')
     expect(tipos.length).toBeGreaterThanOrEqual(10)

@@ -5,7 +5,7 @@ import { abrirTela, comAparencia, instalar, semAparencia, simularApi } from './s
 
 test.use({ serviceWorkers: 'block' })
 
-const Pasta = resolve(process.cwd(), '../.specs/features/interface-marca-esclari/capturas')
+const Pasta = resolve(process.cwd(), '../openspec/changes/archive/2026-11-17-interface-marca-esclari/capturas')
 const Tinta = [0x15, 0x13, 0x3a]
 const Papel = [0xf7, 0xf5, 0xee]
 const Vinho = [0x8a, 0x15, 0x38]

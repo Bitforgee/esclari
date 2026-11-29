@@ -1,0 +1,5 @@
+{
+  "model": "opus",
+  "extraKnownMarketplaces": { "cctk": { "source": { "source": "github", "repo": "AlfredoNeeto/cctk", "ref": "v1.5.0" } } },
+  "enabledPlugins": { "cctk@cctk": true }
+}

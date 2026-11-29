@@ -145,14 +145,14 @@ Esclari.Api/          API .NET: fatias verticais por assunto e domínio em Dados
 Esclari.Api.Tests/    testes de integração e de domínio (xUnit v3)
 web/                  React + Vite (PWA), uma pasta por fatia em src/
 docs/imagens/         capturas de tela usadas neste README
-.specs/               decisões (STATE.md), planos, checks e verificações por feature
+openspec/            changes (propostas, design, tarefas e specs), arquivo das features antigas e decisões (decisoes.md)
 ROADMAP.md            etapas, estado atual e riscos
 AGENTS.md             instruções para agentes de IA e para quem contribui
 ```
 
 ## Como trabalhamos
 
-O projeto segue desenvolvimento orientado por especificação: todo trabalho que muda comportamento passa por um plano aprovado por uma pessoa, por checks com prova (teste ou comando), pela construção e por uma verificação feita por quem não escreveu o código. As decisões ficam em [`.specs/STATE.md`](.specs/STATE.md) e cada feature tem a própria pasta em [`.specs/features/`](.specs/features/). Os detalhes e as convenções estão em [`AGENTS.md`](AGENTS.md).
+O projeto segue desenvolvimento orientado por especificação: todo trabalho que muda comportamento passa por uma proposta aprovada por uma pessoa (OpenSpec), por tarefas com prova (teste ou comando), pela construção e por uma verificação feita por quem não escreveu o código. As decisões ficam em [`openspec/decisoes.md`](openspec/decisoes.md) e cada mudança tem a própria pasta em [`openspec/changes/`](openspec/changes/) (as features antigas estão em [`openspec/changes/archive/`](openspec/changes/archive/)). Os detalhes e as convenções estão em [`AGENTS.md`](AGENTS.md).
 
 Commits seguem Conventional Commits, em inglês (`feat(chamados): ...`), direto na `main`.
 

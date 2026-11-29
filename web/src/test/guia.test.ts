@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const guia = readFileSync(resolve(process.cwd(), '../.specs/features/redesign-marca-esclari-final/guia-de-marca.md'), 'utf8')
+const guia = readFileSync(resolve(process.cwd(), '../openspec/changes/archive/2026-11-17-redesign-marca-esclari-final/guia-de-marca.md'), 'utf8')
 const titulos = [...guia.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
 const secao = (nome: string) => guia.split(new RegExp(`^## ${nome}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? ''
 

@@ -2,36 +2,36 @@
 
 - **Data:** 18/11/2026 (em 15-17/11: `renomear-esclari` (troca de nome para Esclari, AD-058/AD-059), `esclari-pendencias`, `indicadores-claros` (PASS com risco aceito, AD-060/AD-061), `marca-esclari`, `interface-marca-esclari` e `seletor-de-cor` (PASS), `filtros-e-relatorios` (PASS na rodada 3, AD-066/AD-067). Em 17-18/11 foram construídas `validade-do-conhecimento` (AD-069), `prazos-de-atendimento` (AD-068) e `artigo-a-partir-do-chamado` (AD-070). Essas três tiveram uma rodada em FAIL, com 1 check reprovado cada (C23, C22 e C14), corrigido só com testes em `c06eaa2`, `6ddc5c2` e `061f8d5`, e fecharam com PASS numa rodada escopada em 18/11 (só os checks reprovados e os gaps, sem injeção de falta nem suíte inteira). Falta ainda: `crapper` e `dryer` noutro computador (AD-044), verificar `mobile-m1-casca`, `cadastros-fluxo-visual` e `mobile-m0`, decidir `historico-frases`, a Etapa 5 (dados da Univag) e o `git push` dos commits posteriores a 17/11, que pede o "ok" do dono. O trabalho continua direto na `main`, sem PR (AD-043).)
 - **Base:**
-  - `.specs/features/mvp-one/plan.md`: o que entra no MVP, slices S1 a S13;
-  - `.specs/features/mvp-one/checks.md`: os 195 critérios com prova e as decisões tomadas no build (`## Handoff`);
-  - `.specs/features/rag/plan.md` e `checks.md`: o RAG (Etapa 4), 46 checks;
-  - `.specs/features/refatoracao-solid/plan.md` e `checks.md`: a refatoração (Etapa 4b), 36 critérios, 39 checks;
-  - `.specs/features/vertical-slice-completa/`: um arquivo por caso de uso com `Mediator` (Etapa 4c), 31 checks;
-  - `.specs/features/interface-nova/`: shadcn/ui e Tailwind no `web/` (Etapa 4c), 61 critérios, 94 checks;
-  - `.specs/features/dominio-e-contratos/`: domínio rico e contratos por caso de uso (Etapa 4c), 28 critérios, 41 checks;
-  - `.specs/features/arquivos-minio/`: anexos e PDFs no MinIO (Etapa 4c), 25 critérios, 30 checks;
-  - `.specs/features/tempo-real-signalr/`: telas atualizadas pelo hub SignalR (Etapa 4c), 51 checks;
-  - `.specs/features/web-push/`: aviso ao aluno com o app fechado (Etapa 4c), 29 critérios, 53 checks;
-  - `.specs/features/anexos-assistente/`: fotos e PDFs na conversa, lidos pela IA (04/11), 29 critérios, 40 checks;
-  - `.specs/features/aparencia-instituicao/`: aparência por instituição, revisão visual e celular (04/11), 53 critérios, 64 checks;
-  - `.specs/features/protecao-injecao/`: proteção contra prompt injection (04/11), 9 checks;
-  - `.specs/features/instituicoes-plataforma/`: tela de instituições para o papel `OPERADOR` (04/11), 28 critérios, 38 checks;
-  - `.specs/features/revisao-ux/`: pesquisa, auditoria, plano e 73 checks da revisão de UI/UX (04/11);
-  - `.specs/features/push-com-marca/`, `identidade-visual/`, `estrutura-visual/`: aviso com a marca e o visual (05/11);
-  - `.specs/features/historico-frases/`: autor certo em cada frase do Histórico (05/11), 11 checks;
-  - `.specs/features/fluxos-atendimento/`, `base-fluxos/`, `cadastros-fluxo-visual/`, `mobile-m0/`, `pastas-padrao-dotnet/`: fluxos configuráveis, correções da base (E0), cadastros e editor n8n, correções do celular e pastas `Esclari.Api/` (08/11);
-  - `.specs/features/chat-linha-do-tempo/`, `editor-fluxo-integrado/`, `aparencia-enxuta/`, `remover-comentarios/`: linha do tempo do chamado, editor de fluxo como página, aparência enxuta e código sem comentários (09/11);
-  - `.specs/features/integracao-moodle/`, `integracoes-admin/`, `mcp-one/`: login pelo Moodle (LTI 1.3), aba Integrações e servidor MCP (10/11);
-  - `.specs/features/mobile-m1-casca/`: barra de navegação inferior no celular (11/11);
-  - `.specs/features/refatoracao-back-limpa/`: refatoração do `Esclari.Api` sem mudar rotas, JSON nem schema (12-13/11), 104 checks;
-  - `.specs/features/fatias-em-subpastas/`: uma subpasta por assunto dentro das fatias da API e de `web/src/administracao` (13/11), 19 checks;
-  - `.specs/features/renomear-esclari/`, `esclari-pendencias/`, `indicadores-claros/`, `marca-esclari/`, `interface-marca-esclari/`, `seletor-de-cor/`: nome Esclari, painel de indicadores, marca e paleta (15-17/11);
-  - `.specs/features/filtros-e-relatorios/`, `validade-do-conhecimento/`, `prazos-de-atendimento/`, `artigo-a-partir-do-chamado/`: busca e exportação de chamados, validade do conhecimento, prazos de atendimento e artigo a partir do chamado (17-18/11), AD-066 a AD-071;
-  - `.specs/prompt-evolucao-one.md`: plano-mestre da evolução (fluxos em grafo, perfis e permissões, personalização, UX), épicos E0 a E8;
-  - `.specs/prompt-mobile-first.md`: o app instalado no celular como experiência principal, épicos M0 a M4;
-  - `.specs/STATE.md`: decisões AD-001 a AD-071;
+  - `openspec/changes/archive/2026-11-01-mvp-one/proposal.md`: o que entra no MVP, slices S1 a S13;
+  - `openspec/changes/archive/2026-11-01-mvp-one/tasks.md`: os 195 critérios com prova e as decisões tomadas no build (`## Handoff`);
+  - `openspec/changes/archive/2026-11-02-rag/proposal.md` e `checks.md`: o RAG (Etapa 4), 46 checks;
+  - `openspec/changes/archive/2026-11-02-refatoracao-solid/proposal.md` e `checks.md`: a refatoração (Etapa 4b), 36 critérios, 39 checks;
+  - `openspec/changes/archive/2026-11-02-vertical-slice-completa/`: um arquivo por caso de uso com `Mediator` (Etapa 4c), 31 checks;
+  - `openspec/changes/archive/2026-11-02-interface-nova/`: shadcn/ui e Tailwind no `web/` (Etapa 4c), 61 critérios, 94 checks;
+  - `openspec/changes/archive/2026-11-02-dominio-e-contratos/`: domínio rico e contratos por caso de uso (Etapa 4c), 28 critérios, 41 checks;
+  - `openspec/changes/archive/2026-11-02-arquivos-minio/`: anexos e PDFs no MinIO (Etapa 4c), 25 critérios, 30 checks;
+  - `openspec/changes/archive/2026-11-02-tempo-real-signalr/`: telas atualizadas pelo hub SignalR (Etapa 4c), 51 checks;
+  - `openspec/changes/archive/2026-11-02-web-push/`: aviso ao aluno com o app fechado (Etapa 4c), 29 critérios, 53 checks;
+  - `openspec/changes/archive/2026-11-04-anexos-assistente/`: fotos e PDFs na conversa, lidos pela IA (04/11), 29 critérios, 40 checks;
+  - `openspec/changes/archive/2026-11-04-aparencia-instituicao/`: aparência por instituição, revisão visual e celular (04/11), 53 critérios, 64 checks;
+  - `openspec/changes/archive/2026-11-04-protecao-injecao/`: proteção contra prompt injection (04/11), 9 checks;
+  - `openspec/changes/archive/2026-11-04-instituicoes-plataforma/`: tela de instituições para o papel `OPERADOR` (04/11), 28 critérios, 38 checks;
+  - `openspec/changes/archive/2026-11-04-revisao-ux/`: pesquisa, auditoria, plano e 73 checks da revisão de UI/UX (04/11);
+  - `openspec/changes/archive/2026-11-04-push-com-marca/`, `identidade-visual/`, `estrutura-visual/`: aviso com a marca e o visual (05/11);
+  - `openspec/changes/archive/2026-11-05-historico-frases/`: autor certo em cada frase do Histórico (05/11), 11 checks;
+  - `openspec/changes/archive/2026-11-08-fluxos-atendimento/`, `base-fluxos/`, `cadastros-fluxo-visual/`, `mobile-m0/`, `pastas-padrao-dotnet/`: fluxos configuráveis, correções da base (E0), cadastros e editor n8n, correções do celular e pastas `Esclari.Api/` (08/11);
+  - `openspec/changes/archive/2026-11-08-chat-linha-do-tempo/`, `editor-fluxo-integrado/`, `aparencia-enxuta/`, `remover-comentarios/`: linha do tempo do chamado, editor de fluxo como página, aparência enxuta e código sem comentários (09/11);
+  - `openspec/changes/archive/2026-11-10-integracao-moodle/`, `integracoes-admin/`, `mcp-one/`: login pelo Moodle (LTI 1.3), aba Integrações e servidor MCP (10/11);
+  - `openspec/changes/archive/2026-11-12-mobile-m1-casca/`: barra de navegação inferior no celular (11/11);
+  - `openspec/changes/archive/2026-11-13-refatoracao-back-limpa/`: refatoração do `Esclari.Api` sem mudar rotas, JSON nem schema (12-13/11), 104 checks;
+  - `openspec/changes/archive/2026-11-14-fatias-em-subpastas/`: uma subpasta por assunto dentro das fatias da API e de `web/src/administracao` (13/11), 19 checks;
+  - `openspec/changes/archive/2026-11-15-renomear-esclari/`, `esclari-pendencias/`, `indicadores-claros/`, `marca-esclari/`, `interface-marca-esclari/`, `seletor-de-cor/`: nome Esclari, painel de indicadores, marca e paleta (15-17/11);
+  - `openspec/changes/archive/2026-11-17-filtros-e-relatorios/`, `validade-do-conhecimento/`, `prazos-de-atendimento/`, `artigo-a-partir-do-chamado/`: busca e exportação de chamados, validade do conhecimento, prazos de atendimento e artigo a partir do chamado (17-18/11), AD-066 a AD-071;
+  - `openspec/historico/prompt-evolucao-one.md`: plano-mestre da evolução (fluxos em grafo, perfis e permissões, personalização, UX), épicos E0 a E8;
+  - `openspec/historico/prompt-mobile-first.md`: o app instalado no celular como experiência principal, épicos M0 a M4;
+  - `openspec/decisoes.md`: decisões AD-001 a AD-071;
   - `AGENTS.md`: instruções para qualquer agente de IA no repositório (fluxo SDD, arquitetura, testes, colaboração);
-  - `.specs/features/mvp-one/glpi-referencia.md`: o que foi aproveitado do GLPI.
+  - `openspec/changes/archive/2026-11-01-mvp-one/glpi-referencia.md`: o que foi aproveitado do GLPI.
 - **Substitui:** `D:\One\One\roadmap.md` (23/09/2026). Aquele roadmap ainda deixava
   multi-instituição para a Fase 7 e mostrava o artigo ao aluno, duas coisas que mudaram.
 - **Regra:** uma etapa só fecha quando os critérios dela estão provados por teste. A data é meta;
@@ -82,10 +82,10 @@ hospedagem e ensaio.
 | Trabalho em dupla com IA (`AGENTS.md`) | **Commitado em 07/11** (`923e1f8`). Lido por Claude Code, opencode, Codex e outros agentes. Traz: o fluxo SDD (plano aprovado por humano → checks com prova → build → verificador independente) descrito sem exigir a skill `tlc-spec-lean`, que fica opcional; as regras de arquitetura da API e do web, já testadas em `ArquiteturaTests` e `estrutura.test.ts`; como os testes rodam; branch + PR, numeração de AD e conflito de migration entre as duas pessoas; limites (segredos, LGPD, push e merge só com ok). Build, `dotnet test` e Vitest conferidos ao escrever; e2e, `crapper`, `dryer` e `dotnet ef migrations add` não |
 | Histórico com o autor certo (`historico-frases`) | 11 checks; correção em `e565c50` (05/11): a resposta do aluno passa a ser "respondeu à equipe" e assumir passa a ser "assumiu a solicitação", decidido pelo id do autor e não pelo nome. **Verificação independente em FAIL na rodada 1**: os 11 checks passam e as 5 falhas injetadas foram pegas, mas depois de renomear um atendente o Histórico ainda escreve uma frase falsa ("Nome Corrigido atribuiu a Pessoa ..."), caso que o plano prometia e nenhum check cobre. Não é regressão (a redação antiga caía no mesmo ramo). **Espera decisão do usuário**: ampliar o plano com esse caso ou fechar com risco aceito |
 | Fluxos de atendimento (`fluxos-atendimento`) | Plano aprovado em 08/11 (AD-041, emenda AD-042). A regra de roteamento por categoria virou um **fluxo configurável**: cadeia de 1 a 5 etapas por categoria e abrangência (todos os cursos, um curso ou um semestre), destinos Setor, Coordenação do curso e Liderança do semestre, versões publicadas imutáveis mais um rascunho, subida por botão ou prazo, simulador e editor de arrastar e soltar (`@xyflow/react`). Só o fluxo decide passar pela liderança; o aluno nunca escolhe (AD-042). **113 checks, 112 com PASS na rodada 4 (e confirmação do C105 em `a4821c7`)**: as rodadas 1 a 3 reprovaram por specs e2e velhos depois do AD-042, textos de acessibilidade do canvas em inglês, provas com nome trocado e elementos do canvas sem check, tudo corrigido; o código do produto nunca foi o defeito. **Em aberto só o C104**: o `crapper.exe` está bloqueado pela política do Windows neste computador (AD-044); o `validate_verification.py` sai 1 por essa linha. O `crapper` precisa rodar noutro computador antes de 20/11 |
-| Cadastros e editor de fluxo (`cadastros-fluxo-visual`) | **Construído e commitado em `675d6df` (08/11), sem verificação independente** (só `plan.md` e `checks.md`). Só `web/`: Cadastros com abas em coluna, contagem, título e frase por cadastro, busca, botão com o nome do objeto, badges e fluxos com a cadeia em mini-etapas; editor de fluxo estilo n8n em tela cheia, "+" no meio de cada ligação, "Adicionar etapa", "Organizar", barra "Remover" e simulador na coluna da direita. Seus efeitos colaterais já foram consertados em `fluxos-atendimento`: specs do Login e do celular, título de Cadastros em serifa, textos dos checks C40 e C105. Falta o Verificador e o `crapper` (mesmo bloqueio, AD-044) |
+| Cadastros e editor de fluxo (`cadastros-fluxo-visual`) | **Construído e commitado em `675d6df` (08/11), sem verificação independente** (só `proposal.md` e `tasks.md`). Só `web/`: Cadastros com abas em coluna, contagem, título e frase por cadastro, busca, botão com o nome do objeto, badges e fluxos com a cadeia em mini-etapas; editor de fluxo estilo n8n em tela cheia, "+" no meio de cada ligação, "Adicionar etapa", "Organizar", barra "Remover" e simulador na coluna da direita. Seus efeitos colaterais já foram consertados em `fluxos-atendimento`: specs do Login e do celular, título de Cadastros em serifa, textos dos checks C40 e C105. Falta o Verificador e o `crapper` (mesmo bloqueio, AD-044) |
 | Base dos fluxos, E0 (`base-fluxos`) | **Fechada com PASS em 08/11** (rodada 2, 25 checks, `validate_verification.py` sai 0; plano aprovado pelo usuário). Corrige três falhas da base: (F1) o líder, que só tem `ATENDENTE` em liderança, lia versões de artigo e documento e os indicadores (agora 404, 404 e 403; a regra ignora setor comum desativado); (F2) reclassificar mantinha a cadeia da categoria antiga (agora o chamado sai do fluxo e fica no setor); (F7) desativar um setor usado por fluxo publicado o fazia ser pulado em silêncio (agora 409 com as categorias). Provas escritas antes e vistas falhar. API 705 e Vitest 569 verdes. Fica de fora, por decisão, o hub de tempo real e a fila do líder; o menu ainda mostra "Indicadores" ao líder, que vê o alerta de 403 (resolve no E5) |
-| Evolução do Esclari (`.specs/prompt-evolucao-one.md`) | Plano-mestre escrito em 08/11 com pesquisa de n8n, Zendesk, Freshdesk, Jira Service Management e GLPI: fluxos em grafo com condições e execuções (E1), modelos de fluxo (E2), editor n8n completo (E3), liderança com mandato (E4), perfis e permissões por módulo e escopo (E5), personalização com limites (E6), linha do tempo do aluno (E7) e experiência da equipe (E8). Recomendação: **só o E0 antes do congelamento de 17/11** (feito); E1 a E8 depois da banca, na ordem E1, E4, E5, E2, E3, E7, E8, E6. Perguntas abertas ao dono: a Univag aceita estudante atendendo estudante e com qual termo (bloqueia a liderança com alunos reais); CSAT e SLA entram?; fluxo por texto livre com o LLM?; domínio próprio por instituição? |
-| Mobile-first (`.specs/prompt-mobile-first.md`, `mobile-m0`) | Plano-mestre do app instalado no celular (M0 a M4: correções, casca adaptativa, conversa e teclado, chamado e fila, PWA). O **M0** (alvos de 44 px, estado offline honesto, área segura, itens de menu, botão de mostrar senha) foi construído e commitado (`4af4c53`), com a autoverificação do construtor; **falta o Verificador independente**. `erro-visivel-acesso`: mensagem "Preencha este campo." nos formulários de acesso (`f06a357`). O **M1** (`mobile-m1-casca`, AD-052) foi construído em 11/11 (`64ecf75`): abaixo de 768 px, ou celular deitado, todo papel tem barra inferior com 3 a 5 destinos, tela Gerir e "Voltar" no chamado; **falta o Verificador independente** |
+| Evolução do Esclari (`openspec/historico/prompt-evolucao-one.md`) | Plano-mestre escrito em 08/11 com pesquisa de n8n, Zendesk, Freshdesk, Jira Service Management e GLPI: fluxos em grafo com condições e execuções (E1), modelos de fluxo (E2), editor n8n completo (E3), liderança com mandato (E4), perfis e permissões por módulo e escopo (E5), personalização com limites (E6), linha do tempo do aluno (E7) e experiência da equipe (E8). Recomendação: **só o E0 antes do congelamento de 17/11** (feito); E1 a E8 depois da banca, na ordem E1, E4, E5, E2, E3, E7, E8, E6. Perguntas abertas ao dono: a Univag aceita estudante atendendo estudante e com qual termo (bloqueia a liderança com alunos reais); CSAT e SLA entram?; fluxo por texto livre com o LLM?; domínio próprio por instituição? |
+| Mobile-first (`openspec/historico/prompt-mobile-first.md`, `mobile-m0`) | Plano-mestre do app instalado no celular (M0 a M4: correções, casca adaptativa, conversa e teclado, chamado e fila, PWA). O **M0** (alvos de 44 px, estado offline honesto, área segura, itens de menu, botão de mostrar senha) foi construído e commitado (`4af4c53`), com a autoverificação do construtor; **falta o Verificador independente**. `erro-visivel-acesso`: mensagem "Preencha este campo." nos formulários de acesso (`f06a357`). O **M1** (`mobile-m1-casca`, AD-052) foi construído em 11/11 (`64ecf75`): abaixo de 768 px, ou celular deitado, todo papel tem barra inferior com 3 a 5 destinos, tela Gerir e "Voltar" no chamado; **falta o Verificador independente** |
 | Integrações (`integracao-moodle`, `integracoes-admin`, `mcp-one`) | **Construídas em 10/11.** Moodle (AD-048): o aluno entra pelo Moodle 4.5+ por LTI 1.3 em janela nova; o login por CPF segue como acesso principal; verificação em FAIL só pelo C38 (`dryer` bloqueado). Aba Integrações (Moodle e MCP) com 7 de 8 checks PASS, FAIL só pelo C7 (`dryer`). MCP (AD-049): servidor somente leitura em `POST /api/mcp/{slug}` com 4 ferramentas e tokens pessoais, API 810 e web 646 verdes, FAIL só pelo C41 (`crapper`). Fecham com PASS quando o `dryer` e o `crapper` rodarem noutro computador, ou com AD de risco aceito |
 | Líder de semestre (`lider-semestre`) | **Absorvido por `fluxos-atendimento` em 08/11 (AD-041); a pasta do rascunho foi apagada em 11/11** (`9f6c736`; o plano segue no git em `e1320eb`). Pergunta aberta que continua valendo: a Univag aceita estudante atendendo estudante, e com qual termo de confidencialidade (bloqueia o uso real da liderança) |
 | Vídeo de apresentação (`web/apresentacao/`) | **Gerado em 03/11**: o Playwright grava o app com cursor, legenda e selo do papel, uma voz sintetizada narra cada passo e o `ffmpeg` monta MP4 + `.srt` (`apresentacao-esclari.mp4`, entregue na pasta 0 Inbox do Drive). O `preparar.ts` cria uma instituição limpa pelos fluxos reais antes de cada tomada. Script no git desde 07/11 (`3116b8f`); vídeo, dados e saída continuam fora |
@@ -204,7 +204,7 @@ hospedagem e ensaio.
 
 Decisões do grupo em 02/11/2026: o RAG entra **antes** da banca, direto no `main`, e a banca de
 20/11 roda com ele, sem uma versão anterior pronta para voltar (AD-014). Plano e checks aprovados
-em `.specs/features/rag/` (46 checks):
+em `openspec/changes/archive/2026-11-02-rag/` (46 checks):
 - troca do DeepSeek pela OpenAI (`gpt-6-luna` no chat, `text-embedding-3-small` nos embeddings);
 - busca por significado com `pgvector` no próprio PostgreSQL (imagem
   `pgvector/pgvector:0.8.7-pg18-trixie`, door R8: a variante `bookworm` dava desencontro de
@@ -232,7 +232,7 @@ a semana de 03–09/11 fica para a chave real, a pergunta aberta 1 e a Etapa 5.
 
 Decisão do usuário em 02/11/2026: a refatoração entra **inteira antes da banca** (AD-018), e o
 código passa para uma arquitetura de **fatias verticais simples** (AD-017). Plano e checks em
-`.specs/features/refatoracao-solid/` (skills `tlc-spec-lean` e `ub-mode`, perfil `standard`),
+`openspec/changes/archive/2026-11-02-refatoracao-solid/` (skills `tlc-spec-lean` e `ub-mode`, perfil `standard`),
 feitos a partir de uma auditoria do código e do `crapper`/`dryer` em 02/11.
 
 Nada muda para o usuário: nenhuma rota, campo JSON, tabela ou chave de configuração. O que justifica
@@ -565,7 +565,7 @@ as suítes, o e2e e as falhas injetadas à mão pelo Verifier.
 | O código ficou pronto, mas sem dados reais nem IA real | a Etapa 5 inteira é sobre isso; a carga de exemplo é o plano B |
 | O repositório existe só numa máquina | **resolvido** em 07/11: código em https://github.com/Bitforgee/Esclari |
 | O repositório é público | nenhum segredo no histórico (varrido em 07/11); `.env` e user secrets continuam fora do git; dados reais da Univag nunca entram em teste, commit ou PR (`AGENTS.md`) |
-| Duas pessoas com dois agentes mexendo no mesmo código | `AGENTS.md`: uma feature por branch e por pasta `.specs/features/<slug>/`, PR revisado, verificador independente, regras de AD e de migration para conflitos |
+| Duas pessoas com dois agentes mexendo no mesmo código | `AGENTS.md`: uma feature por branch e por pasta `openspec/changes/<nome>/`, PR revisado, verificador independente, regras de AD e de migration para conflitos |
 | Não ter artigos reais da Univag a tempo | pedir em 03/11; plano B: o grupo escreve 10 artigos a partir do Quadro 6 |
 | Internet ou API de IA fora do ar na banca | "não encontrei" com transferência continua funcionando; ensaiar sem rede |
 | Aluno preso no robô | "Falar com atendente" sempre visível, inclusive antes da primeira mensagem |

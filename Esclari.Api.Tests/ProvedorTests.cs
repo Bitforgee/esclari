@@ -131,7 +131,7 @@ public class ArquiteturaRagTests(EsclariFactory f) : IClassFixture<EsclariFactor
     [Fact]
     public void Decisoes_registradas()
     {
-        var linhas = File.ReadAllLines(Path.Combine(ArquiteturaTests.Raiz(), ".specs", "STATE.md"));
+        var linhas = File.ReadAllLines(Path.Combine(ArquiteturaTests.Raiz(), "openspec", "decisoes.md"));
         string Linha(string ad) => Assert.Single(linhas, l => l.StartsWith($"| {ad} |"));
         Assert.Contains("| superseded by AD-015 |", Linha("AD-006"));
         Assert.Contains("OpenAI", Linha("AD-015"));

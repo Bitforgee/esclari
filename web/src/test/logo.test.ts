@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 const raiz = process.cwd()
 const marca = (nome: string) => readFileSync(resolve(raiz, 'public/marca', nome), 'utf8')
 const indexHtml = readFileSync(resolve(raiz, 'index.html'), 'utf8')
-const conceito = readFileSync(resolve(raiz, '../.specs/features/redesign-marca-esclari/conceitos/fio-procedencia-lockup.svg'), 'utf8')
+const conceito = readFileSync(resolve(raiz, '../openspec/changes/archive/2026-11-17-redesign-marca-esclari/conceitos/fio-procedencia-lockup.svg'), 'utf8')
 const palavraConceito = conceito.match(/<path[^>]*d="([^"]+)" transform="translate\(14 0\) scale\(4\)"\/>/)![1]
 const Origem = '#' + 'C83A23'
 const OrigemClara = '#' + 'F16A4B'

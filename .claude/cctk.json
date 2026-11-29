@@ -1,0 +1,1 @@
+{ "check": "dotnet build Esclari.slnx -v q -nologo && cd web && npx tsc --noEmit" }
