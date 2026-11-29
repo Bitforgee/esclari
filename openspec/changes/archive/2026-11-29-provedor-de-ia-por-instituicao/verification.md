@@ -86,3 +86,20 @@ Todas as tarefas com PASS, exceto 3.3 PASS PARCIAL (W1) e 5.2 não reexecutada. 
 - `dotnet test Esclari.Api.Tests --no-build -v q --nologo`: 1534 aprovados, 0 falhas.
 - 5.2: `npm --prefix web run e2e -- ia.spec.ts` contra o compose: 13 passed (incluindo os 4 de `ia.spec.ts`).
 - Todas as tarefas: PASS.
+
+## Rodada 3: prova real do Google
+
+Comando: `dotnet run --project Esclari.Api -- ia provar-google` (change `prova-real-do-google`, com `GEMINI_CHAVE` no ambiente)
+
+```
+ok chat gemini-3.1-flash-lite: tipo sem_base
+ok chat-imagem gemini-3.1-flash-lite: tipo fora_do_escopo
+ok embeddings gemini-embedding-001: 1536 posições, norma 1.000
+ok chave-invalida: recusada com 400
+```
+
+Código de saída: 0.
+
+A primeira execução desse comando, em 2026-11-29, achou que o Google descartava as três mensagens `system` do produto (`prompt_tokens` 15); a correção e a evidência estão em `openspec/changes/prova-real-do-google/design.md`.
+
+Tarefa 1.1: PASS (reexecutada contra o Google real)

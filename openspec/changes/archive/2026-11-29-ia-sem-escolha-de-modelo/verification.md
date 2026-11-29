@@ -58,3 +58,15 @@ Nenhuma.
 
 ## Avaliação final
 Todas as 13 tarefas com PASS (4.4 só confere existência das capturas). Sem CRITICAL. Pode arquivar depois de commitar e tratar os WARNINGs 1 e 3.
+
+## Rodada 2: prova da tarefa 1.2
+
+Comando: `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter MigracaoModelosIaTests`
+
+```
+Aprovado!  – Com falha:     0, Aprovado:     1, Ignorado:     0, Total:     1, Duração: 1 s - Esclari.Api.Tests.dll (net10.0)
+```
+
+Código de saída: 0.
+
+WARNING 1 fechado: esta é a prova da tarefa 1.2; o texto aprovado da tarefa não foi editado.

@@ -22,6 +22,7 @@ os chamados (protocolo ESC-NNNNNN), mantém a base de conhecimento e acompanha o
 | Restaurar web | `npm --prefix web ci` |
 | Build .NET | `dotnet build Esclari.slnx -v q -nologo` (complexidade ciclomática > 10 quebra o build: CA1502, AD-018) |
 | Testes .NET | `dotnet test Esclari.Api.Tests --no-build -v q --nologo` (cada classe cria o banco `esclari_teste_*` no Postgres do compose) |
+| Prova real do Google | `docker compose up -d postgres`, depois, com `GEMINI_CHAVE` definida no ambiente (PowerShell: `$env:GEMINI_CHAVE`; bash: `export GEMINI_CHAVE`), `dotnet run --project Esclari.Api -- ia provar-google` (manual, nunca no CI) |
 | Rodar API | `dotnet run --project Esclari.Api` → http://localhost:5226 (aplica as migrations na subida) |
 | Web: dev | `npm --prefix web run dev` (proxy de `/api` e do hub para a 5226) |
 | Web: tipos | `npm --prefix web exec tsc -- --noEmit` |
