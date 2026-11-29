@@ -26,7 +26,7 @@
 ## 5. Tela
 
 - [x] 5.1 Seção "IA" em Integrações (`web/src/administracao/integracoes/`): escolha OpenAI/Google, campo de chave com mostrar/ocultar, modelos, aviso de LGPD e de custo, confirmação antes de salvar, progresso "X de Y trechos indexados"; verificação: `npm --prefix web test` com testes da tela (salvar, erro 422, progresso) e `npm --prefix web exec tsc -- --noEmit` com exit 0.
-- [ ] 5.2 Celular: a tela em 360×780, 844×390 e com teclado aberto não rola na horizontal, o botão Salvar é alcançável e os alvos têm 44 px; verificação: spec Playwright em `web/e2e/` com os 3 tamanhos e `boundingBox` ≥ 44 px.
+- [x] 5.2 Celular: a tela em 360×780, 844×390 e com teclado aberto não rola na horizontal, o botão Salvar é alcançável e os alvos têm 44 px; verificação: spec Playwright em `web/e2e/` com os 3 tamanhos e `boundingBox` ≥ 44 px.
 
 ## 6. Fechamento
 

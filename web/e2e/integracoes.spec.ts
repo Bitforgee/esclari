@@ -7,6 +7,12 @@ const moodleVazio = {
   configurada: false, ativa: false, emissor: '', clientId: '', deploymentId: '', authUrl: '', jwksUrl: '',
   urlLogin: 'http://localhost:8080/api/moodle/univag/login', urlLancamento: 'http://localhost:8080/api/moodle/univag/lancamento', urlJwks: 'http://localhost:8080/api/moodle/univag/jwks',
 }
+const iaPadrao = {
+  provedor: 'openai', chaveConfigurada: false, modelo: null, modeloEmbeddings: null,
+  padraoDaPlataforma: { provedor: 'openai', modelo: 'gpt-6-luna', modeloEmbeddings: 'text-embedding-3-small' },
+  modelosPermitidos: { chat: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'], embeddings: ['gemini-embedding-001'] },
+  trechos: 3, indexados: 3,
+}
 const mcpVazio = { url: 'http://localhost:8080/api/mcp/univag', tokens: [] }
 const tokenCriado = { id: 1, nome: 'Cursor', token: 'esclarimcp_univag.AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdE', final: 'abcde', criadoEm: '2026-11-11T12:00:00Z', expiraEm: '2027-02-09T12:00:00Z' }
 
@@ -14,6 +20,7 @@ async function abrir(page: Page, largura: number, altura: number, caminho = '/un
   await page.setViewportSize({ width: largura, height: altura })
   await simularApi(page, ['ADMINISTRADOR'])
   await page.route('**/api/admin/moodle', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'PUT' ? { ...moodleVazio, ...r.request().postDataJSON(), configurada: true } : moodleVazio) }))
+  await page.route('**/api/admin/ia', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(iaPadrao) }))
   await page.route('**/api/admin/mcp', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mcpVazio) }))
   await page.route('**/api/admin/mcp/tokens', (r) => r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(tokenCriado) }))
   await page.goto(caminho)
@@ -27,7 +34,7 @@ test('coluna a 1440', async ({ page }) => {
   await expect(page.locator('header h1')).toHaveText('Integrações')
   const lista = page.getByRole('tablist')
   await expect(lista).toHaveAttribute('aria-orientation', 'vertical')
-  await expect(lista.getByRole('tab')).toHaveText(['Moodle', 'MCP'])
+  await expect(lista.getByRole('tab')).toHaveText(['Moodle', 'MCP', 'IA'])
   await expect(page.getByRole('combobox', { name: 'Integração' })).toBeHidden()
   const coluna = (await lista.boundingBox())!
   expect(coluna.width).toBeCloseTo(224, 0)
@@ -148,7 +155,7 @@ test.describe('celular', () => {
       await expect(page.getByRole('tablist')).toBeHidden()
       const seletor = page.getByRole('combobox', { name: 'Integração' })
       await expect(seletor).toBeVisible()
-      await expect(seletor.locator('option')).toHaveText(['Moodle · Não configurado', 'MCP · Sem tokens ativos'])
+      await expect(seletor.locator('option')).toHaveText(['Moodle · Não configurado', 'MCP · Sem tokens ativos', 'IA · Padrão da plataforma'])
       expect(await alturaDe(seletor)).toBeGreaterThanOrEqual(44)
       expect(await semRolagemHorizontal(page)).toBe(true)
       await seletor.selectOption('mcp')

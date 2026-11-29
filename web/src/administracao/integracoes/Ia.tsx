@@ -73,7 +73,7 @@ function CampoDaChave({ valor, mudar, configurada, erro }: { valor: string; muda
 
 function SeletorDeModelo({ id, rotulo, lista, padrao, valor, mudar }: { id: string; rotulo: string; lista: string[]; padrao: string; valor: string; mudar: (v: string) => void }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 [&_[data-slot=native-select-wrapper]]:w-full">
       <Label htmlFor={id}>{rotulo}</Label>
       <NativeSelect id={id} className="w-full min-w-0" value={valor} onChange={(e) => mudar(e.target.value)}>
         <option value="">{`Padrão (${padrao})`}</option>
@@ -159,7 +159,7 @@ export function FormularioIa({ dados }: { dados: DadosIa }) {
       {!google && <p className="m-0 text-sm text-muted-foreground">{`Padrão da plataforma: ${dados.padraoDaPlataforma.modelo} no chat e ${dados.padraoDaPlataforma.modeloEmbeddings} na busca.`}</p>}
       <ErroDe erro={salvar.error} campos={['chave', 'modelo', 'modeloEmbeddings', 'provedor']} />
       <Progresso dados={dados} />
-      <BotaoAcao type="submit" pendente={salvar.isPending} className="self-start">
+      <BotaoAcao type="submit" pendente={salvar.isPending} className="self-start max-sm:w-full">
         Salvar
       </BotaoAcao>
       <Confirmar aberto={confirmando} fechar={() => setConfirmando(false)} titulo={`Salvar ${Rotulos[v.provedor]}?`} botao="Salvar" voltar="Cancelar" pendente={salvar.isPending} confirmar={() => salvar.mutate()}>
