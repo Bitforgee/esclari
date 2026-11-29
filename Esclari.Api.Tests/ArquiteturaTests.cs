@@ -400,9 +400,9 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         {
             ["Conversas"] = ["NovaConversa", "NovaMensagem", "EnvioDeMensagem", "VerConversa", "VerDestino", "EncerrarConversa", "AvaliarConversa", "TransferirConversa", "ConversaDoAluno", "BaixarAnexoConversa", "AtendimentoDireto", "AbandonarConversas"],
             ["Respostas"] = ["Assistente", "MontarPrompt", "ChamarProvedor", "CorpoDoProvedor", "SaidaModelo", "Conferencia", "ConferirResposta", "Pergunta", "Textos", "LerAnexosDaJanela"],
-            ["Busca"] = ["Embeddings", "IndexarTrechos", "Trecho", "ComandoAvaliarBusca", "ProvedorDeIa"],
+            ["Busca"] = ["Embeddings", "IndexarTrechos", "Trecho", "ComandoAvaliarBusca", "ProvedorDeIa", "ComandoProvarGoogle"],
             [""] = ["AssistenteExtensoes"],
-        }, 28);
+        }, 29);
 
     [Fact]
     public void Mapa_de_Conhecimento() =>

@@ -77,6 +77,17 @@ public class ProgramDespachoTests(EsclariFactory f) : IClassFixture<EsclariFacto
     }
 
     [Theory]
+    [InlineData("ia")]
+    [InlineData("ia", "outro")]
+    [InlineData("ia", "provar-google", "extra")]
+    public async Task Ia_desconhecido_sai_1_com_o_uso_da_ia(params string[] args)
+    {
+        var (codigo, saida, erro, pedidos) = await Despachar(args);
+
+        Assert.Equal((1, "", "uso: ia provar-google (lê a chave de GEMINI_CHAVE)", 0), (codigo, saida, erro.Trim(), pedidos));
+    }
+
+    [Theory]
     [InlineData]
     [InlineData("--urls", "http://localhost:0")]
     [InlineData("pushx", "chaves")]

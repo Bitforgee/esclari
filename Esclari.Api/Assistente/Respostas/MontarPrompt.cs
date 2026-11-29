@@ -40,16 +40,23 @@ public static class MontarPrompt
         var posicoes = conversa.Mensagens.OrderBy(m => m.Id).SelectMany(m => m.Anexos.OrderBy(a => a.Id)).Select((a, i) => (a.Id, Posicao: i + 1)).ToDictionary(x => x.Id, x => x.Posicao);
         var historico = Janela(conversa)
             .Select(m => new MensagemDoProvedor(m.Autor == MensagemConversa.AutorAssistente ? "assistant" : "user", Conteudo(m, posicoes, anexos, config.EhGoogle)));
-        var sistema = new[]
-        {
-            Sistema(Regras),
-            Sistema("Fontes (JSON):\n" + JsonSerializer.Serialize(fontes.Select(f => new FonteDoPrompt(f.Id, f.Titulo, f.Texto, f.Links)), Json)),
-            Sistema("Categorias (JSON):\n" + JsonSerializer.Serialize(categorias, Json)),
-        };
-        return config.EhGoogle
-            ? new CorpoDoProvedor(config.Modelo, [.. sistema, .. historico], new FormatoDaResposta("json_object"), 2000, "minimal")
-            : new CorpoDoProvedor(config.Modelo, [.. sistema, .. historico], new FormatoDaResposta("json_object"), 800, "none");
+        return Corpo(config, [.. Sistemas(config, fontes, categorias), .. historico]);
     }
+
+    public static IReadOnlyList<MensagemDoProvedor> Sistemas(ConfigDeIa config, IEnumerable<Fonte> fontes, IReadOnlyList<CategoriaDoPrompt> categorias)
+    {
+        string[] textos =
+        [
+            Regras,
+            "Fontes (JSON):\n" + JsonSerializer.Serialize(fontes.Select(f => new FonteDoPrompt(f.Id, f.Titulo, f.Texto, f.Links)), Json),
+            "Categorias (JSON):\n" + JsonSerializer.Serialize(categorias, Json),
+        ];
+        return config.EhGoogle ? [Sistema(string.Join("\n\n", textos))] : [.. textos.Select(Sistema)];
+    }
+
+    public static CorpoDoProvedor Corpo(ConfigDeIa config, IReadOnlyList<MensagemDoProvedor> mensagens) => config.EhGoogle
+        ? new CorpoDoProvedor(config.Modelo, mensagens, new FormatoDaResposta("json_object"), 2000, "minimal")
+        : new CorpoDoProvedor(config.Modelo, mensagens, new FormatoDaResposta("json_object"), 800, "none");
 
     static MensagemDoProvedor Sistema(string texto) => new("system", JsonValue.Create(texto));
 

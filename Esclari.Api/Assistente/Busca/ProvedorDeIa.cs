@@ -22,8 +22,9 @@ public sealed class ProvedorDeIa(IConfiguration cfg, IDataProtectionProvider pro
 
     public ConfigDeIa De(ConfiguracaoIa? linha) => linha is not { Provedor: ConfiguracaoIa.Google }
         ? Padrao()
-        : new(ConfiguracaoIa.Google, UrlGoogle, linha.ChaveProtegida is null ? null : protetor.Unprotect(linha.ChaveProtegida),
-            ModelosDeIa.PadraoChatGoogle, ModelosDeIa.PadraoEmbeddingsGoogle);
+        : Google(linha.ChaveProtegida is null ? null : protetor.Unprotect(linha.ChaveProtegida));
+
+    public static ConfigDeIa Google(string? chave) => new(ConfiguracaoIa.Google, UrlGoogle, chave, ModelosDeIa.PadraoChatGoogle, ModelosDeIa.PadraoEmbeddingsGoogle);
 
     public async Task<ConfigDeIa> Resolver(EsclariDb db, long instituicaoId) =>
         De(await db.ConfiguracoesIa.FirstOrDefaultAsync(c => c.InstituicaoId == instituicaoId));
