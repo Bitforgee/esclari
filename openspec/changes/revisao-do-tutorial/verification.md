@@ -65,3 +65,11 @@ Não revisei as medições de navegador do construtor (1.1, 3.3, 3.4): não rode
 ### Lacunas
 1. `web/src/index.css` (blocos `.tutorial-esclari`): AC 6, 7, 8 e o cenário "Celular deitado" não têm teste que falhe se o CSS estiver errado (alvo 44 px, `padding-right` do título, `display:none` do "Anterior"). jsdom não carrega o CSS; só e2e/Playwright cobriria. Sem e2e novo no intervalo.
 2. 1280×800 sem medição após o CSS final.
+
+## 3.3 fechada com e2e (30/11, depois do Verify)
+
+O Verify apontou que o CSS do balão não tinha teste. Foi criado `web/e2e/tutorial.spec.ts` (Playwright, API simulada), que abre o tutorial por Conta › Tutorial em 360×780, 844×390 e 1280×800, percorre todos os passos e confere em cada um: sem rolagem horizontal, balão dentro da viewport, botões visíveis com 44 px ou mais, título fora da área do botão fechar, "Anterior" oculto só no passo 1, "Pular tutorial" presente, cor do "Próximo" diferente do fundo e contador "Passo n de N" sem saltos. Há um teste extra no tema escuro.
+
+- `npm --prefix web run e2e -- tutorial.spec` contra a stack do Docker reconstruída com o web novo: `6 passed (3.3s)`.
+- Falha injetada: `min-height` do botão de 44 px para 20 px em `index.css` fez o spec falhar (`Expected: >= 44, Received: 20.1875`); revertida com `git checkout`.
+- Screenshots (`E2E_PRINTS=... npx playwright test tutorial.spec`): `openspec/changes/revisao-do-tutorial/telas/` (passo 1 e tema escuro nos três tamanhos). O 1280×800 agora está medido pelo spec.
