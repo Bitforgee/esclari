@@ -154,7 +154,7 @@ describe('Matrículas em 3 passos com modelo e erros por linha', () => {
       leitor.onload = () => resolve(String(leitor.result))
       leitor.readAsText(blob!)
     })
-    expect(texto.split('\n')[0]).toBe('cpf;nome;email;matricula;curso;semestre;situacao')
+    expect(texto.split('\n')[0]).toBe('cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade')
   })
 
   it('Matrículas em 3 passos com modelo e erros por linha: erros com Linha N e o motivo', async () => {

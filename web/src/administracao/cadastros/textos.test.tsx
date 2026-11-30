@@ -12,8 +12,8 @@ const Usuarios = [
   'Voltar', 'Usuário salvo.', 'Usuário desativado.',
 ]
 const Matriculas = [
-  'Matrículas', 'Baixe o modelo', 'Baixar modelo (CSV)', 'Preencha uma linha por aluno', 'Envie o arquivo', 'Arquivo CSV em UTF-8, separado por ponto e vírgula, com o cabeçalho ', 'cpf;nome;email;matricula;curso;semestre;situacao',
-  '. Alunos são atualizados pelo CPF e matrículas pelo número. Se alguma linha tiver erro, nada é importado.', 'Arquivo CSV', 'Importar',
+  'Matrículas', 'Baixe o modelo', 'Baixar modelo (CSV)', 'Preencha uma linha por aluno', 'Envie o arquivo', 'Arquivo CSV em UTF-8, separado por ponto e vírgula, com o cabeçalho ', 'cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade',
+  '. Alunos são atualizados pelo CPF e matrículas pelo número. Turno (MATUTINO, VESPERTINO, NOTURNO ou INTEGRAL) e modalidade (PRESENCIAL, SEMIPRESENCIAL ou EAD) podem ficar vazios. Se alguma linha tiver erro, nada é importado.', 'Arquivo CSV', 'Importar',
   'Importação concluída: ', ' matrículas criadas e ', ' atualizada.', 'Linha',
   'Os dados de alunos e matrículas que já existem serão substituídos pelos do arquivo.', 'Cancelar',
 ]
@@ -23,10 +23,10 @@ const Cadastros = [
   'Quem atende os chamados. Cada setor tem a sua fila.', 'Os assuntos dos chamados. Cada categoria pode ter um fluxo.', 'Os cursos da instituição e o setor que coordena cada um.', 'O caminho que o chamado percorre, etapa por etapa, até alguém responder.', 'Textos prontos que o atendente insere ao responder.',
   'Situação', 'Todas', 'Publicados', 'Com rascunho', 'Sem versão', 'Ordenar', 'Categoria (A-Z)', 'Publicados por último primeiro',
   'Publicado v1', ...Titulos, ...Titulos.flatMap((t) => [`Novo: ${t}`, ...(t === 'Fluxos' ? [] : [`Editar: ${t}`])]),
-  'Triagem', 'Inativo', 'Padrão', 'Inativa', 'Coordenação:', 'Setor', 'Todos os cursos', ...Array.from({ length: 12 }, (_, i) => `${i + 1}º semestre`), 'Liderança do semestre', 'Coordenação do curso', '(48 h)', 'Nada cadastrado', 'Nenhum item cadastrado.', 'Nenhum fluxo', 'Sem fluxo, os chamados seguem o fluxo de Não classificado.',
+  'Triagem', 'Inativo', 'Padrão', 'Inativa', 'Coordenação:', 'Setor', 'caminho', '1', ...Array.from({ length: 12 }, (_, i) => `${i + 1}º semestre`), 'Liderança do semestre', 'Coordenação do curso', '(48 h)', 'Nada cadastrado', 'Nenhum item cadastrado.', 'Nenhum fluxo', 'Sem fluxo, os chamados seguem o fluxo de Não classificado.',
   'Nome', 'Ativo', 'Liderança de semestre', 'Ativa', 'Setor de coordenação', 'Sem coordenação (segue o fluxo de Não classificado)',
-  'Categoria', 'Abrangência', 'Um curso', 'Um semestre de um curso', 'Escolha a categoria', 'Escolha o setor', 'Título', 'Texto',
-  'Etapa 1', 'Setor fixo', 'Lista', 'Canvas', 'Adicionar etapa', 'Simular um aluno', 'Escolha o curso', 'Escolha o semestre', 'Simular', 'Publicar', 'Descartar rascunho', 'Salvar rascunho', 'Mais',
+  'Categoria', 'Escolha a categoria', 'Escolha o setor', 'Título', 'Texto',
+  'Etapa 1', 'Setor fixo', 'Adicionar etapa', 'Caminho', 'Para os demais alunos', 'Pulada se o setor estiver inativo', 'Fim do caminho', 'Adicionar caminho', 'Sem turno', 'Sem modalidade', 'Matutino', 'Vespertino', 'Noturno', 'Integral', 'Presencial', 'Semipresencial', 'EAD', 'Simular um aluno', 'Escolha o curso', 'Escolha o semestre', 'Simular', 'Publicar', 'Descartar rascunho', 'Salvar rascunho', 'Mais',
   'Cancelar', 'Salvar setor', 'Salvar categoria', 'Salvar fluxo', 'Salvar curso', 'Salvar resposta pronta', 'Cadastro salvo.', 'Voltar',
 ]
 
@@ -132,10 +132,10 @@ describe('textos', () => {
       categorias: [{ id: 7, nome: 'Notas', ativa: true, padrao: false }, { id: 8, nome: 'Não classificado', ativa: true, padrao: true }, { id: 9, nome: 'Velha', ativa: false, padrao: false }],
       cursos: [{ id: 4, nome: 'ADS', setorCoordenacaoId: 2 }, { id: 5, nome: 'Direito', setorCoordenacaoId: null }],
       fluxos: [
-        { id: 6, categoriaId: 7, cursoId: null, semestre: null, vigente: { numero: 1, etapas: [{ destino: 'SETOR', setorId: 2, prazoHoras: null, x: null, y: null }] }, rascunho: null },
+        { id: 6, categoriaId: 7, vigente: { numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas: [{ destino: 'SETOR', setorId: 2, prazoHoras: null }] }] }, rascunho: null },
         {
-          id: 7, categoriaId: 9, cursoId: 4, semestre: 3, rascunho: null,
-          vigente: { numero: 1, etapas: [{ destino: 'LIDERANCA_SEMESTRE', setorId: null, prazoHoras: null, x: null, y: null }, { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: 48, x: null, y: null }] },
+          id: 7, categoriaId: 9, rascunho: null,
+          vigente: { numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas: [{ destino: 'LIDERANCA_SEMESTRE', setorId: null, prazoHoras: null }, { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: 48 }] }] },
         },
       ],
       'respostas-prontas': [{ id: 8, setorId: 2, titulo: 'Boleto', texto: 'Seu boleto está no Portal.' }],

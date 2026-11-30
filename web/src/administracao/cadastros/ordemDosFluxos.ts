@@ -20,12 +20,10 @@ export const lerSituacao = (valor: string | null) => Situacoes.find(([v]) => v =
 
 export const lerOrdem = (valor: string | null): Ordem => Ordens.find(([v]) => v === valor)?.[0] ?? 'categoria'
 
-const pesoDaAbrangencia = (f: Fluxo) => (f.cursoId === null ? 0 : f.semestre === null ? 1 : 2)
-
 const nomeDaCategoria = (categorias: Categoria[], id: number) => categorias.find((c) => c.id === id)?.nome ?? ''
 
 const porCategoria = (categorias: Categoria[]) => (a: Fluxo, b: Fluxo) =>
-  nomeDaCategoria(categorias, a.categoriaId).localeCompare(nomeDaCategoria(categorias, b.categoriaId), 'pt-BR') || pesoDaAbrangencia(a) - pesoDaAbrangencia(b)
+  nomeDaCategoria(categorias, a.categoriaId).localeCompare(nomeDaCategoria(categorias, b.categoriaId), 'pt-BR')
 
 const publicadaEm = (f: Fluxo) => (f.vigente?.publicadaEm ? Date.parse(f.vigente.publicadaEm) : null)
 

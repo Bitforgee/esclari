@@ -4,7 +4,7 @@ import { simularApi } from './simulada'
 test.use({ serviceWorkers: 'block' })
 
 const categoria = 'Financeiro > Boletos e mensalidades'
-const etapa = (destino: string, prazoHoras: number | null = null) => ({ destino, setorId: null, prazoHoras, x: null, y: null })
+const etapa = (destino: string, prazoHoras: number | null = null) => ({ destino, setorId: null, prazoHoras })
 const json = (corpo: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) })
 const caixa = async (l: Locator) => (await l.boundingBox())!
 const assentar = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'))
@@ -13,7 +13,7 @@ async function preparar(page: Page, largura: number, altura = 900) {
   await page.setViewportSize({ width: largura, height: altura })
   await simularApi(page)
   await page.route('**/api/admin/fluxos', (r) =>
-    r.fulfill(json([{ id: 7, categoriaId: 1, cursoId: null, semestre: null, rascunho: null, vigente: { numero: 2, etapas: [etapa('LIDERANCA_SEMESTRE', 48), etapa('COORDENACAO_CURSO')] } }])),
+    r.fulfill(json([{ id: 7, categoriaId: 1, rascunho: null, vigente: { numero: 2, caminhos: [{ padrao: true, condicoes: [], etapas: [etapa('LIDERANCA_SEMESTRE', 48), etapa('COORDENACAO_CURSO')] }] } }])),
   )
   await page.route('**/api/admin/categorias', (r) => r.fulfill(json([{ id: 1, nome: categoria, ativa: true, padrao: false }])))
 }
@@ -24,13 +24,6 @@ async function abrirEditor(page: Page, largura: number, altura = 900) {
   await preparar(page, largura, altura)
   await page.goto('/univag/cadastros/fluxos/7')
   await editor(page).waitFor()
-  await assentar(page)
-}
-
-async function noCanvas(page: Page, largura: number, altura = 900) {
-  await abrirEditor(page, largura, altura)
-  await editor(page).getByRole('tab', { name: 'Canvas' }).click()
-  await expect(page.getByLabel('Início', { exact: true })).toBeVisible()
   await assentar(page)
 }
 
@@ -92,12 +85,12 @@ test.describe('editor de fluxo na casca', () => {
     await expect(editor(page)).toHaveCount(0)
   })
 
-  test('Ctrl+S com cadeia inválida', async ({ page }) => {
-    await noCanvas(page, 1440)
+  test('Ctrl+S com caminho inválido', async ({ page }) => {
+    await abrirEditor(page, 1440)
     let gravacoes = 0
     await page.route('**/api/admin/fluxos/7/rascunho', (r) => {
       gravacoes++
-      return r.fulfill(json({ numero: 3, etapas: [] }))
+      return r.fulfill(json({ numero: 3, caminhos: [] }))
     })
     const atalho = () => page.evaluate(() => {
       const ev = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
@@ -107,47 +100,18 @@ test.describe('editor de fluxo na casca', () => {
     expect(await atalho()).toBe(true)
     await expect.poll(() => gravacoes).toBe(1)
 
-    await page.getByRole('button', { name: 'Adicionar etapa', exact: true }).click()
-    await page.getByRole('button', { name: /^Coordenação do curso/ }).dragTo(page.locator('.react-flow'), { targetPosition: { x: 500, y: 300 } })
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('alert').filter({ hasText: 'Ligue todas as etapas' })).toBeVisible()
+    await editor(page).getByRole('button', { name: 'Adicionar caminho' }).click()
+    await expect(editor(page).getByRole('alert').filter({ hasText: 'Adicione ao menos uma condição.' })).toBeVisible()
     await expect(editor(page).getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
     expect(await atalho(), 'a janela não salva a página').toBe(true)
     await page.waitForTimeout(300)
-    expect(gravacoes, 'nada é enviado com a cadeia inválida').toBe(1)
-  })
-  test('canvas ocupa a página', async ({ page }) => {
-    for (const [largura, altura] of [[1440, 900], [1280, 800]]) {
-      await noCanvas(page, largura, altura)
-      const c = await caixa(page.locator('.react-flow'))
-      const painel = await caixa(page.locator('aside').filter({ has: page.getByText('Simular um aluno') }))
-      expect(altura - (c.y + c.height), `${largura}: base do canvas`).toBeLessThanOrEqual(16)
-      expect(altura - (c.y + c.height), `${largura}: base do canvas`).toBeGreaterThanOrEqual(0)
-      expect(Math.abs(painel.width - 320), `${largura}: painel de 320 px`).toBeLessThanOrEqual(1)
-      expect(painel.x, `${largura}: painel ao lado do canvas`).toBeGreaterThanOrEqual(c.x + c.width - 1)
-      expect(c.height, `${largura}: canvas alto`).toBeGreaterThan(altura * 0.6)
-      expect(await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.clientHeight]), `${largura}: sem rolagem`).toEqual([altura, altura])
-    }
-  })
-
-  test('painel lateral troca', async ({ page }) => {
-    await noCanvas(page, 1440)
-    const simular = page.getByRole('heading', { name: 'Simular um aluno' })
-    await expect(simular).toBeVisible()
-    await page.getByLabel('Etapa 1: Liderança do semestre', { exact: false }).focus()
-    await page.keyboard.press('Enter')
-    const etapa = page.getByRole('heading', { name: 'Etapa selecionada' })
-    await expect(etapa).toBeVisible()
-    await expect(simular).toHaveCount(0)
-    const painel = await caixa(page.locator('aside').filter({ has: etapa }))
-    expect(painel.y).toBeGreaterThanOrEqual(0)
-    expect(painel.y + painel.height).toBeLessThanOrEqual(900)
+    expect(gravacoes, 'nada é enviado com o caminho inválido').toBe(1)
   })
 
   test('barra em uma linha', async ({ page }) => {
     await abrirEditor(page, 1440)
     const e = editor(page)
-    const controles = [e.getByRole('button', { name: 'Voltar' }), e.getByText('Publicado v2'), e.getByRole('tab', { name: 'Lista' }), e.getByRole('button', { name: 'Simular' }), e.getByRole('button', { name: 'Salvar rascunho' }), e.getByRole('button', { name: 'Publicar' }), e.getByRole('button', { name: 'Mais' })]
+    const controles = [e.getByRole('button', { name: 'Voltar' }), e.getByText('Publicado v2'), e.getByRole('button', { name: 'Simular' }), e.getByRole('button', { name: 'Salvar rascunho' }), e.getByRole('button', { name: 'Publicar' }), e.getByRole('button', { name: 'Mais' })]
     const centros: number[] = []
     for (const c of controles) {
       const b = await caixa(c)
@@ -176,7 +140,8 @@ test.describe('editor de fluxo no celular', () => {
     await abrirEditor(page, 390, 844)
     const e = editor(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(e.getByText('O canvas está disponível em telas maiores.')).toBeVisible()
+    await expect(e.getByText(/canvas/i)).toHaveCount(0)
+    await expect(e.getByRole('tab')).toHaveCount(0)
     const ultima = await caixa(e.getByLabel('Destino da etapa 2'))
     expect((await caixa(e.getByRole('region', { name: 'Simulação' }))).y).toBeGreaterThanOrEqual(ultima.y + ultima.height - 1)
     for (const nome of ['Voltar', 'Simular', 'Salvar rascunho', 'Publicar', 'Mais']) expect((await caixa(e.getByRole('button', { name: nome }))).height, nome).toBeGreaterThanOrEqual(43.9)

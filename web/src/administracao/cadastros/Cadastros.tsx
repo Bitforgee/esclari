@@ -21,7 +21,7 @@ const Novos: Record<Aba, Ficha> = {
   setores: { nome: '', ativo: true, lideranca: false, cursoId: '', semestre: '' },
   categorias: { nome: '', ativa: true },
   cursos: { nome: '', setorCoordenacaoId: '' },
-  fluxos: { categoriaId: '', abrangencia: 'TODOS', cursoId: '', semestre: '' },
+  fluxos: { categoriaId: '' },
   prontas: { setorId: '', titulo: '', texto: '' },
 }
 const ficha = (x: object): Ficha => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v === null ? '' : v]))
@@ -31,7 +31,7 @@ const Corpos: Record<Aba, (r: Ficha) => unknown> = {
   setores: (r) => ({ nome: r.nome, ativo: r.ativo, ...(r.lideranca ? { cursoId: num(r.cursoId), semestre: num(r.semestre) } : {}) }),
   categorias: (r) => ({ nome: r.nome, ativa: r.ativa }),
   cursos: (r) => ({ nome: r.nome, setorCoordenacaoId: num(r.setorCoordenacaoId) }),
-  fluxos: (r) => ({ categoriaId: num(r.categoriaId), cursoId: r.abrangencia === 'TODOS' ? null : num(r.cursoId), semestre: r.abrangencia === 'SEMESTRE' ? num(r.semestre) : null }),
+  fluxos: (r) => ({ categoriaId: num(r.categoriaId) }),
   prontas: (r) => ({ setorId: num(r.setorId), titulo: r.titulo, texto: r.texto }),
 }
 

@@ -5,12 +5,12 @@ import { CoresProntas } from './administracao/aparencia/CoresProntas'
 import { abrir, api, chamado, me, type Rota } from './test/util'
 
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
-const etapa = (destino: string, setorId: number | null, x: number, y: number) => ({ destino, setorId, prazoHoras: null, x, y })
+const etapa = (destino: string, setorId: number | null) => ({ destino, setorId, prazoHoras: null })
 const listas: Record<string, unknown[]> = {
   setores: [{ id: 2, nome: 'Financeiro', triagem: false, ativo: true }],
   categorias: [{ id: 7, nome: 'Notas', ativa: true, padrao: false }],
   cursos: [{ id: 4, nome: 'ADS', setorCoordenacaoId: 2 }],
-  fluxos: [{ id: 8, categoriaId: 7, cursoId: null, semestre: null, vigente: null, rascunho: { numero: 1, etapas: [etapa('SETOR', 2, 300, 50), etapa('COORDENACAO_CURSO', null, 600, 50)] } }],
+  fluxos: [{ id: 8, categoriaId: 7, vigente: null, rascunho: { numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas: [etapa('SETOR', 2), etapa('COORDENACAO_CURSO', null)] }] } }],
   'respostas-prontas': [],
 }
 
@@ -31,11 +31,10 @@ function fluxos(rotas: Record<string, Rota> = {}) {
   abrir('/univag/cadastros')
 }
 
-async function abrirFluxo(visao: 'Lista' | 'Canvas') {
+async function abrirFluxo() {
   await userEvent.click(await screen.findByRole('tab', { name: 'Fluxos' }))
   await userEvent.click(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findByRole('button', { name: 'Notas' }))
   const regiao = within(await screen.findByRole('region', { name: 'Editar: Fluxos' }))
-  await userEvent.click(regiao.getByRole('tab', { name: visao }))
   return regiao
 }
 
@@ -64,22 +63,17 @@ describe('alvos de toque de 44 px', () => {
 
   it('C22 ListaDeEtapas: subir, descer e remover usam o alvo de 44 px', async () => {
     fluxos()
-    const regiao = await abrirFluxo('Lista')
+    const regiao = await abrirFluxo()
     for (const nome of ['Mover etapa 1 para cima', 'Mover etapa 1 para baixo', 'Remover etapa 1']) quarenta(regiao.getByRole('button', { name: nome }))
   })
 
-  it('C22 LigacaoComMais e Handle do canvas usam o alvo de 44 px com ponteiro grosso', async () => {
+  it('C22 caminhos: mover e remover caminho usam o alvo de 44 px e Adicionar caminho tem a altura de toque', async () => {
+    celular()
     fluxos()
-    await abrirFluxo('Canvas')
-    const mais = await screen.findAllByRole('button', { name: /^Inserir etapa/ })
-    expect(mais.length).toBeGreaterThan(0)
-    quarenta(mais[0])
-    const alcas = document.querySelectorAll<HTMLElement>('.react-flow__handle')
-    expect(alcas.length).toBeGreaterThan(0)
-    for (const alca of alcas) {
-      expect(classes(alca)).toMatch(/pointer-coarse:size-\(--alvo\)!/)
-      expect(alca.style.getPropertyValue('--alvo')).toMatch(/^[\d.]+px$/)
-    }
+    const regiao = await abrirFluxo()
+    await userEvent.click(regiao.getByRole('button', { name: 'Adicionar caminho' }))
+    expect(classes(regiao.getByRole('button', { name: 'Adicionar caminho' }))).toMatch(/max-md:h-11/)
+    for (const nome of ['Mover caminho 1 para cima', 'Mover caminho 1 para baixo', 'Remover caminho 1']) quarenta(regiao.getByRole('button', { name: nome }))
   })
 
   it('C22 o X do anexo usa o alvo de 44 px', async () => {
@@ -103,16 +97,6 @@ describe('anel de foco visível', () => {
     foco(await principal.findByRole('button', { name: /Tema/ }))
     foco(principal.getByRole('link', { name: /Trocar senha/ }))
     foco(principal.getByRole('button', { name: /Sair/ }))
-  })
-
-  it('C23 AdicionarEtapa, LigacaoComMais e menu de destinos no canvas', async () => {
-    fluxos()
-    await abrirFluxo('Canvas')
-    foco(await screen.findByRole('button', { name: 'Adicionar etapa' }))
-    foco(screen.getByRole('button', { name: 'Adicionar etapa no fim da cadeia' }))
-    foco((await screen.findAllByRole('button', { name: /^Inserir etapa/ }))[0])
-    await userEvent.click(screen.getByRole('button', { name: 'Adicionar etapa' }))
-    foco(await screen.findByRole('button', { name: /^Setor fixo/ }))
   })
 
   it('C23 CoresProntas', async () => {

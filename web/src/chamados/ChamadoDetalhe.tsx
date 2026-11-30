@@ -432,7 +432,7 @@ function ColunaDaEquipe({ c, fuso, erro, folha, setFolha, barra, tem, painel, ar
     <div className="flex min-w-0 flex-col gap-8 @5xl/main:sticky @5xl/main:top-4 @5xl/main:-m-1 @5xl/main:max-h-[calc(100dvh-2rem)] @5xl/main:self-start @5xl/main:overflow-y-auto @5xl/main:p-1">
       {c.fluxo && (
         <p className="m-0 text-sm text-muted-foreground">
-          Etapa {c.fluxo.etapa} de {c.fluxo.total} · {c.fluxo.abrangencia}
+          Caminho {c.fluxo.caminho.ordem} de {c.fluxo.caminho.total} · Etapa {c.fluxo.etapa} de {c.fluxo.total}
         </p>
       )}
       {!folha && erro}

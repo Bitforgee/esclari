@@ -89,22 +89,22 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
 
 - [x] 5.1 O CSV de 9 colunas grava turno e modalidade normalizados (`" noturno "` → `NOTURNO`, `"Semipresencial"` → `SEMIPRESENCIAL`). Vazio grava nulo. `"madrugada"` gera o erro de linha com a lista aceita. Prova: `CsvMatriculasTests` passa.
 - [x] 5.2 O CSV de 7 colunas importa como hoje e não altera turno nem modalidade já gravados. Um cabeçalho desconhecido cita os 2 aceitos. Prova: testes passam, e as asserções atuais de `CsvMatriculasTests` continuam passando sem mudança.
-- [ ] 5.3 Na web, "Baixar modelo" baixa `cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade`. Prova: teste Vitest da tela de matrículas passa.
+- [x] 5.3 Na web, "Baixar modelo" baixa `cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade`. Prova: teste Vitest da tela de matrículas passa.
 
 ## 6. Web: remover o canvas
 
-- [ ] 6.1 Saem:
+- [x] 6.1 Saem:
   - os arquivos `Canvas.tsx`, `NosDoCanvas.tsx`, `LigacaoComMais.tsx`, `desenho.ts`, `acoesDoCanvas.ts`, `apresentacaoDoCanvas.ts`, `useAtalhosDoCanvas.ts` e `AdicionarEtapa.tsx`, com os testes `canvas`, `desenho`, `acoesDoCanvas` e `atalhosDoCanvas`, porque esse comportamento sai (AD-097);
   - `@xyflow/react` de `web/package.json`;
   - a regra de `@xyflow/react` em `estrutura.test.ts`;
   - os mocks dela em `setup.ts`, se nada mais os usa.
 
   Prova: `grep -rn "xyflow" web/src web/package.json` sem saída; `npm --prefix web exec tsc -- --noEmit` exit 0.
-- [ ] 6.2 A barra do editor não tem "Lista"/"Canvas", e o aviso "O canvas está disponível em telas maiores" não existe. Prova: teste em `barraDoEditor.test.tsx` passa.
+- [x] 6.2 A barra do editor não tem "Lista"/"Canvas", e o aviso "O canvas está disponível em telas maiores" não existe. Prova: teste em `barraDoEditor.test.tsx` passa.
 
 ## 7. Web: editor de caminhos
 
-- [ ] 7.1 As funções puras de `caminhos.ts` passam no teste unitário `caminhos.test.ts`:
+- [x] 7.1 As funções puras de `caminhos.ts` passam no teste unitário `caminhos.test.ts`:
   - acrescentar caminho (entra antes do padrão; com 10, não entra);
   - mover caminho (o padrão não se move);
   - remover caminho (o padrão não sai);
@@ -115,19 +115,19 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
   - `paraApi`.
 
   Prova: o teste passa. Falha injetada: deixar o padrão se mover faz o teste falhar.
-- [ ] 7.2 O editor mostra os cartões numerados com a frase das condições. O padrão aparece como "Para os demais alunos", sem mover nem remover. "Adicionar caminho" fica desativado com 10 caminhos e mostra o motivo. Prova: `paginaDoFluxo.test.tsx` passa.
-- [ ] 7.3 "Mover caminho 2 para cima" troca a ordem e a região `aria-live` diz "Caminho movido para a posição 1". Prova: teste passa.
-- [ ] 7.4 "Adicionar condição" oferece só atributos ainda não usados no caminho. Os valores aparecem como caixas marcáveis (cursos ativos, semestres de 1 a 12, os 4 turnos, as 3 modalidades). Uma condição sem valor mostra o erro no cartão e "Salvar rascunho" não envia. Prova: teste passa.
-- [ ] 7.5 Cada etapa mostra o texto de pulo da AC 12 da proposta, e a última etapa mostra "Fim do caminho", sem campo de prazo. Prova: teste passa.
-- [ ] 7.6 Duas condições idênticas mostram "Este caminho nunca será usado: o caminho 1 tem as mesmas condições" e não bloqueiam salvar. Prova: teste passa.
-- [ ] 7.7 (AC 13) Um caminho com condição de turno ou modalidade mostra "Matrículas sem turno não entram neste caminho" (ou "sem modalidade"). Prova: teste passa.
-- [ ] 7.8 O Simulador tem curso e semestre obrigatórios e turno e modalidade opcionais, e mostra "Vale o caminho N: <frase>" ou "Vale o caminho Para os demais alunos". Prova: `guidelinesSimulador.test.tsx` passa.
-- [ ] 7.9 Salvar rascunho, Ctrl+S, Publicar, Descartar e "Sair sem salvar?" continuam funcionando. Prova: as asserções atuais desse comportamento em `paginaDoFluxo.test.tsx` passam, ajustadas só na forma do JSON enviado.
-- [ ] 7.10 Nenhum componente de `web/src/administracao/fluxos/` passa de 200 linhas (AD-086). Prova: `wc -l web/src/administracao/fluxos/*.tsx` com o máximo <= 200.
+- [x] 7.2 O editor mostra os cartões numerados com a frase das condições. O padrão aparece como "Para os demais alunos", sem mover nem remover. "Adicionar caminho" fica desativado com 10 caminhos e mostra o motivo. Prova: `paginaDoFluxo.test.tsx` passa.
+- [x] 7.3 "Mover caminho 2 para cima" troca a ordem e a região `aria-live` diz "Caminho movido para a posição 1". Prova: teste passa.
+- [x] 7.4 "Adicionar condição" oferece só atributos ainda não usados no caminho. Os valores aparecem como caixas marcáveis (cursos ativos, semestres de 1 a 12, os 4 turnos, as 3 modalidades). Uma condição sem valor mostra o erro no cartão e "Salvar rascunho" não envia. Prova: teste passa.
+- [x] 7.5 Cada etapa mostra o texto de pulo da AC 12 da proposta, e a última etapa mostra "Fim do caminho", sem campo de prazo. Prova: teste passa.
+- [x] 7.6 Duas condições idênticas mostram "Este caminho nunca será usado: o caminho 1 tem as mesmas condições" e não bloqueiam salvar. Prova: teste passa.
+- [x] 7.7 (AC 13) Um caminho com condição de turno ou modalidade mostra "Matrículas sem turno não entram neste caminho" (ou "sem modalidade"). Prova: teste passa.
+- [x] 7.8 O Simulador tem curso e semestre obrigatórios e turno e modalidade opcionais, e mostra "Vale o caminho N: <frase>" ou "Vale o caminho Para os demais alunos". Prova: `guidelinesSimulador.test.tsx` passa.
+- [x] 7.9 Salvar rascunho, Ctrl+S, Publicar, Descartar e "Sair sem salvar?" continuam funcionando. Prova: as asserções atuais desse comportamento em `paginaDoFluxo.test.tsx` passam, ajustadas só na forma do JSON enviado.
+- [x] 7.10 Nenhum componente de `web/src/administracao/fluxos/` passa de 200 linhas (AD-086). Prova: `wc -l web/src/administracao/fluxos/*.tsx` com o máximo <= 200.
 
 ## 8. Web: aba Fluxos e verificação final
 
-- [ ] 8.1 "Novo fluxo" pede só a categoria e oculta as categorias que já têm fluxo. A aba lista uma linha por categoria com "N caminhos", mini cadeia do padrão e situação. A ordem por abrangência saiu. Prova: `fluxos.test.tsx` e `ordemDosFluxos.test.ts` passam.
+- [x] 8.1 "Novo fluxo" pede só a categoria e oculta as categorias que já têm fluxo. A aba lista uma linha por categoria com "N caminhos", mini cadeia do padrão e situação. A ordem por abrangência saiu. Prova: `fluxos.test.tsx` e `ordemDosFluxos.test.ts` passam.
 - [ ] 8.2 E2E reescritos (`editor-fluxo.spec.ts`, `fluxos.spec.ts`, `fluxos-real.spec.ts`): criar fluxo, adicionar caminho "turno Noturno", simular, publicar, e um aluno noturno abrir chamado e cair no setor do caminho 1. Prova: `npm --prefix web run e2e -- fluxos editor-fluxo` passa contra `docker compose up -d --build`.
 - [ ] 8.3 O editor funciona na tela, verificado no navegador (MCP `playwright`):
   - em 360×780 e 844×390, sem rolagem horizontal (`scrollWidth <= innerWidth`);

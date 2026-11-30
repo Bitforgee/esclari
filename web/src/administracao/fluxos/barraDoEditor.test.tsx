@@ -11,8 +11,6 @@ function barra(parcial: Partial<Parameters<typeof BarraDoEditor>[0]> = {}) {
   const props = {
     estado: 'Rascunho salvo',
     alterado: false,
-    visao: 'lista' as const,
-    mudarVisao: vi.fn(),
     simulador,
     voltar: vi.fn(),
     salvando: false,
@@ -45,21 +43,21 @@ describe('barra do editor, sozinha', () => {
     expect(p.voltar).toHaveBeenCalledTimes(1)
   })
 
-  it('cadeia inválida desabilita Salvar rascunho e sem versão desabilita Simular', () => {
+  it('caminhos inválidos desabilitam Salvar rascunho e sem versão desabilita Simular', () => {
     barra({ valida: false, simulador: { ...simulador, versao: null } as unknown as EstadoDoSimulador })
 
     expect(screen.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Simular' })).toBeDisabled()
   })
 
-  it('o alternador troca a visão e "Mais" só descarta quando pode', async () => {
+  it('não tem alternador Lista/Canvas nem aviso de canvas, e "Mais" descarta o rascunho', async () => {
     const p = barra()
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Canvas' }))
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Lista|Canvas|canvas/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Mais' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Descartar rascunho' }))
 
-    expect(p.mudarVisao).toHaveBeenCalledWith('canvas')
     expect(p.descartar).toHaveBeenCalledTimes(1)
   })
 

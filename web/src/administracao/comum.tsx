@@ -4,9 +4,12 @@ export const semLideranca = (s: Setor) => !s.cursoId
 export type Categoria = Id & { nome: string; ativa: boolean; padrao: boolean }
 export type Curso = Id & { nome: string; setorCoordenacaoId: number | null }
 export type Destino = 'SETOR' | 'COORDENACAO_CURSO' | 'LIDERANCA_SEMESTRE'
-export type Etapa = { destino: Destino; setorId: number | null; prazoHoras: number | null; x: number | null; y: number | null }
-export type VersaoDoFluxo = { numero: number; publicadaEm?: string | null; etapas: Etapa[] }
-export type Fluxo = Id & { categoriaId: number; cursoId: number | null; semestre: number | null; vigente: VersaoDoFluxo | null; rascunho: VersaoDoFluxo | null }
+export type Etapa = { destino: Destino; setorId: number | null; prazoHoras: number | null }
+export type Atributo = 'CURSO' | 'SEMESTRE' | 'TURNO' | 'MODALIDADE'
+export type Condicao = { atributo: Atributo; valores: string[] }
+export type Caminho = { padrao: boolean; condicoes: Condicao[]; etapas: Etapa[] }
+export type VersaoDoFluxo = { numero: number; publicadaEm?: string | null; caminhos: Caminho[] }
+export type Fluxo = Id & { categoriaId: number; vigente: VersaoDoFluxo | null; rascunho: VersaoDoFluxo | null }
 
 export const Destinos: [Destino, string][] = [
   ['SETOR', 'Setor fixo'],
@@ -20,13 +23,30 @@ export function rotuloDaEtapa(e: Etapa, setores: Setor[]) {
   return e.prazoHoras ? `${base} (${e.prazoHoras} h)` : base
 }
 
-export const cadeiaDoFluxo = (v: VersaoDoFluxo | null, setores: Setor[]) => (v ? v.etapas.map((e) => rotuloDaEtapa(e, setores)).join(' → ') : 'sem versão publicada')
+export const caminhoPadraoDe = (v: VersaoDoFluxo | null) => v?.caminhos.find((c) => c.padrao)
 
-export function abrangenciaDoFluxo(f: Pick<Fluxo, 'cursoId' | 'semestre'>, cursos: Curso[]) {
-  if (f.cursoId === null) return 'Todos os cursos'
-  const curso = cursos.find((c) => c.id === f.cursoId)?.nome ?? '—'
-  return f.semestre === null ? curso : `${curso}, ${f.semestre}º semestre`
-}export type Pronta = Id & { setorId: number; titulo: string; texto: string }
+export const cadeiaDoFluxo = (v: VersaoDoFluxo | null, setores: Setor[]) => {
+  const padrao = caminhoPadraoDe(v)
+  return padrao ? padrao.etapas.map((e) => rotuloDaEtapa(e, setores)).join(' → ') : 'sem versão publicada'
+}
+
+export const Turnos: [string, string][] = [
+  ['MATUTINO', 'Matutino'],
+  ['VESPERTINO', 'Vespertino'],
+  ['NOTURNO', 'Noturno'],
+  ['INTEGRAL', 'Integral'],
+]
+export const Modalidades: [string, string][] = [
+  ['PRESENCIAL', 'Presencial'],
+  ['SEMIPRESENCIAL', 'Semipresencial'],
+  ['EAD', 'EAD'],
+]
+
+export function turmaDoCurso(cursoId: number | null | undefined, semestre: number | null | undefined, cursos: Curso[]) {
+  const curso = cursos.find((c) => c.id === cursoId)?.nome ?? '—'
+  return semestre === null || semestre === undefined ? curso : `${curso}, ${semestre}º semestre`
+}
+export type Pronta = Id & { setorId: number; titulo: string; texto: string }
 export type Usuario = Id & { cpf: string; nome: string; email: string; ativo: boolean; deveTrocarSenha: boolean; doisFatores?: boolean; tipo: Id & { nome: string }; setores: number[] }
 export type Funcao = { codigo: string; rotulo: string; descricao: string; expoeDadosPessoais: boolean; deAluno: boolean }
 export type TipoDeUsuario = Id & { nome: string; sistema: 'ALUNO' | 'ATENDENTE' | 'GESTOR' | null; funcoes: string[]; usuarios: number }

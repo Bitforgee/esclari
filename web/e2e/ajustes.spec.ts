@@ -6,14 +6,18 @@ test.use({ serviceWorkers: 'block' })
 const fluxo = {
   id: 8,
   categoriaId: 1,
-  cursoId: null,
-  semestre: null,
   vigente: null,
   rascunho: {
     numero: 1,
-    etapas: [
-      { destino: 'SETOR', setorId: 1, prazoHoras: 24, x: 300, y: 50 },
-      { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: null, x: 600, y: 50 },
+    caminhos: [
+      {
+        padrao: true,
+        condicoes: [],
+        etapas: [
+          { destino: 'SETOR', setorId: 1, prazoHoras: 24 },
+          { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: null },
+        ],
+      },
     ],
   },
 }
@@ -31,47 +35,6 @@ async function abrir(page: Page, largura: number, altura: number, caminho: strin
 }
 
 const caixa = (l: Locator) => l.evaluate((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number; top: number; bottom: number })
-const zoomAtual = (page: Page) => page.locator('.react-flow__viewport').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a)
-
-async function medirAlcas(page: Page) {
-  const alcas = page.locator('.react-flow__handle')
-  expect(await alcas.count()).toBeGreaterThan(0)
-  const medidas: string[] = []
-  for (const alca of await alcas.all()) {
-    const { width, height } = await caixa(alca)
-    if (width < 43.5 || height < 43.5) medidas.push(`${width.toFixed(1)}x${height.toFixed(1)}`)
-  }
-  return medidas
-}
-
-async function ate(botao: Locator) {
-  for (let i = 0; i < 12 && (await botao.isEnabled()); i++) await botao.click()
-  await expect(botao).toBeDisabled()
-}
-
-test.describe('C9 canvas em tablet com toque', () => {
-  test.use({ hasTouch: true })
-
-  test('C9 o Handle mede 44 x 44 ou mais na tela em fitView, no zoom mínimo e no máximo', async ({ page }) => {
-    await abrir(page, 820, 1180, '/univag/cadastros/fluxos/8', ['ADMINISTRADOR'])
-    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
-    await page.getByRole('tab', { name: 'Canvas' }).click()
-    await page.getByRole('button', { name: 'Enquadrar o fluxo' }).click()
-    await expect(page.locator('.react-flow__handle').first()).toBeVisible()
-    await page.waitForTimeout(500)
-    expect(await medirAlcas(page), `fitView, zoom ${await zoomAtual(page)}`).toEqual([])
-
-    await ate(page.getByRole('button', { name: 'Afastar' }))
-    const minimo = await zoomAtual(page)
-    expect(minimo).toBeLessThan(1)
-    expect(await medirAlcas(page), `zoom mínimo ${minimo}`).toEqual([])
-
-    await ate(page.getByRole('button', { name: 'Aproximar' }))
-    const maximo = await zoomAtual(page)
-    expect(maximo).toBe(1)
-    expect(await medirAlcas(page), `zoom máximo ${maximo}`).toEqual([])
-  })
-})
 
 const seis = Array.from({ length: 6 }, (_, i) => `linha ${i + 1} da mensagem`).join('\n')
 const doze = Array.from({ length: 12 }, (_, i) => `linha ${i + 1} da mensagem`).join('\n')

@@ -7,8 +7,8 @@ const categorias: Categoria[] = [
   { id: 2, nome: 'Boletos', ativa: true, padrao: false },
   { id: 3, nome: 'Ética', ativa: true, padrao: false },
 ]
-const versao = (publicadaEm: string | null): VersaoDoFluxo => ({ numero: 1, publicadaEm, etapas: [] })
-const fluxo = (id: number, categoriaId: number, extra: Partial<Fluxo> = {}): Fluxo => ({ id, categoriaId, cursoId: null, semestre: null, vigente: null, rascunho: null, ...extra })
+const versao = (publicadaEm: string | null): VersaoDoFluxo => ({ numero: 1, publicadaEm, caminhos: [] })
+const fluxo = (id: number, categoriaId: number, extra: Partial<Fluxo> = {}): Fluxo => ({ id, categoriaId, vigente: null, rascunho: null, ...extra })
 const ids = (fluxos: Fluxo[]) => fluxos.map((f) => f.id)
 
 describe('situação do fluxo', () => {
@@ -39,16 +39,10 @@ describe('situação do fluxo', () => {
 })
 
 describe('ordenar fluxos', () => {
-  it('por categoria em pt-BR e, no empate, por abrangência: todos, curso, semestre', () => {
-    const lista = [
-      fluxo(1, 3),
-      fluxo(2, 1, { cursoId: 4, semestre: 3 }),
-      fluxo(3, 1),
-      fluxo(4, 1, { cursoId: 4 }),
-      fluxo(5, 2),
-    ]
+  it('por categoria em pt-BR, uma linha por categoria', () => {
+    const lista = [fluxo(1, 3), fluxo(3, 1), fluxo(5, 2)]
 
-    expect(ids(ordenarFluxos(lista, 'categoria', categorias))).toEqual([5, 1, 3, 4, 2])
+    expect(ids(ordenarFluxos(lista, 'categoria', categorias))).toEqual([5, 1, 3])
   })
 
   it('não muda a lista de entrada', () => {

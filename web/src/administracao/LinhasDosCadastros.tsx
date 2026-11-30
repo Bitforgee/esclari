@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { Badge } from '../ui/badge'
-import { abrangenciaDoFluxo, rotuloDaEtapa, type Categoria, type Curso, type Fluxo, type Pronta, type Setor, type VersaoDoFluxo } from './comum'
+import { caminhoPadraoDe, rotuloDaEtapa, turmaDoCurso, type Categoria, type Curso, type Fluxo, type Pronta, type Setor, type VersaoDoFluxo } from './comum'
 import { Icones } from './IconesDoDestino'
 
 export type Listas = { setores: Setor[]; categorias: Categoria[]; cursos: Curso[]; fluxos: Fluxo[]; prontas: Pronta[] }
@@ -26,10 +26,11 @@ export function estadoDoFluxo(f: Pick<Fluxo, 'vigente' | 'rascunho'>) {
 }
 
 export function MiniCadeia({ versao, setores }: { versao: VersaoDoFluxo | null; setores: Setor[] }) {
-  if (!versao || versao.etapas.length === 0) return <span className="text-muted-foreground">Sem etapas</span>
+  const etapas = caminhoPadraoDe(versao)?.etapas ?? []
+  if (etapas.length === 0) return <span className="text-muted-foreground">Sem etapas</span>
   return (
     <span className="flex flex-wrap items-center gap-1">
-      {versao.etapas.map((e, i) => {
+      {etapas.map((e, i) => {
         const Icone = Icones[e.destino]
         return (
           <Fragment key={i}>
@@ -45,14 +46,17 @@ export function MiniCadeia({ versao, setores }: { versao: VersaoDoFluxo | null; 
   )
 }
 
-const geralDeNaoClassificado = (f: Fluxo, dados: Listas) => !f.cursoId && !f.semestre && !!dados.categorias.find((c) => c.id === f.categoriaId)?.padrao
+const geralDeNaoClassificado = (f: Fluxo, dados: Listas) => !!dados.categorias.find((c) => c.id === f.categoriaId)?.padrao
+
+const totalDeCaminhos = (f: Fluxo) => (f.vigente ?? f.rascunho)?.caminhos.length ?? 0
+const rotuloDosCaminhos = (n: number) => `${n} ${n === 1 ? 'caminho' : 'caminhos'}`
 
 function DetalheDoFluxo({ f, dados }: { f: Fluxo; dados: Listas }) {
   const emEdicao = f.vigente && f.rascunho
   const destinoFinal: [string, Variante][] = geralDeNaoClassificado(f, dados) ? [['Destino final', 'outline']] : []
   return (
     <span className="flex flex-col gap-1.5">
-      <span>{abrangenciaDoFluxo(f, dados.cursos)}</span>
+      <span>{rotuloDosCaminhos(totalDeCaminhos(f))}</span>
       {f.vigente?.publicadaEm && <span className="text-xs text-muted-foreground">{`Publicado em ${new Date(f.vigente.publicadaEm).toLocaleDateString('pt-BR')}`}</span>}
       <MiniCadeia versao={f.vigente ?? f.rascunho} setores={dados.setores} />
       <Selos itens={[...destinoFinal, [estadoDoFluxo(f), f.vigente ? 'secondary' : 'outline'], ...(emEdicao ? [['Rascunho em edição', 'outline'] as [string, Variante]] : [])]} />
@@ -63,7 +67,7 @@ function DetalheDoFluxo({ f, dados }: { f: Fluxo; dados: Listas }) {
 const nomeDe = (lista: { id: number; nome: string }[], id: number | null) => lista.find((x) => x.id === id)?.nome ?? '—'
 
 function selosDoSetor(s: Setor, dados: Listas): [string, Variante][] {
-  const lideranca: [string, Variante][] = s.cursoId ? [[`Liderança de ${abrangenciaDoFluxo({ cursoId: s.cursoId, semestre: s.semestre ?? null }, dados.cursos)}`, 'outline']] : []
+  const lideranca: [string, Variante][] = s.cursoId ? [[`Liderança de ${turmaDoCurso(s.cursoId, s.semestre ?? null, dados.cursos)}`, 'outline']] : []
   return [...lideranca, ...(s.ativo ? [] : ([['Inativo', 'secondary']] as [string, Variante][]))]
 }
 

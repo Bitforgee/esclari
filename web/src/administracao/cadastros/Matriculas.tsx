@@ -13,7 +13,7 @@ import { Planilha } from '../../ilustracoes'
 
 type Erro = { linha: number; motivo: string }
 
-const CabecalhoDoCsv = 'cpf;nome;email;matricula;curso;semestre;situacao'
+const CabecalhoDoCsv = 'cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade'
 
 function baixarModelo() {
   const url = URL.createObjectURL(new Blob([`${CabecalhoDoCsv}
@@ -81,7 +81,7 @@ export function Matriculas() {
           <Passo n={2} titulo="Preencha uma linha por aluno">
             <p className="m-0 text-sm text-muted-foreground">
               Arquivo CSV em UTF-8, separado por ponto e vírgula, com o cabeçalho <code className="break-all font-mono">{CabecalhoDoCsv}</code>. Alunos são atualizados pelo CPF e matrículas
-              pelo número. Se alguma linha tiver erro, nada é importado.
+              pelo número. Turno (MATUTINO, VESPERTINO, NOTURNO ou INTEGRAL) e modalidade (PRESENCIAL, SEMIPRESENCIAL ou EAD) podem ficar vazios. Se alguma linha tiver erro, nada é importado.
             </p>
             <Planilha className="w-full max-w-lg text-muted-foreground" />
           </Passo>

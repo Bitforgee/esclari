@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Carga } from './administracao/fluxos/EdicaoDoFluxo'
+
 import { abrir, api, chamado, instituicao, me, type Rota, FILA } from './test/util'
 
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
@@ -99,21 +99,15 @@ describe('carregamentos anunciados', () => {
     await anuncia()
   })
 
-  it('C28 EdicaoDoFluxo enquanto o canvas carrega', async () => {
-    vi.spyOn(Carga, 'canvas').mockReturnValue(new Promise(() => {}))
-    const listas: Record<string, unknown[]> = {
-      setores: [{ id: 2, nome: 'Financeiro', triagem: false, ativo: true }],
-      categorias: [{ id: 7, nome: 'Notas', ativa: true, padrao: false }],
-      cursos: [],
-      fluxos: [{ id: 8, categoriaId: 7, cursoId: null, semestre: null, vigente: null, rascunho: { numero: 1, etapas: [] } }],
-      'respostas-prontas': [],
-    }
-    api({ 'GET /api/auth/me': () => [200, admin], ...Object.fromEntries(Object.entries(listas).map(([k, v]) => [`GET /api/admin/${k}`, (() => [200, v]) as Rota])) })
-    abrir('/univag/cadastros')
-    await userEvent.click(await screen.findByRole('tab', { name: 'Fluxos' }))
-    await userEvent.click(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findByRole('button', { name: 'Notas' }))
-    const regiao = within(await screen.findByRole('region', { name: 'Editar: Fluxos' }))
-    await userEvent.click(regiao.getByRole('tab', { name: 'Canvas' }))
-    expect(await regiao.findByRole('status', { name: 'Carregando' })).toHaveTextContent('Carregando…')
+  it('C28 EdicaoDoFluxo enquanto o fluxo carrega', async () => {
+    api({
+      'GET /api/auth/me': () => [200, admin],
+      'GET /api/admin/setores': eterna,
+      'GET /api/admin/categorias': eterna,
+      'GET /api/admin/cursos': eterna,
+      'GET /api/admin/fluxos': eterna,
+    })
+    abrir('/univag/cadastros/fluxos/8')
+    await anuncia()
   })
 })

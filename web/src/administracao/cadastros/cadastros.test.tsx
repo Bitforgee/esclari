@@ -20,10 +20,10 @@ const listas: Record<string, unknown[]> = {
     { id: 5, nome: 'Direito', setorCoordenacaoId: null },
   ],
   fluxos: [
-    { id: 6, categoriaId: 7, cursoId: null, semestre: null, vigente: { numero: 1, etapas: [{ destino: 'SETOR', setorId: 2, prazoHoras: null, x: null, y: null }] }, rascunho: null },
+    { id: 6, categoriaId: 7, vigente: { numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas: [{ destino: 'SETOR', setorId: 2, prazoHoras: null }] }] }, rascunho: null },
     {
-      id: 7, categoriaId: 9, cursoId: 4, semestre: 3, rascunho: null,
-      vigente: { numero: 2, etapas: [{ destino: 'LIDERANCA_SEMESTRE', setorId: null, prazoHoras: null, x: null, y: null }, { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: 48, x: null, y: null }] },
+      id: 7, categoriaId: 9, rascunho: null,
+      vigente: { numero: 2, caminhos: [{ padrao: true, condicoes: [], etapas: [{ destino: 'LIDERANCA_SEMESTRE', setorId: null, prazoHoras: null }, { destino: 'COORDENACAO_CURSO', setorId: null, prazoHoras: 48 }] }] },
     },
   ],
   'respostas-prontas': [{ id: 8, setorId: 2, titulo: 'Boleto', texto: 'Seu boleto está no Portal.' }],
@@ -57,7 +57,7 @@ describe('cadastros', () => {
     await aba('Cursos')
     expect(linhas('Cursos')).toEqual([['ADS', 'Coordenação: Financeiro'], ['Direito', 'Coordenação: —']])
     await aba('Fluxos')
-    expect(linhas('Fluxos')).toEqual([['Notas', 'Todos os cursosSetor FinanceiroPublicado v1'], ['Velha', 'ADS, 3º semestreLiderança do semestreCoordenação do curso (48 h)Publicado v2']])
+    expect(linhas('Fluxos')).toEqual([['Notas', '1 caminhoSetor FinanceiroPublicado v1'], ['Velha', '1 caminhoLiderança do semestreCoordenação do curso (48 h)Publicado v2']])
     await aba('Respostas prontas')
     expect(linhas('Respostas prontas')).toEqual([['Boleto', 'Financeiro']])
   })
@@ -142,10 +142,7 @@ describe('cadastros', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Nov[oa] / }))
     const d = within(await screen.findByRole('dialog'))
     expect(within(d.getByLabelText('Categoria')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha a categoria'])
-    await userEvent.selectOptions(d.getByLabelText('Abrangência'), 'CURSO')
-    expect(within(d.getByLabelText('Curso')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha o curso'])
     await userEvent.click(d.getByRole('button', { name: 'Cancelar' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     for (const [nome, campo, vazio] of [
@@ -255,13 +252,13 @@ describe('cadastros', () => {
   })
 
   it('fluxo com rascunho em edição e sem versão', async () => {
-    const f = listas.fluxos as { id: number; categoriaId: number; cursoId: null; semestre: null; vigente: unknown; rascunho: unknown }[]
-    f.push({ id: 9, categoriaId: 7, cursoId: null, semestre: null, vigente: null, rascunho: { numero: 1, etapas: [] } })
+    const f = listas.fluxos as { id: number; categoriaId: number; vigente: unknown; rascunho: unknown }[]
+    f.push({ id: 9, categoriaId: 7, vigente: null, rascunho: { numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas: [] }] } })
     try {
       cadastros()
       await aba('Fluxos')
       expect(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findAllByText('Rascunho')).not.toHaveLength(0)
-      expect(linhas('Fluxos')).toContainEqual(['Notas', 'Todos os cursosSem etapasRascunho'])
+      expect(linhas('Fluxos')).toContainEqual(['Notas', '1 caminhoSem etapasRascunho'])
     } finally {
       f.pop()
     }

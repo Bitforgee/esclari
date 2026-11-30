@@ -91,6 +91,7 @@ let rodada: number
 let nomeDoCurso: string
 let nomeDaCategoria: string
 let nomeDaLideranca: string
+let nomeDaCoordenacao: string
 let nomeDoAluno: string
 let numeroDaMatricula: string
 let numero: string
@@ -114,7 +115,8 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     await primeiroAcesso(admin, adminCpf, adminEmail, senhaAdmin)
     expect((await entrar()).status()).toBe(200)
   }
-  const setorDaCoordenacao = await criado(await admin.post('/api/admin/setores', { data: { nome: `Coordenação ${rodada}` } }))
+  nomeDaCoordenacao = `Coordenação ${rodada}`
+  const setorDaCoordenacao = await criado(await admin.post('/api/admin/setores', { data: { nome: nomeDaCoordenacao } }))
   const curso = await criado(await admin.post('/api/admin/cursos', { data: { nome: nomeDoCurso, setorCoordenacaoId: setorDaCoordenacao } }))
   const setorDaLideranca = await criado(await admin.post('/api/admin/setores', { data: { nome: nomeDaLideranca, cursoId: curso, semestre: 3 } }))
   categoriaDoModelo = await criado(await admin.post('/api/admin/categorias', { data: { nome: nomeDaCategoria, ativa: true } }))
@@ -140,7 +142,7 @@ test.afterAll(async () => {
 const comSessao = async (browser: Browser, baseURL: string | undefined, quem: APIRequestContext): Promise<BrowserContext> =>
   browser.newContext({ baseURL, storageState: await quem.storageState() })
 
-test('o administrador cria o fluxo da liderança, simula e publica na tela', async ({ browser, baseURL }) => {
+test('o administrador cria o fluxo com um caminho de turno, simula e publica na tela', async ({ browser, baseURL }) => {
   const contexto = await comSessao(browser, baseURL, admin)
   const page = await contexto.newPage()
   await page.goto(`/${slug}/cadastros`)
@@ -149,38 +151,47 @@ test('o administrador cria o fluxo da liderança, simula e publica na tela', asy
   await page.getByRole('button', { name: /Novo/ }).click()
   const novo = page.getByRole('dialog', { name: 'Novo: Fluxos' })
   await novo.getByLabel('Categoria').selectOption({ label: nomeDaCategoria })
-  await novo.getByLabel('Abrangência').selectOption({ label: 'Um semestre de um curso' })
-  await novo.getByLabel('Curso').selectOption({ label: nomeDoCurso })
-  await novo.getByLabel('Semestre').selectOption({ label: '3º semestre' })
+  await expect(novo.getByLabel('Abrangência')).toHaveCount(0)
   await novo.getByRole('button', { name: 'Salvar' }).click()
   await page.getByRole('tabpanel', { name: 'Fluxos' }).getByRole('button', { name: nomeDaCategoria }).click()
 
   const editor = page.getByRole('region', { name: 'Editar: Fluxos' })
-  await editor.getByRole('button', { name: 'Adicionar etapa' }).click()
-  await editor.getByLabel('Destino da etapa 1').selectOption('LIDERANCA_SEMESTRE')
-  await editor.getByLabel('Prazo da etapa 1 (horas)').fill('48')
-  await editor.getByRole('button', { name: 'Adicionar etapa' }).click()
-  await editor.getByLabel('Destino da etapa 2').selectOption('COORDENACAO_CURSO')
+  const caminho = (n: number) => editor.getByRole('group', { name: `Caminho ${n}` })
+  await editor.getByRole('button', { name: 'Adicionar caminho' }).click()
+  await caminho(1).getByLabel('Atributo da nova condição').selectOption('TURNO')
+  await caminho(1).getByRole('button', { name: 'Adicionar condição' }).click()
+  await caminho(1).getByRole('checkbox', { name: 'Noturno' }).check()
+  await caminho(1).getByLabel('Destino da etapa 1').selectOption('LIDERANCA_SEMESTRE')
+  await caminho(1).getByLabel('Prazo da etapa 1 (horas)').fill('48')
+  await caminho(1).getByRole('button', { name: 'Adicionar etapa' }).click()
+  await caminho(1).getByLabel('Destino da etapa 2').selectOption('COORDENACAO_CURSO')
+  await caminho(2).getByLabel('Setor da etapa 1').selectOption({ label: nomeDaCoordenacao })
+  await expect(caminho(1).getByText('Se turno é Noturno')).toBeVisible()
+  await expect(caminho(1).getByText('Matrículas sem turno não entram neste caminho')).toBeVisible()
   await expect(editor.getByRole('button', { name: 'Publicar' })).toBeDisabled()
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click()
   await expect(editor.getByRole('button', { name: 'Publicar' })).toBeEnabled()
 
   await editor.getByLabel('Curso do aluno').selectOption({ label: nomeDoCurso })
   await editor.getByLabel('Semestre do aluno').selectOption({ label: '3º semestre' })
+  await editor.getByLabel('Turno do aluno (opcional)').selectOption({ label: 'Noturno' })
   await editor.getByRole('button', { name: 'Simular' }).click()
+  await expect(editor.getByText('Vale o caminho 1: Se turno é Noturno')).toBeVisible()
   await expect(editor.getByText(`O chamado abre em ${nomeDaLideranca}.`)).toBeVisible()
-  await expect(editor.getByText(/Coordenação do curso: Coordenação \d+/)).toBeVisible()
+  await editor.getByLabel('Turno do aluno (opcional)').selectOption({ label: 'Sem turno' })
+  await editor.getByRole('button', { name: 'Simular' }).click()
+  await expect(editor.getByText('Vale o caminho Para os demais alunos')).toBeVisible()
+  await expect(editor.getByText(`O chamado abre em ${nomeDaCoordenacao}.`)).toBeVisible()
 
   await editor.getByRole('button', { name: 'Publicar' }).click()
   await expect(editor).toHaveCount(0)
-  const linhaDoFluxo = page.getByRole('tabpanel', { name: 'Fluxos' }).getByRole('row').filter({ hasText: `${nomeDoCurso}, 3º semestre` })
-  await expect(linhaDoFluxo).toContainText('Liderança do semestre')
-  await expect(linhaDoFluxo).toContainText('Coordenação do curso')
-  await expect(linhaDoFluxo).toContainText('(48 h)')
+  const linhaDoFluxo = page.getByRole('tabpanel', { name: 'Fluxos' }).getByRole('row').filter({ hasText: nomeDaCategoria })
+  await expect(linhaDoFluxo).toContainText('2 caminhos')
+  await expect(linhaDoFluxo).toContainText(`Setor ${nomeDaCoordenacao}`)
   await contexto.close()
 })
 
-test('o fluxo leva o chamado à liderança', async ({ browser, baseURL }) => {
+test('o aluno noturno cai no setor do caminho 1, a liderança', async ({ browser, baseURL }) => {
   const contexto = await comSessao(browser, baseURL, aluno)
   const page = await contexto.newPage()
   await page.goto(`/${slug}/assistente`)
@@ -209,7 +220,7 @@ test('o líder vê o chamado sem a conversa e sobe; a coordenação o recebe', a
   await expect(page.getByText('Aluna pede ajuda com a nota da prova de novembro.')).toBeVisible()
   await expect(page.getByText('Conversa com o assistente')).toHaveCount(0)
   await expect(page.getByText(numeroDaMatricula)).toHaveCount(0)
-  await expect(page.getByText('Etapa 1 de 2')).toBeVisible()
+  await expect(page.getByText('Caminho 1 de 2 · Etapa 1 de 2')).toBeVisible()
   expect((await (await lider.get(`/api/chamados/${numero}`)).json()).transcricao).toEqual([])
 
   await page.getByRole('button', { name: 'Subir' }).click()
@@ -222,7 +233,7 @@ test('o líder vê o chamado sem a conversa e sobe; a coordenação o recebe', a
   const contextoDaCoordenacao = await comSessao(browser, baseURL, coordenacao)
   const tela = await contextoDaCoordenacao.newPage()
   await tela.goto(`/${slug}/chamados/${numero}`)
-  await expect(tela.getByText('Etapa 2 de 2')).toBeVisible()
+  await expect(tela.getByText('Caminho 1 de 2 · Etapa 2 de 2')).toBeVisible()
   await expect(tela.getByText('Conversa com o assistente')).toBeVisible()
   await expect(tela.getByText(new RegExp(numeroDaMatricula))).toBeVisible()
   await expect(tela.getByText(new RegExp(`subiu o chamado de ${nomeDaLideranca} para Coordenação`))).toBeVisible()

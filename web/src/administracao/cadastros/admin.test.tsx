@@ -93,7 +93,7 @@ describe('administração', () => {
     expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toEqual({ cpf: '12345678909', nome: 'Carla', email: 'carla@univag.edu.br', tipoId: 2, setores: [2] })
   })
 
-  it('fluxo para todos os cursos envia só a categoria', async () => {
+  it('fluxo novo envia só a categoria', async () => {
     const chamadas = api({
       'GET /api/auth/me': () => [200, admin],
       'GET /api/admin/setores': () => [200, setores],
@@ -114,7 +114,7 @@ describe('administração', () => {
     await userEvent.click(d.getByRole('button', { name: 'Salvar fluxo' }))
 
     await waitFor(() => expect(chamadas.some((c) => c.metodo === 'POST')).toBe(true))
-    expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toEqual({ categoriaId: 7, cursoId: null, semestre: null })
+    expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toEqual({ categoriaId: 7 })
   })
   it('importação concluída mostra o total e fecha a confirmação', async () => {
     const chamadas = api({ 'GET /api/auth/me': () => [200, admin], 'POST /api/admin/matriculas/importacao': () => [200, { criados: 2, atualizados: 1 }] })

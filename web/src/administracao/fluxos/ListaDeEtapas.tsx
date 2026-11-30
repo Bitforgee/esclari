@@ -4,44 +4,42 @@ import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { NativeSelect } from '../../ui/native-select'
 import { Destinos, type Destino, type Setor } from '../comum'
-import { acrescentar, caminho, MaximoDeEtapas, mover, mudar, novoNo, ordenados, remover, type Grafo, type No } from './grafo'
+import { acrescentarEtapa, AvisoDoPulo, MaximoDeEtapas, moverEtapa, mudarEtapa, removerEtapa, type CaminhoEditavel, type Caminhos, type EtapaEditavel } from './caminhos'
 
-type Linha = {
-  n: number
-  no: No
-  setores: Setor[]
-  pode: { subir: boolean; descer: boolean }
-  foraDaCadeia: boolean
-  editar: (f: (g: Grafo) => Grafo) => void
-}
+type Editar = (f: (cs: Caminhos) => Caminhos) => void
 
-function LinhaDaEtapa({ n, no, setores, pode, foraDaCadeia, editar }: Linha) {
-  const alterar = (parcial: Partial<No>) => editar((g) => mudar(g, no.id, parcial))
+type Linha = { n: number; etapa: EtapaEditavel; ultima: boolean; total: number; setores: Setor[]; alterar: (parcial: Partial<EtapaEditavel>) => void; mover: (delta: number) => void; remover: () => void }
+
+function LinhaDaEtapa({ n, etapa, ultima, total, setores, alterar, mover, remover }: Linha) {
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">Etapa {n}</legend>
-      {foraDaCadeia && <p className="m-0 text-xs text-destructive">Fora da cadeia</p>}
-      <NativeSelect aria-label={`Destino da etapa ${n}`} className="w-full" value={no.destino} onChange={(e) => alterar({ destino: e.target.value as Destino })}>
+      <NativeSelect aria-label={`Destino da etapa ${n}`} className="w-full" value={etapa.destino} onChange={(e) => alterar({ destino: e.target.value as Destino })}>
         {Destinos.map(([valor, rotulo]) => (
           <option key={valor} value={valor}>
             {rotulo}
           </option>
         ))}
       </NativeSelect>
-      {no.destino === 'SETOR' && (
-        <NativeSelect aria-label={`Setor da etapa ${n}`} className="w-full" value={no.setorId} onChange={(e) => alterar({ setorId: e.target.value })}>
+      {etapa.destino === 'SETOR' && (
+        <NativeSelect aria-label={`Setor da etapa ${n}`} className="w-full" value={etapa.setorId} onChange={(e) => alterar({ setorId: e.target.value })}>
           <Opcoes vazio="Escolha o setor" itens={setores.filter((s) => s.ativo)} />
         </NativeSelect>
       )}
-      <Input type="number" name="prazoHoras" autoComplete="off" min={1} max={720} inputMode="numeric" placeholder="Ex.: 48 (opcional)…" aria-label={`Prazo da etapa ${n} (horas)`} value={no.prazoHoras} onChange={(e) => alterar({ prazoHoras: e.target.value })} />
+      <p className="m-0 text-xs text-muted-foreground">{AvisoDoPulo[etapa.destino]}</p>
+      {ultima ? (
+        <p className="m-0 text-sm font-medium">Fim do caminho</p>
+      ) : (
+        <Input type="number" name="prazoHoras" autoComplete="off" min={1} max={720} inputMode="numeric" placeholder="Ex.: 48 (opcional)…" aria-label={`Prazo da etapa ${n} (horas)`} value={etapa.prazoHoras} onChange={(e) => alterar({ prazoHoras: e.target.value })} />
+      )}
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label={`Mover etapa ${n} para cima`} disabled={!pode.subir} onClick={() => editar((g) => mover(g, no.id, -1))}>
+        <Button type="button" variant="outline" size="icon" aria-label={`Mover etapa ${n} para cima`} disabled={n === 1} onClick={() => mover(-1)}>
           <ArrowUp aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" size="icon" aria-label={`Mover etapa ${n} para baixo`} disabled={!pode.descer} onClick={() => editar((g) => mover(g, no.id, 1))}>
+        <Button type="button" variant="outline" size="icon" aria-label={`Mover etapa ${n} para baixo`} disabled={ultima} onClick={() => mover(1)}>
           <ArrowDown aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" size="icon" aria-label={`Remover etapa ${n}`} onClick={() => editar((g) => remover(g, no.id, true))}>
+        <Button type="button" variant="outline" size="icon" aria-label={`Remover etapa ${n}`} disabled={total <= 1} onClick={remover}>
           <Trash2 aria-hidden="true" />
         </Button>
       </div>
@@ -49,20 +47,26 @@ function LinhaDaEtapa({ n, no, setores, pode, foraDaCadeia, editar }: Linha) {
   )
 }
 
-type Props = { grafo: Grafo; setores: Setor[]; editar: (f: (g: Grafo) => Grafo) => void }
+type Props = { caminho: CaminhoEditavel; setores: Setor[]; editar: Editar }
 
-export function ListaDeEtapas({ grafo, setores, editar }: Props) {
-  const lista = ordenados(grafo)
-  const cadeia = caminho(grafo)
+export function ListaDeEtapas({ caminho, setores, editar }: Props) {
+  const total = caminho.etapas.length
   return (
     <>
-      {lista.length === 0 && <p className="m-0 text-sm text-muted-foreground">Sem etapas ainda.</p>}
-      {lista.map((no, i) => {
-        const posicao = cadeia.indexOf(no)
-        const pode = { subir: posicao > 0, descer: posicao >= 0 && posicao < cadeia.length - 1 }
-        return <LinhaDaEtapa key={no.id} n={i + 1} no={no} setores={setores} pode={pode} foraDaCadeia={posicao < 0} editar={editar} />
-      })}
-      <Button type="button" variant="outline" className="self-start" disabled={lista.length >= MaximoDeEtapas} onClick={() => editar((g) => acrescentar(g, novoNo(), true))}>
+      {caminho.etapas.map((etapa, i) => (
+        <LinhaDaEtapa
+          key={etapa.id}
+          n={i + 1}
+          etapa={etapa}
+          ultima={i === total - 1}
+          total={total}
+          setores={setores}
+          alterar={(parcial) => editar((cs) => mudarEtapa(cs, caminho.id, etapa.id, parcial))}
+          mover={(delta) => editar((cs) => moverEtapa(cs, caminho.id, etapa.id, delta))}
+          remover={() => editar((cs) => removerEtapa(cs, caminho.id, etapa.id))}
+        />
+      ))}
+      <Button type="button" variant="outline" className="self-start" disabled={total >= MaximoDeEtapas} onClick={() => editar((cs) => acrescentarEtapa(cs, caminho.id))}>
         <Plus aria-hidden="true" />
         Adicionar etapa
       </Button>

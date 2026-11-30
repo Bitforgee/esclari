@@ -133,19 +133,10 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 }
 
-globalThis.DOMMatrixReadOnly ??= class {
-  m22 = 1
-  constructor(transformacao?: string) {
-    const escala = transformacao?.match(/scale\(([\d.]+)\)/)?.[1]
-    if (escala !== undefined) this.m22 = Number(escala)
-  }
-} as unknown as typeof DOMMatrixReadOnly
-
 Object.defineProperties(HTMLElement.prototype, {
   offsetHeight: { configurable: true, get: () => 40 },
   offsetWidth: { configurable: true, get: () => 100 },
 })
-;(SVGElement.prototype as SVGGraphicsElement).getBBox ??= () => ({ x: 0, y: 0, width: 0, height: 0 }) as DOMRect
 
 window.matchMedia ??= (media: string) =>
   ({ media, matches: false, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList

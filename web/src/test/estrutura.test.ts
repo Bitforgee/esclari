@@ -56,7 +56,7 @@ it('estrutura em fatias', () => {
 it('administracao em subpastas', () => {
   const Subpastas = ['aparencia', 'fluxos', 'cadastros', 'integracoes']
   const dela = arquivos.filter((a) => a.startsWith('administracao/')).map((a) => a.slice('administracao/'.length))
-  expect(dela.length).toBe(77)
+  expect(dela.length).toBe(67)
   for (const arquivo of dela) {
     const partes = arquivo.split('/')
     expect(partes.length, arquivo).toBeLessThanOrEqual(2)
@@ -66,7 +66,7 @@ it('administracao em subpastas', () => {
   for (const subpasta of Subpastas) expect(dela.some((a) => a.startsWith(`${subpasta}/`)), subpasta).toBe(true)
   const Mapa: Record<string, string[]> = {
     aparencia: ['Aparencia.tsx', 'abasDaAparencia.ts', 'CampoImagem.tsx', 'CoresProntas.tsx', 'PreviaAparencia.tsx', 'aparencia.test.tsx', 'aparenciaAbas.test.tsx', 'guidelinesCores.test.tsx', 'guidelinesPrevia.test.tsx', 'identidade.test.tsx', 'mascaras.test.tsx'],
-    fluxos: ['Canvas.tsx', 'NosDoCanvas.tsx', 'PainelDoNo.tsx', 'AdicionarEtapa.tsx', 'LigacaoComMais.tsx', 'ListaDeEtapas.tsx', 'EdicaoDoFluxo.tsx', 'PaginaDoFluxo.tsx', 'Simulador.tsx', 'grafo.ts', 'AreaDoRascunho.tsx', 'BarraDoEditor.tsx', 'SairSemSalvar.tsx', 'apresentacaoDoCanvas.ts', 'desenho.ts', 'DialogosDoCanvas.tsx', 'acoesDoCanvas.ts', 'useAtalhosDoCanvas.ts', 'acoesDoCanvas.test.ts', 'desenho.test.ts', 'atalhosDoCanvas.test.tsx', 'barraDoEditor.test.tsx', 'canvas.test.tsx', 'paginaDoFluxo.test.tsx', 'guidelinesFluxo.test.tsx', 'guidelinesSimulador.test.tsx'],
+    fluxos: ['CartaoDoCaminho.tsx', 'EditorDeCondicoes.tsx', 'ListaDeCaminhos.tsx', 'ListaDeEtapas.tsx', 'EdicaoDoFluxo.tsx', 'PaginaDoFluxo.tsx', 'Simulador.tsx', 'caminhos.ts', 'AreaDoRascunho.tsx', 'BarraDoEditor.tsx', 'SairSemSalvar.tsx', 'barraDoEditor.test.tsx', 'caminhos.test.ts', 'paginaDoFluxo.test.tsx', 'guidelinesFluxo.test.tsx', 'guidelinesSimulador.test.tsx'],
     cadastros: ['Cadastros.tsx', 'FormulariosDeCadastro.tsx', 'PainelDaAba.tsx', 'FiltrosDosFluxos.tsx', 'ordemDosFluxos.ts', 'LinhaDeUsuario.tsx', 'Gerir.tsx', 'Usuarios.tsx', 'Tipos.tsx', 'Matriculas.tsx', 'admin.test.tsx', 'ordemDosFluxos.test.ts', 'filtrosDosFluxos.test.tsx', 'formularios.test.tsx', 'cadastros.test.tsx', 'fluxos.test.tsx', 'gerir.test.tsx', 'guidelinesBusca.test.tsx', 'icones.test.tsx', 'revisao.test.tsx', 'setorEmFluxo.test.tsx', 'textos.test.tsx', 'tipos.test.tsx', 'usuarios.test.tsx', 'mascaras.test.tsx'],
     integracoes: ['Integracoes.tsx', 'Moodle.tsx', 'Mcp.tsx', 'AbaIntegracao.tsx', 'Ia.tsx', 'ia.test.tsx', 'integracoes.test.tsx', 'mcp.test.tsx', 'guidelinesCopiar.test.tsx', 'guidelinesMoodle.test.tsx'],
   }
@@ -93,18 +93,4 @@ it('administracao em subpastas', () => {
   }
 
   for (const arquivo of dela.filter((a) => a.includes('/'))) expect(texto(`administracao/${arquivo}`), arquivo).not.toMatch(/(?:from|import)\s*\(?\s*['"]@\//)
-})
-it('canvas carregado só sob demanda', () => {
-  const biblioteca = /(?:from|import)\s*['"]@xyflow\/react[^'"]*['"]/
-  const codigo = arquivos.filter((a) => !/\.test\.tsx?$/.test(a))
-  const usam = codigo.filter((a) => biblioteca.test(texto(a)))
-  expect(usam.length).toBeGreaterThan(0)
-  for (const a of usam) expect(pasta(a), a).toBe('administracao')
-
-  const modulo = (a: string) => a.replace(/^.*\//, '').replace(/\.tsx?$/, '')
-  const importam = (a: string) => codigo.filter((o) => new RegExp(`from ['"]\\.{1,2}/(?:\\.\\./)*(?:[a-z]+/)*${modulo(a)}['"]`).test(texto(o)))
-  for (const a of usam) expect(importam(a).filter((o) => !usam.includes(o)), a).toEqual([])
-  const portas = usam.filter((a) => importam(a).length === 0)
-  expect(portas.length).toBeGreaterThan(0)
-  for (const a of portas) expect(codigo.some((o) => !usam.includes(o) && texto(o).includes(`import('./${modulo(a)}')`)), a).toBe(true)
 })

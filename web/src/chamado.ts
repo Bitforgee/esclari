@@ -8,7 +8,7 @@ export type Anexo = { id: number; nome: string; tipo: string; tamanho: number }
 export type MensagemChamado = { id: number; tipo: 'PUBLICA' | 'NOTA'; texto: string; autor: string; doAluno: boolean; criadaEm: string; anexos?: Anexo[] }
 export type Evento = { tipo: string; ator: string; doAluno: boolean; de: string | null; para: string | null; detalhe: string | null; criadoEm: string }
 
-export type DoFluxo = { versao: number; etapa: number; total: number; destino: string; abrangencia: string }
+export type DoFluxo = { versao: number; caminho: { ordem: number; total: number }; etapa: number; total: number; destino: string }
 
 export type Chamado = {
   numero: string

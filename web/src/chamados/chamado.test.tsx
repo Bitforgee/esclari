@@ -277,11 +277,11 @@ describe('chamado', () => {
   it('etapa do fluxo na coluna lateral', async () => {
     api({
       'GET /api/auth/me': () => [200, equipe],
-      'GET /api/chamados/ESC-000001': () => [200, daEquipe({ fluxo: { versao: 1, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE', abrangencia: 'ADS, 3º semestre' } })],
+      'GET /api/chamados/ESC-000001': () => [200, daEquipe({ fluxo: { versao: 1, caminho: { ordem: 2, total: 3 }, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE' } })],
       'GET /api/chamados/ESC-000002': () => [200, daEquipe({ numero: 'ESC-000002', fluxo: null })],
     })
     const aberta = abrir('/univag/chamados/ESC-000001')
-    expect(await screen.findByText('Etapa 1 de 2 · ADS, 3º semestre')).toBeInTheDocument()
+    expect(await screen.findByText('Caminho 2 de 3 · Etapa 1 de 2')).toBeInTheDocument()
     aberta.unmount()
 
     abrir('/univag/chamados/ESC-000002')
@@ -292,7 +292,7 @@ describe('chamado', () => {
     api({
       'GET /api/auth/me': () => [200, equipe],
       'GET /api/chamados/ESC-000001': () =>
-        [200, daEquipe({ transcricao: [], matricula: { numero: null, curso: 'ADS', semestre: 3 }, categorias: null, setores: null, acoes: ['responder', 'nota', 'assumir', 'resolver', 'subir'], fluxo: { versao: 1, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE', abrangencia: 'ADS, 3º semestre' } })],
+        [200, daEquipe({ transcricao: [], matricula: { numero: null, curso: 'ADS', semestre: 3 }, categorias: null, setores: null, acoes: ['responder', 'nota', 'assumir', 'resolver', 'subir'], fluxo: { versao: 1, caminho: { ordem: 1, total: 1 }, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE' } })],
     })
     abrir('/univag/chamados/ESC-000001')
 
@@ -300,7 +300,7 @@ describe('chamado', () => {
     expect(screen.queryByText('Conversa com o assistente')).not.toBeInTheDocument()
     expect(screen.queryByText(/matrícula/)).not.toBeInTheDocument()
     expect(screen.getByText('Resumo gerado por IA')).toBeInTheDocument()
-    expect(screen.getByText('Etapa 1 de 2 · ADS, 3º semestre')).toBeInTheDocument()
+    expect(screen.getByText('Caminho 1 de 1 · Etapa 1 de 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Subir' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Encaminhar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reclassificar' })).not.toBeInTheDocument()

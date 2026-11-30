@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { abrir, api, me, type Rota } from '../../test/util'
 
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
-const etapa = (destino: string, setorId: number | null = null) => ({ destino, setorId, prazoHoras: null, x: null, y: null })
-const versao = (publicadaEm: string | null) => ({ numero: 1, publicadaEm, etapas: [etapa('SETOR', 2)] })
+const etapa = (destino: string, setorId: number | null = null) => ({ destino, setorId, prazoHoras: null })
+const versao = (publicadaEm: string | null) => ({ numero: 1, publicadaEm, caminhos: [{ padrao: true, condicoes: [], etapas: [etapa('SETOR', 2)] }] })
 const listas: Record<string, unknown[]> = {
   setores: [
     { id: 1, nome: 'Triagem', ativo: true },
@@ -18,10 +18,10 @@ const listas: Record<string, unknown[]> = {
   ],
   cursos: [],
   fluxos: [
-    { id: 1, categoriaId: 7, cursoId: null, semestre: null, vigente: versao('2026-11-05T15:00:00Z'), rascunho: null },
-    { id: 2, categoriaId: 8, cursoId: null, semestre: null, vigente: null, rascunho: versao(null) },
-    { id: 3, categoriaId: 9, cursoId: null, semestre: null, vigente: versao('2026-11-20T15:00:00Z'), rascunho: versao(null) },
-    { id: 4, categoriaId: 8, cursoId: null, semestre: null, vigente: null, rascunho: null },
+    { id: 1, categoriaId: 7, vigente: versao('2026-11-05T15:00:00Z'), rascunho: null },
+    { id: 2, categoriaId: 8, vigente: null, rascunho: versao(null) },
+    { id: 3, categoriaId: 9, vigente: versao('2026-11-20T15:00:00Z'), rascunho: versao(null) },
+    { id: 4, categoriaId: 8, vigente: null, rascunho: null },
   ],
   'respostas-prontas': [],
 }

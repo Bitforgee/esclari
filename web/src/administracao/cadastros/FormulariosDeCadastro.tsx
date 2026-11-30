@@ -6,7 +6,7 @@ import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { NativeSelect } from '../../ui/native-select'
 import { Textarea } from '../../ui/textarea'
-import { abrangenciaDoFluxo, semLideranca, SemestresDe1a12 } from '../comum'
+import { semLideranca, SemestresDe1a12, turmaDoCurso } from '../comum'
 import type { Aba, Listas } from '../LinhasDosCadastros'
 
 export type Ficha = Record<string, any>
@@ -53,7 +53,7 @@ function TurmaDaLideranca(c: Campos) {
   const { editando } = c
   if (editando.id) {
     return editando.cursoId ? (
-      <p className="m-0 text-sm text-muted-foreground">{`Liderança de semestre: ${abrangenciaDoFluxo({ cursoId: editando.cursoId, semestre: editando.semestre }, c.dados?.cursos ?? [])}`}</p>
+      <p className="m-0 text-sm text-muted-foreground">{`Liderança de semestre: ${turmaDoCurso(editando.cursoId, editando.semestre, c.dados?.cursos ?? [])}`}</p>
     ) : null
   }
   return (
@@ -109,42 +109,11 @@ const CamposDeCurso = (c: Campos) => (
   </>
 )
 
-const Abrangencias: [string, string][] = [
-  ['TODOS', 'Todos os cursos'],
-  ['CURSO', 'Um curso'],
-  ['SEMESTRE', 'Um semestre de um curso'],
-]
-
 function CamposDeFluxo(c: Campos) {
-  const abrangencia = c.editando.abrangencia
-  return (
-    <>
-      <Escolha c={c} id="cad-categoria" rotulo="Categoria" chave="categoriaId" vazio="Escolha a categoria" itens={c.dados?.categorias} />
-      <Rotulado id="cad-abrangencia" rotulo="Abrangência" erro={c.erros.abrangencia}>
-        <NativeSelect id="cad-abrangencia" className="w-full" {...campo(c, 'abrangencia', 'cad-abrangencia')}>
-          {Abrangencias.map(([valor, rotulo]) => (
-            <option key={valor} value={valor}>
-              {rotulo}
-            </option>
-          ))}
-        </NativeSelect>
-      </Rotulado>
-      {abrangencia !== 'TODOS' && <Escolha c={c} id="cad-curso" rotulo="Curso" chave="cursoId" vazio="Escolha o curso" itens={c.dados?.cursos} />}
-      {abrangencia === 'SEMESTRE' && (
-        <Rotulado id="cad-semestre" rotulo="Semestre" erro={c.erros.semestre}>
-          <NativeSelect id="cad-semestre" className="w-full" {...campo(c, 'semestre', 'cad-semestre')}>
-            <option value="">Escolha o semestre</option>
-            {SemestresDe1a12.map((n) => (
-              <option key={n} value={n}>
-                {n}º semestre
-              </option>
-            ))}
-          </NativeSelect>
-        </Rotulado>
-      )}
-    </>
-  )
+  const semFluxo = c.dados?.categorias.filter((cat) => !c.dados?.fluxos?.some((f) => f.categoriaId === cat.id))
+  return <Escolha c={c} id="cad-categoria" rotulo="Categoria" chave="categoriaId" vazio="Escolha a categoria" itens={semFluxo} />
 }
+
 const CamposDePronta = (c: Campos) => (
   <>
     <Escolha c={c} id="cad-setor-pronta" rotulo="Setor" chave="setorId" vazio="Escolha o setor" itens={c.dados?.setores} />

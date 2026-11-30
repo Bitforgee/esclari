@@ -68,16 +68,12 @@ describe('formulários de cadastro, cada um sozinho', () => {
     expect(opcoes('Setor de coordenação')).toEqual(['Sem coordenação (segue o fluxo de Não classificado)', 'Triagem', 'Financeiro'])
   })
 
-  it('fluxo: curso e semestre só aparecem conforme a abrangência', async () => {
-    render(<Formulario aba="fluxos" inicial={{ categoriaId: '', abrangencia: 'TODOS', cursoId: '', semestre: '' }} />)
+  it('fluxo: só pede a categoria, sem abrangência', () => {
+    render(<Formulario aba="fluxos" inicial={{ categoriaId: '' }} />)
+
+    expect(screen.queryByLabelText('Abrangência')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Curso')).not.toBeInTheDocument()
-
-    await userEvent.selectOptions(screen.getByLabelText('Abrangência'), 'Um curso')
-    expect(screen.getByLabelText('Curso')).toBeInTheDocument()
     expect(screen.queryByLabelText('Semestre')).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Abrangência'), 'Um semestre de um curso')
-
-    expect(screen.getByLabelText('Semestre')).toBeInTheDocument()
     expect(opcoes('Categoria')).toEqual(['Escolha a categoria', 'Notas'])
   })
 

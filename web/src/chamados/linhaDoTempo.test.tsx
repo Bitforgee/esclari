@@ -93,8 +93,8 @@ describe('linha do tempo do chamado', () => {
   })
 
   it('coluna da direita sem histórico', async () => {
-    detalhe(daEquipe({ eventos: [assumiu], fluxo: { versao: 1, etapa: 2, total: 3, destino: 'SETOR', abrangencia: 'ADS' } }))
-    expect(await screen.findByText('Etapa 2 de 3 · ADS')).toBeInTheDocument()
+    detalhe(daEquipe({ eventos: [assumiu], fluxo: { versao: 1, caminho: { ordem: 1, total: 1 }, etapa: 2, total: 3, destino: 'SETOR' } }))
+    expect(await screen.findByText('Caminho 1 de 1 · Etapa 2 de 3')).toBeInTheDocument()
     expect(screen.getByText('Ações')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Histórico' })).not.toBeInTheDocument()
     expect(screen.getAllByText(/Carla assumiu a solicitação/)).toHaveLength(1)

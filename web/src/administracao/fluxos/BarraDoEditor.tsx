@@ -3,22 +3,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui/dropdown-menu'
-import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
-import type { Visao } from './AreaDoRascunho'
 import { BotaoSimular, type EstadoDoSimulador } from './Simulador'
-
-type PropsDoAlternador = { visao: Visao; mudar: (v: Visao) => void }
-
-function Alternador({ visao, mudar }: PropsDoAlternador) {
-  return (
-    <Tabs value={visao} onValueChange={(v) => mudar(v as Visao)} className="gap-2">
-      <TabsList>
-        <TabsTrigger value="lista">Lista</TabsTrigger>
-        <TabsTrigger value="canvas">Canvas</TabsTrigger>
-      </TabsList>
-    </Tabs>
-  )
-}
 
 function MaisAcoes({ podeDescartar, descartar }: { podeDescartar: boolean; descartar: () => void }) {
   return (
@@ -40,8 +25,6 @@ function MaisAcoes({ podeDescartar, descartar }: { podeDescartar: boolean; desca
 type PropsDoTopo = {
   estado: string
   alterado: boolean
-  visao: Visao
-  mudarVisao: (v: Visao) => void
   simulador: EstadoDoSimulador
   voltar: () => void
   salvando: boolean
@@ -58,9 +41,6 @@ export function BarraDoEditor(p: PropsDoTopo) {
         Voltar
       </Button>
       <Badge variant={p.alterado ? 'default' : 'secondary'}>{p.estado}</Badge>
-      <div className="hidden md:block">
-        <Alternador visao={p.visao} mudar={p.mudarVisao} />
-      </div>
       <div className="ms-auto flex flex-wrap items-center gap-2">
         <BotaoSimular s={p.simulador} />
         <BotaoAcao type="submit" variant="outline" pendente={p.salvando} disabled={!p.valida}>
