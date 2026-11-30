@@ -18,7 +18,7 @@
 
 ## 4. Infra
 
-- [ ] 4.1 Serviço `docling` em `docker-compose.yml` (tag fixa, sem `ports`, `healthcheck`, volume de modelos) e `Docling__Url` na API; verificação: `docker compose config` sai com exit 0, o serviço não tem `ports` e um teste de arquitetura ("Layout_e_compose") confere isso.
+- [x] 4.1 Serviço `docling` em `docker-compose.yml` (tag fixa, sem `ports`, `healthcheck`, volume de modelos) e `Docling__Url` na API; verificação: `docker compose config` sai com exit 0, o serviço não tem `ports` e um teste de arquitetura ("Layout_e_compose") confere isso.
 - [x] 4.2 Documentar em `README.md` a subida do serviço e a configuração; verificação: o `README.md` cita `Docling__Url` e o comando `docker compose up -d docling`.
 
 ## 5. Fechamento

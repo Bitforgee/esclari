@@ -75,3 +75,5 @@ Cerca de 1 s por página (primeira conversão inclui ~2 s de inicialização do 
 | Escaneado (5 páginas) | 0 caracteres | texto completo com acentos | 
 
 **Decisão:** o PdfPig continua principal (mantém as quebras de linha, que o divisor de trechos usa, não precisa de serviço e responde em milissegundos); o Docling só entra quando o PdfPig devolve vazio. Não há razão para revê-la.
+
+**Decisão do volume (tarefa 4.1) e a VPS:** sem volume de modelos, porque eles já vêm na imagem (AD-094). A VPS de produção (6 vCPU AMD EPYC, 16 GB de RAM, 200 GB NVMe, Ubuntu 24.04) comporta o serviço: a imagem usa 7,84 GB de disco, o Docling pede de 0,8 GiB (repouso) a 1,6 GiB de RAM, e o 5 páginas em ~8 s e o de 30 em ~32 s medidos numa máquina de 15 GB ficam bem abaixo dos 120 s. Mantidos `MaxPaginas` 30 e `Simultaneas` 2 (2 conversões somam cerca de 3 GiB de RAM, sobrando folga para Postgres, MinIO e a API).
