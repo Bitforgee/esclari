@@ -1,0 +1,158 @@
+# fluxos-de-atendimento Specification
+
+## Purpose
+Define como a categoria e a matrícula de um chamado escolhem o caminho e a etapa de atendimento, como o chamado sobe de etapa, e como o gestor edita, simula e publica o fluxo de cada categoria.
+
+## Requirements
+
+### Requirement: Um fluxo por categoria, com caminhos ordenados
+Cada categoria SHALL ter no máximo um fluxo. Cada versão do fluxo SHALL ter de 1 a 10 caminhos em ordem. O último é sempre "Para os demais alunos": não tem condição, não pode ser movido e não pode ser removido. Cada caminho SHALL ter de 1 a 5 etapas. O destino de cada etapa é um setor escolhido, a coordenação do curso do aluno ou a liderança da turma, com prazo opcional de 1 a 720 horas. A última etapa do caminho não tem prazo. A liderança só pode ser a primeira etapa e nunca a última.
+
+#### Scenario: Segundo fluxo na mesma categoria
+- **WHEN** o gestor tenta criar um fluxo para uma categoria que já tem fluxo
+- **THEN** o sistema recusa com 409 e a mensagem "Esta categoria já tem um fluxo."
+
+#### Scenario: Caminho padrão com condição
+- **WHEN** o rascunho enviado tem condição no último caminho, ou não tem caminho sem condição no fim
+- **THEN** o sistema recusa com 400 e a mensagem "O último caminho é para os demais alunos e não tem condição."
+
+#### Scenario: Caminho do meio sem condição
+- **WHEN** um caminho que não é o último chega sem condição
+- **THEN** o sistema recusa com 400 e a mensagem "Só o último caminho fica sem condição."
+
+#### Scenario: Limite de caminhos
+- **WHEN** o rascunho enviado tem 11 caminhos
+- **THEN** o sistema recusa com 400 e a mensagem "Um fluxo tem até 10 caminhos."
+
+### Requirement: Condições de um caminho
+Um caminho com condição SHALL ter de 1 a 4 condições, no máximo uma por atributo: curso, semestre, turno e modalidade. Cada condição SHALL ter pelo menos um valor. Os valores aceitos são:
+- curso: um curso da instituição;
+- semestre: de 1 a 12;
+- turno: `MATUTINO`, `VESPERTINO`, `NOTURNO` ou `INTEGRAL`;
+- modalidade: `PRESENCIAL`, `SEMIPRESENCIAL` ou `EAD`.
+
+A condição casa quando o valor da matrícula está entre os valores marcados. O caminho casa quando todas as suas condições casam.
+
+#### Scenario: Atributo repetido
+- **WHEN** um caminho tem duas condições de turno
+- **THEN** o sistema recusa o rascunho com 400 e a mensagem "Cada atributo aparece uma vez por caminho."
+
+#### Scenario: Condição sem valor
+- **WHEN** uma condição de curso chega sem nenhum curso
+- **THEN** o sistema recusa o rascunho com 400 e a mensagem "Marque ao menos um valor em cada condição."
+
+#### Scenario: Curso de outra instituição
+- **WHEN** uma condição de curso traz o id de um curso de outra instituição
+- **THEN** o sistema recusa o rascunho com 400, como faz com setor inválido
+
+### Requirement: Escolha do caminho na entrada do chamado
+Quando um chamado é criado numa categoria com fluxo publicado, o sistema SHALL avaliar os caminhos da versão vigente em ordem contra a matrícula do chamado e usar o primeiro que casar. Se nenhum caminho com condição casar, usa "Para os demais alunos". Uma condição sobre um atributo vazio na matrícula não casa. O sistema SHALL gravar no chamado a versão, o caminho e a etapa em que ele entrou.
+
+#### Scenario: Primeiro que casa vence
+- **WHEN** o caminho 1 é "curso é Direito" e o caminho 2 é "turno é Noturno", e um aluno de Direito noturno abre um chamado
+- **THEN** o chamado entra pelo caminho 1
+
+#### Scenario: Nenhuma condição casa
+- **WHEN** um aluno de Enfermagem matutino abre um chamado nesse mesmo fluxo
+- **THEN** o chamado entra pelo caminho "Para os demais alunos"
+
+#### Scenario: Matrícula sem turno
+- **WHEN** a matrícula do chamado não tem turno, e o caminho 1 é "turno é Noturno"
+- **THEN** o caminho 1 não casa e o sistema avalia o caminho seguinte
+
+#### Scenario: Primeira etapa pulada
+- **WHEN** a primeira etapa do caminho escolhido é a coordenação e o curso não tem coordenação
+- **THEN** o chamado entra na próxima etapa não pulada do mesmo caminho
+
+#### Scenario: Todas as etapas puladas
+- **WHEN** todas as etapas do caminho escolhido são puladas
+- **THEN** o chamado segue o fluxo de "Não classificado"
+
+#### Scenario: Categoria sem fluxo
+- **WHEN** a categoria do chamado não tem fluxo publicado
+- **THEN** o chamado segue o fluxo de "Não classificado"
+
+### Requirement: Subir dentro do mesmo caminho
+Subir um chamado, pelo botão do atendente ou pelo prazo vencido da etapa, SHALL levar à próxima etapa não pulada do mesmo caminho e da mesma versão gravados no chamado. Subir não conta como encaminhamento. Uma versão nova publicada não muda o caminho nem a versão de chamados já abertos.
+
+#### Scenario: Prazo vencido
+- **WHEN** o chamado está na etapa 1 do caminho 2, com prazo de 48 h, e passam 48 h sem resposta pública da equipe
+- **THEN** o chamado vai para a etapa 2 do caminho 2 e o Histórico registra uma `SUBIDA`
+
+#### Scenario: Publicação durante o atendimento
+- **WHEN** o gestor publica uma versão que remove o caminho 2 enquanto um chamado está nele
+- **THEN** o chamado continua na versão e no caminho antigos e sobe pelas etapas deles
+
+### Requirement: Fluxo padrão de toda instituição
+Ao criar uma instituição, o sistema SHALL criar o setor "Triagem", a categoria "Não classificado" e um fluxo publicado dela. Esse fluxo tem um único caminho, "Para os demais alunos", com uma etapa: o setor Triagem. No fluxo de "Não classificado", o caminho "Para os demais alunos" SHALL terminar numa etapa de setor.
+
+#### Scenario: Instituição nova
+- **WHEN** o operador da plataforma cria uma instituição
+- **THEN** `GET /api/admin/fluxos` dessa instituição devolve um fluxo da categoria "Não classificado" com a versão vigente de um caminho sem condição e uma etapa `SETOR` apontando para "Triagem"
+
+#### Scenario: Padrão terminando em coordenação
+- **WHEN** o gestor salva o fluxo de "Não classificado" com o último caminho terminando na coordenação
+- **THEN** o sistema recusa com 400 e a mensagem "O fluxo geral de \"Não classificado\" precisa terminar num setor."
+
+### Requirement: Editor do fluxo em lista
+O editor SHALL mostrar, em qualquer largura de tela, os caminhos como cartões numerados. Cada cartão traz a frase das suas condições e a cadeia de etapas. Não há canvas. O gestor SHALL poder:
+- adicionar um caminho, que entra antes de "Para os demais alunos";
+- mover e remover caminhos por botões com nome;
+- adicionar e remover condições escolhendo atributo e valores;
+- adicionar, mover e remover etapas, também por botões com nome.
+
+Cada etapa SHALL dizer em texto quando é pulada. A última etapa do caminho SHALL mostrar "Fim do caminho".
+
+#### Scenario: Frase das condições
+- **WHEN** um caminho tem curso Direito e turno Noturno
+- **THEN** o cartão mostra "Se curso é Direito e turno é Noturno"
+
+#### Scenario: Mover caminho
+- **WHEN** o gestor toca em "Mover caminho 2 para cima"
+- **THEN** o caminho passa a ser o 1 e uma região `aria-live` anuncia "Caminho movido para a posição 1"
+
+#### Scenario: Caminho que nunca será usado
+- **WHEN** os caminhos 1 e 3 têm exatamente as mesmas condições
+- **THEN** o cartão 3 mostra "Este caminho nunca será usado: o caminho 1 tem as mesmas condições", e salvar continua permitido
+
+#### Scenario: Aviso de atributo vazio
+- **WHEN** um caminho tem a condição "turno é Noturno"
+- **THEN** o cartão mostra "Matrículas sem turno não entram neste caminho"
+
+#### Scenario: Celular
+- **WHEN** o gestor abre o editor em 360×780
+- **THEN** o editor completo aparece em uma coluna, sem rolagem horizontal e sem o aviso "O canvas está disponível em telas maiores"
+
+### Requirement: Rascunho, publicação e simulação
+O gestor SHALL editar um rascunho e publicá-lo como uma versão nova e imutável. "Salvar rascunho" (e Ctrl/⌘+S), "Publicar", "Descartar rascunho" e "Sair sem salvar?" continuam como hoje. O Simulador SHALL receber curso e semestre (obrigatórios), turno e modalidade (opcionais). Ele SHALL mostrar qual caminho vale e, para cada etapa, o setor ou o motivo do pulo, pelo mesmo cálculo do roteamento real. Publicar SHALL ser recusado com 409 ("Escolha o setor de todas as etapas de setor antes de publicar.") enquanto o rascunho tiver etapa de setor sem setor, como o rascunho recém-criado.
+
+#### Scenario: Simular aluno noturno
+- **WHEN** o gestor simula curso Direito, 3º semestre, turno Noturno, com o caminho 1 "turno é Noturno"
+- **THEN** o resultado diz "Vale o caminho 1: Se turno é Noturno" e lista as etapas desse caminho
+
+### Requirement: Criação e lista de fluxos
+Criar um fluxo SHALL pedir só a categoria, entre as que ainda não têm fluxo. O fluxo nasce com um rascunho de um caminho "Para os demais alunos" de uma etapa de setor vazia. A aba Fluxos SHALL ter uma linha por categoria, com o nome, o número de caminhos, a mini cadeia do caminho "Para os demais alunos" e a situação (publicado, rascunho, sem versão).
+
+#### Scenario: Categoria já com fluxo
+- **WHEN** o gestor abre "Novo fluxo"
+- **THEN** a lista de categorias não mostra as categorias que já têm fluxo
+
+### Requirement: Migração dos fluxos por abrangência
+A migração SHALL deixar cada categoria com no máximo um fluxo. Na versão nova publicada, os caminhos ficam nesta ordem:
+1. um caminho por fluxo de curso e semestre;
+2. um caminho por fluxo só de curso;
+3. por último, "Para os demais alunos", com as etapas do fluxo de todos os cursos.
+
+Os caminhos de 1 e 2 ficam ordenados pelo nome do curso e depois pelo semestre, e cada um tem as mesmas etapas e prazos do fluxo de origem. Se não havia fluxo de todos os cursos, o caminho "Para os demais alunos" copia o caminho "Para os demais alunos" do fluxo de "Não classificado". Todo chamado que apontava para um fluxo juntado SHALL apontar para a versão nova e para o caminho de origem, com a mesma etapa. O fluxo de todos os cursos que fica guarda os chamados dele na versão em que estão. O rascunho de todo fluxo da categoria, inclusive o do fluxo que fica, é descartado. Se uma categoria tiver mais de 9 fluxos de curso ou semestre publicados, a migração SHALL parar com uma mensagem que cita a categoria e a instituição, sem alterar dados.
+
+#### Scenario: Três fluxos de uma categoria
+- **WHEN** a categoria "Financeiro" tinha os fluxos "todos os cursos", "Direito" e "Direito, 1º semestre"
+- **THEN** depois da migração ela tem um fluxo com os caminhos "curso Direito e semestre 1", "curso Direito" e "Para os demais alunos", nesta ordem
+
+#### Scenario: Chamado numa etapa que não existe mais
+- **WHEN** um chamado aberto estava na etapa 3 de uma versão antiga do fluxo "Direito", e a vigente desse fluxo tem 2 etapas
+- **THEN** depois da migração o chamado continua no mesmo setor, com versão, caminho e etapa nulos (fora do fluxo)
+
+#### Scenario: Chamado aberto num fluxo de curso
+- **WHEN** um chamado aberto estava na etapa 2 do fluxo "Direito" de "Financeiro"
+- **THEN** depois da migração ele está na versão nova, no caminho "curso Direito", etapa 2, e sobe para a etapa 3 desse caminho
