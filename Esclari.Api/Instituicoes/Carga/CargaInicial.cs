@@ -7,7 +7,7 @@ public static class CargaInicial
 {
     public static async Task<Existentes> Existentes(EsclariDb db) =>
         new(await db.Setores.ToDictionaryAsync(s => s.Nome), await db.Categorias.ToDictionaryAsync(c => c.Nome),
-            (await db.Cursos.Select(c => c.Nome).ToListAsync()).ToHashSet(), (await db.Categorias.Where(c => db.Fluxos.Any(f => f.CategoriaId == c.Id && f.CursoId == null && f.Semestre == null)).Select(c => c.Nome).ToListAsync()).ToHashSet());
+            (await db.Cursos.Select(c => c.Nome).ToListAsync()).ToHashSet(), (await db.Categorias.Where(c => db.Fluxos.Any(f => f.CategoriaId == c.Id)).Select(c => c.Nome).ToListAsync()).ToHashSet());
 
     public static async Task<(int, int)> Gravar(EsclariDb db, ArquivoCarga arq, Existentes existentes, Plano plano, DateTime agora, string fuso, int mesesDeValidade, AuditoriaPlataforma? auditoria = null)
     {
@@ -22,8 +22,8 @@ public static class CargaInicial
         db.Cursos.AddRange(plano.Cursos);
         foreach (var (destino, categoria, setor) in plano.Regras)
         {
-            var fluxo = Fluxo.Criar(categoria.Id, null, null);
-            fluxo.SalvarRascunho([new EtapaFluxo.Dados(destino, setor?.Id, null, null, null)]);
+            var fluxo = Fluxo.Criar(categoria.Id);
+            fluxo.SalvarRascunho([Fluxo.CaminhoPadrao(new EtapaFluxo.Dados(destino, setor?.Id, null))]);
             fluxo.Publicar(agora);
             db.Fluxos.Add(fluxo);
         }

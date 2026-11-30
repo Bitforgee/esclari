@@ -7,62 +7,59 @@ namespace Esclari.Api.Tests;
 public class FluxoDominioTests
 {
     static readonly DateTime Agora = new(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc);
-    const long Curso = 5;
-    const int Semestre = 3;
 
-    static Fluxo UmFluxo(long? curso, int? semestre, bool publicado)
+    static EtapaFluxo.Dados Coordenacao() => new(DestinosEtapa.CoordenacaoCurso, null, null);
+
+    static CondicaoCaminho.Dados Se(string atributo, params string[] valores) => new(atributo, valores);
+
+    static CaminhoFluxo.Dados Caminho(CondicaoCaminho.Dados[] condicoes) => new(condicoes, [Coordenacao()]);
+
+    static Fluxo Publicado(params CaminhoFluxo.Dados[] caminhos)
     {
-        var fluxo = Fluxo.Criar(1, curso, semestre);
-        fluxo.SalvarRascunho([new EtapaFluxo.Dados(DestinosEtapa.CoordenacaoCurso, null, null, null, null)]);
-        if (publicado) Assert.Null(fluxo.Publicar(Agora));
+        var fluxo = Fluxo.Criar(1);
+        fluxo.SalvarRascunho(caminhos);
+        Assert.Null(fluxo.Publicar(Agora));
         return fluxo;
     }
 
-    static EtapaFluxo Etapa(string destino, long? setorId = null)
-    {
-        var fluxo = Fluxo.Criar(1, null, null);
-        fluxo.SalvarRascunho([new EtapaFluxo.Dados(destino, setorId, null, null, null)]);
-        fluxo.Publicar(Agora);
-        return fluxo.Vigente!.Etapas.Single();
-    }
+    static EtapaFluxo Etapa(string destino, long? setorId = null) =>
+        Publicado(Fluxo.CaminhoPadrao(new EtapaFluxo.Dados(destino, setorId, null))).Vigente!.CaminhoPadrao.Etapas.Single();
 
     static Setor UmSetor(long id, bool ativo) => Setor.Criar($"Setor {id}", ativo).ComId(id);
 
     static Contexto Ctx(long? coordenacao = null, long? lideranca = null) =>
         new(new Dictionary<long, Setor> { [1] = UmSetor(1, true), [2] = UmSetor(2, false), [7] = UmSetor(7, true), [9] = UmSetor(9, true) }, coordenacao, lideranca);
 
+    static VersaoFluxo Versao() => Publicado(
+        Caminho([Se(CondicaoCaminho.Curso, "5"), Se(CondicaoCaminho.Turno, "NOTURNO")]),
+        Caminho([Se(CondicaoCaminho.Semestre, "3", "4")]),
+        Caminho([Se(CondicaoCaminho.Modalidade, "EAD")]),
+        Fluxo.CaminhoPadrao(Coordenacao())).Vigente!;
+
     [Theory]
-    [InlineData(false, false, false, "nenhum")]
-    [InlineData(false, false, true, "todos")]
-    [InlineData(false, true, false, "curso")]
-    [InlineData(false, true, true, "curso")]
-    [InlineData(true, false, false, "semestre")]
-    [InlineData(true, false, true, "semestre")]
-    [InlineData(true, true, false, "semestre")]
-    [InlineData(true, true, true, "semestre")]
-    public void Escolhe_o_fluxo_mais_especifico(bool semestrePublicado, bool cursoPublicado, bool todosPublicado, string esperado)
+    [InlineData(5, 3, "NOTURNO", "EAD", 1)]
+    [InlineData(5, 3, "MATUTINO", "PRESENCIAL", 2)]
+    [InlineData(6, 4, "NOTURNO", "PRESENCIAL", 2)]
+    [InlineData(6, 1, "NOTURNO", "EAD", 3)]
+    [InlineData(5, 1, "MATUTINO", "PRESENCIAL", 4)]
+    [InlineData(5, 1, null, null, 4)]
+    [InlineData(5, 3, null, "EAD", 2)]
+    public void Primeiro_caminho_que_casa_vence_e_senao_o_padrao(long curso, int semestre, string? turno, string? modalidade, int esperado)
     {
-        var porNome = new Dictionary<string, Fluxo>
-        {
-            ["semestre"] = UmFluxo(Curso, Semestre, semestrePublicado),
-            ["curso"] = UmFluxo(Curso, null, cursoPublicado),
-            ["todos"] = UmFluxo(null, null, todosPublicado),
-        };
+        var caminho = RoteamentoDeFluxo.Caminho(Versao(), new RoteamentoDeFluxo.Aluno(curso, semestre, turno, modalidade));
 
-        var escolhido = Escolher(porNome.Values.Reverse(), Curso, Semestre);
-
-        Assert.Same(esperado == "nenhum" ? null : porNome[esperado], escolhido);
+        Assert.Equal((esperado, esperado == 4), (caminho.Ordem, caminho.Padrao));
     }
 
     [Fact]
-    public void Fluxo_de_outro_semestre_ou_curso_nao_vale()
+    public void Condicao_casa_por_AND_entre_atributos_e_OR_dentro_do_atributo()
     {
-        var outroSemestre = UmFluxo(Curso, 4, true);
-        var outroCurso = UmFluxo(6, null, true);
-        var todos = UmFluxo(null, null, true);
+        var versao = Publicado(Caminho([Se(CondicaoCaminho.Curso, "5", "6"), Se(CondicaoCaminho.Turno, "NOTURNO", "VESPERTINO")]), Fluxo.CaminhoPadrao(Coordenacao())).Vigente!;
 
-        Assert.Same(todos, Escolher([outroSemestre, outroCurso, todos], Curso, Semestre));
-        Assert.Null(Escolher([outroSemestre, outroCurso], Curso, Semestre));
+        Assert.False(RoteamentoDeFluxo.Caminho(versao, new(5, 1, "NOTURNO", null)).Padrao);
+        Assert.False(RoteamentoDeFluxo.Caminho(versao, new(6, 1, "VESPERTINO", null)).Padrao);
+        Assert.True(RoteamentoDeFluxo.Caminho(versao, new(7, 1, "NOTURNO", null)).Padrao);
+        Assert.True(RoteamentoDeFluxo.Caminho(versao, new(5, 1, "MATUTINO", null)).Padrao);
     }
 
     [Theory]
@@ -87,10 +84,8 @@ public class FluxoDominioTests
     [Fact]
     public void Lideranca_sem_conversa_nao_resolve_e_o_proximo_passo_a_pula()
     {
-        var fluxo = Fluxo.Criar(1, Curso, Semestre);
-        fluxo.SalvarRascunho([new(DestinosEtapa.LiderancaSemestre, null, null, null, null), new(DestinosEtapa.CoordenacaoCurso, null, null, null, null)]);
-        fluxo.Publicar(Agora);
-        var etapas = fluxo.Vigente!.Etapas;
+        var fluxo = Publicado(Fluxo.CaminhoPadrao(new(DestinosEtapa.LiderancaSemestre, null, null), new(DestinosEtapa.CoordenacaoCurso, null, null)));
+        var etapas = fluxo.Vigente!.CaminhoPadrao.Etapas;
         var contexto = Ctx(coordenacao: 7, lideranca: 9);
 
         Assert.Equal(SemConversa, Situacao(etapas[0], contexto, comLideranca: false).Motivo);
@@ -102,10 +97,8 @@ public class FluxoDominioTests
     [Fact]
     public void Proximo_pula_a_etapa_que_nao_resolve_e_acaba_sem_resolver()
     {
-        var fluxo = Fluxo.Criar(1, null, null);
-        fluxo.SalvarRascunho([new(DestinosEtapa.CoordenacaoCurso, null, null, null, null), new(DestinosEtapa.Setor, 2, null, null, null), new(DestinosEtapa.Setor, 1, null, null, null)]);
-        fluxo.Publicar(Agora);
-        var etapas = fluxo.Vigente!.Etapas;
+        var fluxo = Publicado(Fluxo.CaminhoPadrao(new(DestinosEtapa.CoordenacaoCurso, null, null), new(DestinosEtapa.Setor, 2, null), new(DestinosEtapa.Setor, 1, null)));
+        var etapas = fluxo.Vigente!.CaminhoPadrao.Etapas;
 
         Assert.Equal(3, Proximo(etapas, 0, Ctx(coordenacao: null), false)!.Etapa.Ordem);
         Assert.Equal(1, Proximo(etapas, 0, Ctx(coordenacao: 7), false)!.Etapa.Ordem);
@@ -115,14 +108,14 @@ public class FluxoDominioTests
     [Fact]
     public void Versao_publicada_numera_e_o_rascunho_descartado_some()
     {
-        var fluxo = UmFluxo(null, null, true);
+        var fluxo = Publicado(Fluxo.CaminhoPadrao(Coordenacao()));
         Assert.Equal(1, fluxo.Vigente!.Numero);
         Assert.Null(fluxo.Rascunho);
 
-        fluxo.SalvarRascunho([new(DestinosEtapa.Setor, 1, null, null, null), new(DestinosEtapa.CoordenacaoCurso, null, null, null, null)]);
+        fluxo.SalvarRascunho([Fluxo.CaminhoPadrao(new(DestinosEtapa.Setor, 1, null), new(DestinosEtapa.CoordenacaoCurso, null, null))]);
         Assert.Equal(2, fluxo.Rascunho!.Numero);
         Assert.Equal(1, fluxo.Vigente!.Numero);
-        Assert.Single(fluxo.Vigente.Etapas);
+        Assert.Single(fluxo.Vigente.CaminhoPadrao.Etapas);
 
         Assert.Null(fluxo.DescartarRascunho());
         Assert.Null(fluxo.Rascunho);

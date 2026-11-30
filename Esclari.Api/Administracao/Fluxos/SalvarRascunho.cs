@@ -1,42 +1,44 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Esclari.Api.Chamados.Consulta;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 
 namespace Esclari.Api.Administracao.Fluxos;
 
 public sealed record SalvarRascunho(long Id, SalvarRascunho.Entrada Corpo) : IRequest<IResult>
 {
-    public sealed record Entrada(List<EtapaEntrada>? Etapas);
+    public sealed record Entrada(List<CaminhoEntrada>? Caminhos);
 
-    public sealed record EtapaEntrada(string? Destino, long? SetorId, int? PrazoHoras, double? X, double? Y);
+    public sealed record CaminhoEntrada(List<CondicaoEntrada>? Condicoes, List<EtapaEntrada>? Etapas);
+
+    public sealed record CondicaoEntrada(string? Atributo, List<string>? Valores);
+
+    public sealed record EtapaEntrada(string? Destino, long? SetorId, int? PrazoHoras);
 
     public static void Mapear(RouteGroupBuilder g) =>
         g.MapPut("/fluxos/{id:long}/rascunho", (long id, SalvarRascunho.Entrada i, IMediator m) => m.Send(new SalvarRascunho(id, i)));
+
+    internal CaminhoFluxo.Dados[]? Dados() => Corpo.Caminhos?.Select(c => new CaminhoFluxo.Dados(
+        [.. (c.Condicoes ?? []).Select(x => new CondicaoCaminho.Dados(x.Atributo ?? "", x.Valores ?? []))],
+        [.. (c.Etapas ?? []).Select(e => new EtapaFluxo.Dados(e.Destino ?? "", e.SetorId, e.PrazoHoras))])).ToArray();
 }
 
 public sealed class SalvarRascunhoHandler(EsclariDb db) : IRequestHandler<SalvarRascunho, IResult>
 {
     public async ValueTask<IResult> Handle(SalvarRascunho m, CancellationToken ct)
     {
-        var fluxo = await db.Fluxos.Include(f => f.Versoes).ThenInclude(v => v.Etapas).FirstOrDefaultAsync(f => f.Id == m.Id);
+        var fluxo = await db.Fluxos.ComCaminhos().FirstOrDefaultAsync(f => f.Id == m.Id);
         if (fluxo is null) return ErrosDeAdmin.NaoEncontrado();
-        var etapas = m.Corpo.Etapas?.Select(e => new EtapaFluxo.Dados(e.Destino ?? "", e.SetorId, e.PrazoHoras, e.X, e.Y)).ToList();
-        var pedidos = Fluxo.SetoresPedidos(etapas);
+        var caminhos = m.Dados();
+        var pedidos = Fluxo.SetoresPedidos(caminhos);
         var ativos = (await db.Setores.Where(s => s.Ativo && s.CursoId == null && pedidos.Contains(s.Id)).Select(s => s.Id).ToListAsync()).ToHashSet();
-        if (Fluxo.Validar(etapas, ativos, await EhGeralDeNaoClassificado(fluxo)) is { } erro) return Problemas.Invalido(erro.Motivo, Campo(erro));
-        fluxo.SalvarRascunho(etapas!);
+        var cursosPedidos = Fluxo.CursosPedidos(caminhos);
+        var cursos = (await db.Cursos.Where(c => cursosPedidos.Contains(c.Id)).Select(c => c.Id).ToListAsync()).ToHashSet();
+        if (Fluxo.Validar(caminhos, ativos, cursos, await db.Categorias.AnyAsync(c => c.Id == fluxo.CategoriaId && c.Padrao)) is { } erro)
+            return Problemas.Invalido(erro.Motivo, "caminhos");
+        fluxo.SalvarRascunho(caminhos!);
         await db.SaveChangesAsync();
         return Results.Ok(FluxoResposta.VersaoResposta.De(fluxo.Rascunho));
     }
-
-    Task<bool> EhGeralDeNaoClassificado(Fluxo fluxo) =>
-        fluxo is { CursoId: null, Semestre: null } ? db.Categorias.AnyAsync(c => c.Id == fluxo.CategoriaId && c.Padrao) : Task.FromResult(false);
-
-    static string Campo(Invalido erro) => erro.Motivo switch
-    {
-        Fluxo.MotivoDestino or Fluxo.MotivoLideranca => "destino",
-        Fluxo.MotivoSetorAtivo or Fluxo.MotivoSetorSoDeSetor => "setorId",
-        Fluxo.MotivoPrazo => "prazoHoras",
-        _ => "etapas",
-    };
 }

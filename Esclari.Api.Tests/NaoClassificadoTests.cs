@@ -95,22 +95,20 @@ public class NaoClassificadoTests(EsclariFactory f) : IClassFixture<EsclariFacto
     }
 
     [Fact]
-    public async Task Gestor_cria_fluxo_de_nao_classificado_e_so_o_geral_exige_setor_no_fim()
+    public async Task Fluxo_de_nao_classificado_ja_existe_e_so_o_caminho_padrao_exige_setor_no_fim()
     {
         var m = await Montar();
         var admin = await f.Entrar(m.I, await f.Usuario(m.I, [Papeis.Administrador]));
+        var geral = await f.Db(m.I.Id, db => db.Fluxos.SingleAsync(x => x.CategoriaId == m.Padrao.Id));
+        object Caminho(object[] condicoes, string destino, long? setorId = null) => new { condicoes, etapas = new object[] { new { destino, setorId } } };
+        var semestre3 = new object[] { new { atributo = "SEMESTRE", valores = new[] { "3" } } };
 
-        var criado = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Padrao.Id, cursoId = m.Ads.Id, semestre = 3 });
-        var repetido = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Padrao.Id, cursoId = m.Ads.Id, semestre = 3 });
-        var id = (await criado.Json()).GetProperty("id").GetInt64();
-        var geral = await f.Db(m.I.Id, db => db.Fluxos.SingleAsync(x => x.CategoriaId == m.Padrao.Id && x.CursoId == null));
+        var repetido = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = m.Padrao.Id });
+        var padraoEmCoordenacao = await admin.PutAsJsonAsync($"/api/admin/fluxos/{geral.Id}/rascunho", new { caminhos = new[] { Caminho([], "COORDENACAO_CURSO") } });
+        var condicionalEmCoordenacao = await admin.PutAsJsonAsync($"/api/admin/fluxos/{geral.Id}/rascunho", new { caminhos = new[] { Caminho(semestre3, "COORDENACAO_CURSO"), Caminho([], "SETOR", m.Triagem.Id) } });
 
-        var doSemestre = await admin.PutAsJsonAsync($"/api/admin/fluxos/{id}/rascunho", new { etapas = new object[] { new { destino = "COORDENACAO_CURSO" } } });
-        var doGeral = await admin.PutAsJsonAsync($"/api/admin/fluxos/{geral.Id}/rascunho", new { etapas = new object[] { new { destino = "COORDENACAO_CURSO" } } });
-
-        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.OK, HttpStatusCode.BadRequest],
-            [criado.StatusCode, repetido.StatusCode, doSemestre.StatusCode, doGeral.StatusCode]);
-        Assert.Equal("O fluxo geral de \"Não classificado\" precisa terminar num setor.", (await doGeral.Json()).GetProperty("errors").GetProperty("etapas")[0].GetString());
+        Assert.Equal([HttpStatusCode.Conflict, HttpStatusCode.BadRequest, HttpStatusCode.OK], [repetido.StatusCode, padraoEmCoordenacao.StatusCode, condicionalEmCoordenacao.StatusCode]);
+        Assert.Equal("O fluxo geral de \"Não classificado\" precisa terminar num setor.", (await padraoEmCoordenacao.Json()).GetProperty("errors").GetProperty("caminhos")[0].GetString());
     }
 
     [Fact]
@@ -183,7 +181,7 @@ public class TriagemViraFluxoMigracaoTests
                 INSERT INTO chamado (instituicao_id, numero, conversa_id, setor_id) VALUES (1, 'ESC-000001', 1, 1);
                 """);
 
-            await Migrar(cs, null);
+            await Migrar(cs, "20261125181727_TriagemViraFluxo");
 
             Assert.Equal(["1,true,1,SETOR,1"], await Consultar(cs, """
                 SELECT f.categoria_id || ',' || (f.curso_id IS NULL AND f.semestre IS NULL) || ',' || v.numero || ',' || e.destino || ',' || e.setor_id

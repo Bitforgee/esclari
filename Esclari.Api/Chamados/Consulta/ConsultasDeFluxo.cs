@@ -7,6 +7,10 @@ namespace Esclari.Api.Chamados.Consulta;
 
 public static class ConsultasDeFluxo
 {
+    public static IQueryable<Fluxo> ComCaminhos(this IQueryable<Fluxo> fluxos) =>
+        fluxos.Include(f => f.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Condicoes)
+            .Include(f => f.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas);
+
     public static async Task<long?> Lideranca(EsclariDb db, long cursoId, int semestre, long alunoId) =>
         await db.Setores
             .Where(s => s.CursoId == cursoId && s.Semestre == semestre && s.Ativo
@@ -22,51 +26,47 @@ public static class ConsultasDeFluxo
 
     public static async Task<List<string>> CategoriasQueUsamOSetor(EsclariDb db, long setorId)
     {
-        var fluxos = await db.Fluxos.Include(f => f.Versoes).ThenInclude(v => v.Etapas).ToListAsync();
+        var fluxos = await db.Fluxos.ComCaminhos().ToListAsync();
         var categorias = fluxos.Where(f => UsaOSetor(f, setorId)).Select(f => f.CategoriaId).ToHashSet();
         return [.. (await db.Categorias.Where(c => categorias.Contains(c.Id)).Select(c => c.Nome).ToListAsync()).Distinct().Order()];
     }
 
-    public static Task<List<Fluxo>> Candidatos(EsclariDb db, long categoriaId, long cursoId) =>
-        db.Fluxos.Include(f => f.Versoes).ThenInclude(v => v.Etapas)
-            .Where(f => f.CategoriaId == categoriaId && (f.CursoId == null || f.CursoId == cursoId)).ToListAsync();
+    public static Task<Fluxo?> DaCategoria(EsclariDb db, long categoriaId) =>
+        db.Fluxos.ComCaminhos().FirstOrDefaultAsync(f => f.CategoriaId == categoriaId);
 
     public static async Task<Rota> Rotear(EsclariDb db, Categoria categoria, Matricula matricula, bool comLideranca)
     {
         var contexto = await CarregarContexto(db, matricula.CursoId, matricula.Semestre, matricula.UsuarioId);
-        if (!categoria.Padrao)
-        {
-            var fluxo = Escolher(await Candidatos(db, categoria.Id, matricula.CursoId), matricula.CursoId, matricula.Semestre);
-            if (fluxo is not null && Proximo(fluxo.Vigente!.Etapas, 0, contexto, comLideranca) is { } passo) return new Rota(fluxo, passo, passo.SetorId);
-        }
-        return await NaoClassificado(db, contexto, matricula.CursoId, matricula.Semestre, comLideranca);
+        var aluno = Aluno.De(matricula);
+        if (!categoria.Padrao && await DaCategoria(db, categoria.Id) is { Vigente: { } vigente } fluxo
+            && Proximo(Caminho(vigente, aluno).Etapas, 0, contexto, comLideranca) is { } passo)
+            return new Rota(fluxo, passo, passo.SetorId);
+        return await NaoClassificado(db, contexto, aluno, comLideranca);
     }
 
-    public static async Task<Rota> NaoClassificado(EsclariDb db, Contexto contexto, long cursoId, int semestre, bool comLideranca)
+    public static async Task<Rota> NaoClassificado(EsclariDb db, Contexto contexto, Aluno aluno, bool comLideranca)
     {
         var padrao = await db.Categorias.Where(c => c.Padrao).Select(c => c.Id).SingleAsync();
-        var fluxos = await Candidatos(db, padrao, cursoId);
-        if (Escolher(fluxos, cursoId, semestre) is { } escolhido && Proximo(escolhido.Vigente!.Etapas, 0, contexto, comLideranca) is { } primeiro)
-            return new Rota(escolhido, primeiro, primeiro.SetorId);
-        var geral = fluxos.FirstOrDefault(f => f.CursoId is null && f.Semestre is null && f.Vigente is not null)
-            ?? throw new InvalidOperationException("A instituição não tem o fluxo geral de Não classificado.");
-        var etapas = geral.Vigente!.Etapas;
-        return Proximo(etapas, 0, contexto, comLideranca) is { } passo
+        var geral = await DaCategoria(db, padrao);
+        var vigente = geral?.Vigente ?? throw new InvalidOperationException("A instituição não tem o fluxo geral de Não classificado.");
+        var escolhido = Caminho(vigente, aluno);
+        var passo = Proximo(escolhido.Etapas, 0, contexto, comLideranca) ?? Proximo(vigente.CaminhoPadrao.Etapas, 0, contexto, comLideranca);
+        return passo is not null
             ? new Rota(geral, passo, passo.SetorId)
-            : new Rota(null, null, etapas.MaxBy(e => e.Ordem)!.SetorId!.Value);
+            : new Rota(null, null, vigente.CaminhoPadrao.Etapas.MaxBy(e => e.Ordem)!.SetorId!.Value);
     }
 
     public static async Task<Passo?> Seguinte(EsclariDb db, Chamado chamado)
     {
-        if (chamado.VersaoFluxoId is not { } versao || chamado.EtapaOrdem is not { } ordem) return null;
-        var etapas = await db.EtapasFluxo.Where(e => e.VersaoFluxoId == versao && e.Ordem > ordem).ToListAsync();
+        if (chamado.CaminhoFluxoId is not { } caminho || chamado.EtapaOrdem is not { } ordem) return null;
+        var etapas = await db.EtapasFluxo.Where(e => e.CaminhoFluxoId == caminho && e.Ordem > ordem).ToListAsync();
         if (etapas.Count == 0) return null;
         var cursoId = await db.Matriculas.Where(m => m.Id == chamado.MatriculaId).Select(m => m.CursoId).SingleAsync();
         return Proximo(etapas, ordem, await CarregarContexto(db, cursoId), false);
     }
 
     public static Task<bool> TemEtapaSeguinte(EsclariDb db, Chamado chamado) =>
-        chamado.VersaoFluxoId is { } versao && chamado.EtapaOrdem is { } ordem
-            ? db.EtapasFluxo.AnyAsync(e => e.VersaoFluxoId == versao && e.Ordem > ordem)
+        chamado.CaminhoFluxoId is { } caminho && chamado.EtapaOrdem is { } ordem
+            ? db.EtapasFluxo.AnyAsync(e => e.CaminhoFluxoId == caminho && e.Ordem > ordem)
             : Task.FromResult(false);
 }

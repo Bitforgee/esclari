@@ -1,6 +1,8 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Esclari.Api.Chamados.Consulta;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 
 namespace Esclari.Api.Administracao.Fluxos;
 
@@ -13,7 +15,7 @@ public sealed class DescartarRascunhoHandler(EsclariDb db) : IRequestHandler<Des
 {
     public async ValueTask<IResult> Handle(DescartarRascunho m, CancellationToken ct)
     {
-        var fluxo = await db.Fluxos.Include(f => f.Versoes).ThenInclude(v => v.Etapas).FirstOrDefaultAsync(f => f.Id == m.Id);
+        var fluxo = await db.Fluxos.ComCaminhos().FirstOrDefaultAsync(f => f.Id == m.Id);
         if (fluxo is null || fluxo.DescartarRascunho() is not null) return ErrosDeAdmin.NaoEncontrado();
         await db.SaveChangesAsync();
         return Results.NoContent();

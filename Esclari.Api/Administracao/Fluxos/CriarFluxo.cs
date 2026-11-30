@@ -1,12 +1,13 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 
 namespace Esclari.Api.Administracao.Fluxos;
 
 public sealed record CriarFluxo(CriarFluxo.Entrada Corpo) : IRequest<IResult>
 {
-    public sealed record Entrada(long? CategoriaId, long? CursoId, int? Semestre);
+    public sealed record Entrada(long? CategoriaId);
 
     public static void Mapear(RouteGroupBuilder g) => g.MapPost("/fluxos", (CriarFluxo.Entrada i, IMediator m) => m.Send(new CriarFluxo(i)));
 }
@@ -15,23 +16,13 @@ public sealed class CriarFluxoHandler(EsclariDb db) : IRequestHandler<CriarFluxo
 {
     public async ValueTask<IResult> Handle(CriarFluxo m, CancellationToken ct)
     {
-        var i = m.Corpo;
-        if (await Validar(i) is { } erro) return erro;
-        if (await db.Fluxos.AnyAsync(f => f.CategoriaId == i.CategoriaId && f.CursoId == i.CursoId && f.Semestre == i.Semestre)) return Repetido();
-        var fluxo = Fluxo.Criar(i.CategoriaId!.Value, i.CursoId, i.Semestre);
+        var categoriaId = m.Corpo.CategoriaId;
+        if (!await db.Categorias.AnyAsync(c => c.Id == categoriaId)) return Problemas.Invalido("Escolha uma categoria da instituição.", "categoriaId");
+        if (await db.Fluxos.AnyAsync(f => f.CategoriaId == categoriaId)) return ErrosDeAdmin.Repetido("Esta categoria já tem um fluxo.");
+        var fluxo = Fluxo.Criar(categoriaId!.Value);
+        fluxo.SalvarRascunho([Fluxo.CaminhoPadrao(new EtapaFluxo.Dados(DestinosEtapa.Setor, null, null))]);
         db.Fluxos.Add(fluxo);
         await db.SaveChangesAsync();
         return Results.Created($"/api/admin/fluxos/{fluxo.Id}", FluxoResposta.De(fluxo));
-    }
-
-    static IResult Repetido() => ErrosDeAdmin.Repetido("Já existe um fluxo para esta categoria e esta abrangência.");
-
-    async Task<IResult?> Validar(CriarFluxo.Entrada i)
-    {
-        if (!await db.Categorias.AnyAsync(c => c.Id == i.CategoriaId)) return Problemas.Invalido("Escolha uma categoria da instituição.", "categoriaId");
-        if (i.Semestre is not null && i.CursoId is null) return Problemas.Invalido("O semestre só vale junto com o curso.", "semestre");
-        if (i.Semestre is < 1 or > 12) return Problemas.Invalido("O semestre deve ficar entre 1 e 12.", "semestre");
-        if (i.CursoId is not null && !await db.Cursos.AnyAsync(c => c.Id == i.CursoId)) return Problemas.Invalido("Escolha um curso da instituição.", "cursoId");
-        return null;
     }
 }

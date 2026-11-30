@@ -57,8 +57,8 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
         {
             var setor = await db.Setores.SingleAsync();
             Assert.Equal("Triagem", setor.Nome);
-            var geral = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync();
-            Assert.Equal((1, setor.Id), (geral.Vigente!.Numero, geral.Vigente.Etapas.Single().SetorId));
+            var geral = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas).SingleAsync();
+            Assert.Equal((1, setor.Id), (geral.Vigente!.Numero, geral.Vigente.CaminhoPadrao.Etapas.Single().SetorId));
             Assert.Equal("Não classificado", (await db.Categorias.SingleAsync()).Nome);
             var admin = await db.Usuarios.Include(u => u.Tipo).SingleAsync();
             Assert.Equal(cpf, admin.Cpf.Valor);
@@ -157,10 +157,10 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
             var curso = await db.Cursos.SingleAsync();
             Assert.Equal((await db.Setores.SingleAsync(s => s.Nome == "Coordenação ADS")).Id, curso.SetorCoordenacaoId);
             Assert.Equal(3, await db.Categorias.CountAsync());
-            var fluxos = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).ToListAsync();
+            var fluxos = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas).ToListAsync();
             Assert.Equal(3, fluxos.Count);
-            Assert.All(fluxos, x => Assert.Equal((null, null, 1, 1), (x.CursoId, x.Semestre, x.Vigente!.Numero, x.Vigente.Etapas.Count)));
-            var etapas = fluxos.Select(x => x.Vigente!.Etapas.Single()).ToList();
+            Assert.All(fluxos, x => Assert.Equal((1, 1, 1), (x.Vigente!.Numero, x.Vigente.Caminhos.Count, x.Vigente.CaminhoPadrao.Etapas.Count)));
+            var etapas = fluxos.Select(x => x.Vigente!.CaminhoPadrao.Etapas.Single()).ToList();
             Assert.Contains(etapas, e => e.Destino == "SETOR" && e.SetorId != null);
             Assert.Contains(etapas, e => e.Destino == "COORDENACAO_CURSO" && e.SetorId == null);
             var artigos = await db.Artigos.Include(a => a.Versoes).ToListAsync();

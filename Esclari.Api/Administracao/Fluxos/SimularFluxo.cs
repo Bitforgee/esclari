@@ -13,13 +13,13 @@ public sealed record SimularFluxo(long Id, SimularFluxo.Entrada Corpo) : IReques
     public const string Resolvida = "RESOLVIDA";
     public const string NaoResolvida = "NAO_RESOLVIDA";
 
-    public sealed record Entrada(string? Versao, long? CursoId, int? Semestre);
+    public sealed record Entrada(string? Versao, long? CursoId, int? Semestre, string? Turno = null, string? Modalidade = null);
 
-    public sealed record Resposta(IReadOnlyList<Resposta.DaEtapa> Etapas, string Inicial, Resposta.DoFluxo? Escolhido)
+    public sealed record Resposta(IReadOnlyList<Resposta.DaEtapa> Etapas, string Inicial, Resposta.DoCaminho Caminho)
     {
         public sealed record DaEtapa(int Ordem, string Destino, string? Setor, string Situacao, string? Motivo);
 
-        public sealed record DoFluxo(long Id, long? CursoId, int? Semestre);
+        public sealed record DoCaminho(int Ordem, bool Padrao);
     }
 
     public static void Mapear(RouteGroupBuilder g) =>
@@ -31,18 +31,17 @@ public sealed class SimularFluxoHandler(EsclariDb db) : IRequestHandler<SimularF
     public async ValueTask<IResult> Handle(SimularFluxo m, CancellationToken ct)
     {
         var i = m.Corpo;
-        var fluxo = await db.Fluxos.Include(f => f.Versoes).ThenInclude(v => v.Etapas).FirstOrDefaultAsync(f => f.Id == m.Id);
+        var fluxo = await db.Fluxos.ComCaminhos().FirstOrDefaultAsync(f => f.Id == m.Id);
         if (fluxo is null) return ErrosDeAdmin.NaoEncontrado();
         if (await Validar(i, fluxo) is { } erro) return erro;
 
         var versao = i.Versao == SimularFluxo.Rascunho ? fluxo.Rascunho! : fluxo.Vigente!;
-        var contexto = await ConsultasDeFluxo.CarregarContexto(db, i.CursoId!.Value, i.Semestre);
-        var etapas = versao.Etapas.OrderBy(e => e.Ordem).Select(e => Etapa(e, contexto)).ToList();
-        var primeira = RoteamentoDeFluxo.Proximo(versao.Etapas, 0, contexto, true);
-        var escolhido = RoteamentoDeFluxo.Escolher(await ConsultasDeFluxo.Candidatos(db, fluxo.CategoriaId, i.CursoId.Value), i.CursoId.Value, i.Semestre!.Value);
-        var inicial = primeira?.SetorId ?? (await ConsultasDeFluxo.NaoClassificado(db, contexto, i.CursoId.Value, i.Semestre!.Value, true)).SetorId;
-        return Results.Ok(new SimularFluxo.Resposta(etapas, contexto.Setores[inicial].Nome,
-            escolhido is null ? null : new SimularFluxo.Resposta.DoFluxo(escolhido.Id, escolhido.CursoId, escolhido.Semestre)));
+        var aluno = new RoteamentoDeFluxo.Aluno(i.CursoId!.Value, i.Semestre!.Value, i.Turno, i.Modalidade);
+        var caminho = RoteamentoDeFluxo.Caminho(versao, aluno);
+        var contexto = await ConsultasDeFluxo.CarregarContexto(db, aluno.CursoId, aluno.Semestre);
+        var etapas = caminho.Etapas.OrderBy(e => e.Ordem).Select(e => Etapa(e, contexto)).ToList();
+        var inicial = RoteamentoDeFluxo.Proximo(caminho.Etapas, 0, contexto, true)?.SetorId ?? (await ConsultasDeFluxo.NaoClassificado(db, contexto, aluno, true)).SetorId;
+        return Results.Ok(new SimularFluxo.Resposta(etapas, contexto.Setores[inicial].Nome, new(caminho.Ordem, caminho.Padrao)));
     }
 
     async Task<IResult?> Validar(SimularFluxo.Entrada i, Fluxo fluxo)
@@ -50,7 +49,14 @@ public sealed class SimularFluxoHandler(EsclariDb db) : IRequestHandler<SimularF
         if (i.Versao is not (SimularFluxo.Rascunho or SimularFluxo.Vigente)) return Problemas.Invalido("A versão deve ser RASCUNHO ou VIGENTE.", "versao");
         if ((i.Versao == SimularFluxo.Rascunho ? fluxo.Rascunho : fluxo.Vigente) is null) return Problemas.Invalido("O fluxo não tem essa versão.", "versao");
         if (i.Semestre is null or < 1 or > 12) return Problemas.Invalido("O semestre deve ficar entre 1 e 12.", "semestre");
+        if (ValidarPerfil(i) is { } perfil) return perfil;
         return i.CursoId is null || !await db.Cursos.AnyAsync(c => c.Id == i.CursoId) ? Problemas.Invalido("Escolha um curso da instituição.", "cursoId") : null;
+    }
+
+    static IResult? ValidarPerfil(SimularFluxo.Entrada i)
+    {
+        if (i.Turno is not null && !Matricula.Turnos.Contains(i.Turno)) return Problemas.Invalido(Fluxo.MotivoTurno, "turno");
+        return i.Modalidade is not null && !Matricula.Modalidades.Contains(i.Modalidade) ? Problemas.Invalido(Fluxo.MotivoModalidade, "modalidade") : null;
     }
 
     static SimularFluxo.Resposta.DaEtapa Etapa(EtapaFluxo e, RoteamentoDeFluxo.Contexto contexto)

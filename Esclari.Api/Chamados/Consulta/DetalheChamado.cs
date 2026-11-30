@@ -16,7 +16,10 @@ public sealed record DetalheChamado(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? PrazoPrimeiraRespostaEm = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ArtigoDaResposta = null)
 {
-    public sealed record DoFluxo(int Versao, int Etapa, int Total, string Destino, string Abrangencia);
+    public sealed record DoFluxo(int Versao, DoFluxo.DoCaminho Caminho, int Etapa, int Total, string Destino)
+    {
+        public sealed record DoCaminho(int Ordem, int Total);
+    }
 
     public sealed record DaMatricula(string? Numero, string Curso, int Semestre);
 
@@ -67,9 +70,6 @@ public sealed record DetalheChamado(
             ? AtrasoDoChamado.PrevisaoDaPrimeiraResposta(c.Estado, c.CriadoEm, AtrasoDoChamado.RespondidoPelaEquipe(c.SolicitanteId, mensagens.Select(m => new AtrasoDoChamado.Mensagem(m.AutorId, m.Tipo))), prazos.Metas)
             : null;
 
-    public static string Abrangencia(string? curso, int? semestre) =>
-        curso is null ? "Todos os cursos" : semestre is null ? curso : $"{curso}, {semestre}º semestre";
-
     static IReadOnlyList<object> LinhasDaTranscricao(List<LinhaDaTranscricao> transcricao, bool equipe, DaEquipe daEquipe) =>
         [.. transcricao.Select(m => equipe
             ? (object)new TranscricaoDaEquipe(m.Autor, m.Texto, m.CriadaEm, daEquipe.Fontes.GetValueOrDefault(m.Id), m.Autor == MensagemConversa.AutorAluno ? m.Anexos : null)
@@ -87,9 +87,9 @@ public sealed record DetalheChamado(
 
     static async Task<DoFluxo?> DoFluxoDoChamado(EsclariDb db, Chamado c, bool equipe)
     {
-        if (!equipe || c.VersaoFluxoId is not { } versaoId || c.EtapaOrdem is not { } ordem) return null;
-        var fluxo = await LerFluxo(db, versaoId, ordem);
-        return new DoFluxo(fluxo.Versao, ordem, fluxo.Total, fluxo.Destino, Abrangencia(fluxo.Curso, fluxo.Semestre));
+        if (!equipe || c.CaminhoFluxoId is not { } caminhoId || c.EtapaOrdem is not { } ordem) return null;
+        var fluxo = await LerFluxo(db, caminhoId, ordem);
+        return new DoFluxo(fluxo.Versao, new(fluxo.CaminhoOrdem, fluxo.TotalDeCaminhos), ordem, fluxo.Total, fluxo.Destino);
     }
 
     static async Task<DaEquipe> Equipe(EsclariDb db, Chamado c, Cabecalho cabecalho, List<LinhaDaTranscricao> transcricao, bool completa)

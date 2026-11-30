@@ -34,7 +34,7 @@ public class IndicadoresCalculoTests
     [Fact]
     public void Subida_nao_derruba_o_roteamento_correto()
     {
-        var subiu = Esclari.Api.Dados.Chamados.Chamado.Abrir(new("ESC-000001", "Duvida", null, new(1, 100, 3, 4), new(CatSecretaria, "IA", Triagem, VersaoFluxoId: 5, EtapaOrdem: 1)), Base);
+        var subiu = Esclari.Api.Dados.Chamados.Chamado.Abrir(new("ESC-000001", "Duvida", null, new(1, 100, 3, 4), new(CatSecretaria, "IA", Triagem, new Esclari.Api.Dados.Chamados.Chamado.NaEtapa(5, 6, 1))), Base);
         subiu.Assumir(Atendente, null, "Ana", Base.AddHours(1));
         subiu.Subir(Atendente, new(Financeiro, "Líderes", "Coordenação", "Ana"), 2, "A coordenação resolve", Base.AddHours(2));
         subiu.Resolver(Atendente, "Beto", "Resolvido pela coordenação.", Base.AddHours(3));

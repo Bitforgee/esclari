@@ -303,8 +303,8 @@ public class OrdemDasRecusasTests(EsclariFactory f) : IClassFixture<EsclariFacto
             ("POST", "/api/admin/respostas-prontas", new { setorId = triagem.Id, titulo = "", texto = "" }, "titulo"),
             ("PUT", $"/api/admin/respostas-prontas/{resposta}", new { setorId = triagem.Id, titulo = "", texto = "" }, "titulo"),
             ("POST", "/api/admin/fluxos", new { categoriaId = 999999 }, "categoriaId"),
-            ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { etapas = new object[] { } }, "etapas"),
-            ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { etapas = new[] { new { destino = "X" } } }, "destino"),
+            ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { caminhos = new object[] { } }, "caminhos"),
+            ("PUT", $"/api/admin/fluxos/{fluxo}/rascunho", new { caminhos = new[] { new { condicoes = Array.Empty<object>(), etapas = new[] { new { destino = "X" } } } } }, "caminhos"),
         })
             await Recusa400(await Enviar(admin, metodo, rota, corpo), campo, $"{metodo} {rota} {campo}");
 

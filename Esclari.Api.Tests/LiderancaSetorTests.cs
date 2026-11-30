@@ -110,8 +110,8 @@ public class LiderancaSetorTests(EsclariFactory f) : IClassFixture<EsclariFactor
         var duvida = await f.Categoria(m.I, "Dúvida");
         var fluxo = (await (await m.Admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = duvida.Id })).Json()).GetProperty("id").GetInt64();
 
-        var etapa = await m.Admin.PutAsJsonAsync($"/api/admin/fluxos/{fluxo}/rascunho", new { etapas = new[] { new { destino = "SETOR", setorId = (long?)lideranca.Id, prazoHoras = (int?)null, x = (double?)null, y = (double?)null } } });
-        await Recusa400(etapa, "setorId", "etapa SETOR");
+        var etapa = await m.Admin.PutAsJsonAsync($"/api/admin/fluxos/{fluxo}/rascunho", new { caminhos = new[] { new { condicoes = Array.Empty<object>(), etapas = new[] { new { destino = "SETOR", setorId = (long?)lideranca.Id, prazoHoras = (int?)null } } } } });
+        await Recusa400(etapa, "caminhos", "etapa SETOR");
         await Recusa400(await m.Admin.PostAsJsonAsync("/api/admin/cursos", new { nome = "Direito", setorCoordenacaoId = lideranca.Id }), "setorCoordenacaoId", "criar curso");
         await Recusa400(await m.Admin.PutAsJsonAsync($"/api/admin/cursos/{m.Ads.Id}", new { nome = "ADS", setorCoordenacaoId = lideranca.Id }), "setorCoordenacaoId", "alterar curso");
 

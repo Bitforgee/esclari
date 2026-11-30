@@ -492,16 +492,13 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var (i, admin) = await Admin.Criar(f);
         var categoria = await f.Categoria(i, "Boleto");
-        var curso = await f.Db(i.Id, async db => { var c = Curso.Criar("ADS"); db.Cursos.Add(c); await db.SaveChangesAsync(); return c; });
 
         var primeira = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = categoria.Id });
         var segunda = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = categoria.Id });
-        var doCurso = await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = categoria.Id, cursoId = curso.Id });
 
         Assert.Equal(HttpStatusCode.Created, primeira.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, segunda.StatusCode);
-        Assert.Equal(HttpStatusCode.Created, doCurso.StatusCode);
-        Assert.Equal(2, await f.Db(i.Id, db => db.Fluxos.CountAsync(x => x.CategoriaId == categoria.Id)));
+        Assert.Equal(1, await f.Db(i.Id, db => db.Fluxos.CountAsync(x => x.CategoriaId == categoria.Id)));
     }
 
     [Fact]
@@ -511,10 +508,11 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var categoria = await f.Categoria(i, "Boleto");
         var id = (await (await admin.PostAsJsonAsync("/api/admin/fluxos", new { categoriaId = categoria.Id })).Json()).GetProperty("id").GetInt64();
 
-        var r = await admin.PutAsJsonAsync($"/api/admin/fluxos/{id}/rascunho", new { etapas = new[] { new { destino = "SETOR" } } });
+        var r = await admin.PutAsJsonAsync($"/api/admin/fluxos/{id}/rascunho", new { caminhos = new[] { new { condicoes = Array.Empty<object>(), etapas = new[] { new { destino = "SETOR" } } } } });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal(0, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync(v => v.FluxoId == id)));
+        Assert.Equal(1, await f.Db(i.Id, db => db.VersoesFluxo.CountAsync(v => v.FluxoId == id)));
+        Assert.Null(await f.Db(i.Id, db => db.EtapasFluxo.Where(e => db.VersoesFluxo.Any(v => v.Id == e.VersaoFluxoId && v.FluxoId == id)).Select(e => e.SetorId).SingleAsync()));
     }
 
     [Fact]
@@ -553,8 +551,7 @@ public class CadastroTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             ("cursos", "nome", new { nome = new string('c', 201) }),
             ("cursos", "setorCoordenacaoId", new { nome = "Direito", setorCoordenacaoId = 999999 }),
             ("fluxos", "categoriaId", new { categoriaId = 999999 }),
-                        ("fluxos", "semestre", new { categoriaId = categoria.Id, semestre = 3 }),
-            ("fluxos", "cursoId", new { categoriaId = categoria.Id, cursoId = 999999 }),
+            ("fluxos", "categoriaId", new { categoriaId = (long?)null }),
             ("respostas-prontas", "setorId", new { setorId = 999999, titulo = "Boleto", texto = "x" }),
             ("respostas-prontas", "titulo", new { setorId = setor.Id, titulo = " ", texto = "x" }),
             ("respostas-prontas", "titulo", new { setorId = setor.Id, titulo = new string('t', 201), texto = "x" }),

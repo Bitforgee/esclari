@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 using Esclari.Api.Tests.Infra;
 using static Esclari.Api.Tests.Infra.SementeAtendimento;
 
@@ -27,11 +28,11 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         return new Mundo(i, admin, await f.Categoria(i, "Dúvida"), ads, direito, await f.Setor(i, "Financeiro"), await f.Setor(i, "Biblioteca"), coordAds);
     }
 
-    static Task<HttpResponseMessage> Simular(HttpClient admin, long fluxo, string versao, long cursoId, int semestre) =>
-        admin.PostAsJsonAsync($"/api/admin/fluxos/{fluxo}/simular", new { versao, cursoId, semestre });
+    static Task<HttpResponseMessage> Simular(HttpClient admin, long fluxo, string versao, long cursoId, int semestre, string? turno = null, string? modalidade = null) =>
+        admin.PostAsJsonAsync($"/api/admin/fluxos/{fluxo}/simular", new { versao, cursoId, semestre, turno, modalidade });
 
     async Task<int[]> Contagens(Mundo m) => await f.Db(m.I.Id, async db =>
-        new[] { await db.Chamados.CountAsync(), await db.Fluxos.CountAsync(), await db.VersoesFluxo.CountAsync(), await db.EtapasFluxo.CountAsync() });
+        new[] { await db.Chamados.CountAsync(), await db.Fluxos.CountAsync(), await db.VersoesFluxo.CountAsync(), await db.CaminhosFluxo.CountAsync(), await db.EtapasFluxo.CountAsync() });
 
     [Fact]
     public async Task Simula_sem_gravar()
@@ -48,8 +49,8 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         Assert.Equal([(1, "SETOR", "Financeiro", "RESOLVIDA"), (2, "COORDENACAO_CURSO", "Coordenação ADS", "RESOLVIDA")],
             etapas.Select(e => (e.GetProperty("ordem").GetInt32(), e.GetProperty("destino").GetString(), e.GetProperty("setor").GetString(), e.GetProperty("situacao").GetString())));
         Assert.Equal("Financeiro", j.GetProperty("inicial").GetString());
-        var escolhido = j.GetProperty("escolhido");
-        Assert.Equal((fluxo.Id, m.Ads.Id, 3), (escolhido.GetProperty("id").GetInt64(), escolhido.GetProperty("cursoId").GetInt64(), escolhido.GetProperty("semestre").GetInt32()));
+        var caminho = j.GetProperty("caminho");
+        Assert.Equal((1, false), (caminho.GetProperty("ordem").GetInt32(), caminho.GetProperty("padrao").GetBoolean()));
         Assert.Equal(antes, await Contagens(m));
     }
 
@@ -65,7 +66,7 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
         Assert.Equal(HttpStatusCode.OK, rascunho.StatusCode);
         var j = await rascunho.Json();
         Assert.Equal("Biblioteca", j.GetProperty("inicial").GetString());
-        Assert.Equal(JsonValueKind.Null, j.GetProperty("escolhido").ValueKind);
+        Assert.Equal((1, true), (j.GetProperty("caminho").GetProperty("ordem").GetInt32(), j.GetProperty("caminho").GetProperty("padrao").GetBoolean()));
         Assert.Equal(HttpStatusCode.BadRequest, vigente.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Simular(m.Admin, fluxo.Id, "OUTRA", m.Ads.Id, 1)).StatusCode);
     }
@@ -85,23 +86,40 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
     }
 
     [Fact]
+    public async Task Informa_o_caminho_que_vale_pelo_turno()
+    {
+        var m = await Montar();
+        var fluxo = await f.Caminhos(m.I, m.Duvida, true,
+            Caminho([Se(CondicaoCaminho.Turno, "NOTURNO")], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)), Caminho([], Etapa(DestinosEtapa.Setor, m.Biblioteca.Id)));
+
+        var noturno = await (await Simular(m.Admin, fluxo.Id, "VIGENTE", m.Ads.Id, 3, turno: "NOTURNO")).Json();
+        var semTurno = await (await Simular(m.Admin, fluxo.Id, "VIGENTE", m.Ads.Id, 3)).Json();
+
+        Assert.Equal((1, false, "Financeiro"), (noturno.GetProperty("caminho").GetProperty("ordem").GetInt32(), noturno.GetProperty("caminho").GetProperty("padrao").GetBoolean(), noturno.GetProperty("inicial").GetString()));
+        Assert.Equal((2, true, "Biblioteca"), (semTurno.GetProperty("caminho").GetProperty("ordem").GetInt32(), semTurno.GetProperty("caminho").GetProperty("padrao").GetBoolean(), semTurno.GetProperty("inicial").GetString()));
+    }
+
+    [Fact]
     public async Task Simulacao_igual_a_transferencia_real()
     {
         var m = await Montar();
-        await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.CoordenacaoCurso), Etapa(DestinosEtapa.Setor, m.Financeiro.Id));
-        await f.Fluxo(m.I, m.Duvida, m.Ads.Id, null, Etapa(DestinosEtapa.CoordenacaoCurso));
-        await f.Fluxo(m.I, m.Duvida, m.Ads.Id, 3, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id), Etapa(DestinosEtapa.CoordenacaoCurso));
-        var todos = await f.Db(m.I.Id, db => db.Fluxos.SingleAsync(x => x.CursoId == null && x.CategoriaId == m.Duvida.Id));
-        var alunos = new (Curso curso, int semestre)[] { (m.Ads, 3), (m.Ads, 5), (m.Ads, 1), (m.Direito, 3), (m.Direito, 12), (m.Direito, 1) };
+        var fluxo = await f.Caminhos(m.I, m.Duvida, true,
+            Caminho([Se(CondicaoCaminho.Curso, m.Ads.Id), Se(CondicaoCaminho.Semestre, 3)], Etapa(DestinosEtapa.Setor, m.Biblioteca.Id), Etapa(DestinosEtapa.CoordenacaoCurso)),
+            Caminho([Se(CondicaoCaminho.Curso, m.Ads.Id)], Etapa(DestinosEtapa.CoordenacaoCurso)),
+            Caminho([Se(CondicaoCaminho.Turno, "NOTURNO"), Se(CondicaoCaminho.Modalidade, "EAD", "PRESENCIAL")], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)),
+            Caminho([], Etapa(DestinosEtapa.CoordenacaoCurso), Etapa(DestinosEtapa.Setor, m.Financeiro.Id)));
+        var alunos = new (Curso curso, int semestre, string? turno, string? modalidade)[]
+        {
+            (m.Ads, 3, null, null), (m.Ads, 5, "NOTURNO", "EAD"), (m.Ads, 1, null, null), (m.Direito, 3, "NOTURNO", "EAD"), (m.Direito, 12, "NOTURNO", "SEMIPRESENCIAL"), (m.Direito, 1, null, "EAD"),
+        };
 
-        foreach (var (curso, semestre) in alunos)
+        foreach (var (curso, semestre, turno, modalidade) in alunos)
         {
             var aluno = await f.AlunoLogado(m.I);
             await f.Db(m.I.Id, db => db.Matriculas.Where(x => x.UsuarioId == aluno.Usuario.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.CursoId, curso.Id).SetProperty(x => x.Semestre, semestre)));
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.CursoId, curso.Id).SetProperty(x => x.Semestre, semestre).SetProperty(x => x.Turno, turno).SetProperty(x => x.Modalidade, modalidade)));
 
-            var escolhido = (await (await Simular(m.Admin, todos.Id, "VIGENTE", curso.Id, semestre)).Json()).GetProperty("escolhido").GetProperty("id").GetInt64();
-            var inicial = (await (await Simular(m.Admin, escolhido, "VIGENTE", curso.Id, semestre)).Json()).GetProperty("inicial").GetString();
+            var inicial = (await (await Simular(m.Admin, fluxo.Id, "VIGENTE", curso.Id, semestre, turno, modalidade)).Json()).GetProperty("inicial").GetString();
             f.Llm.Devolver(new { tipo = "pergunta", texto = "Pode detalhar?", categoriaId = m.Duvida.Id });
             var conversa = (await (await aluno.Cliente.PostAsJsonAsync("/api/conversas", new { mensagem = "ajuda" })).Json()).GetProperty("conversaId").GetInt64();
             var real = (await (await aluno.Cliente.PostAsJsonAsync($"/api/conversas/{conversa}/transferir", new { })).Json()).GetProperty("setor").GetString();

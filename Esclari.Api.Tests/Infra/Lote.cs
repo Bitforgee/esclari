@@ -15,10 +15,10 @@ public static class Lote
                 RETURNING id)
             INSERT INTO chamado (instituicao_id, numero, conversa_id, solicitante_id, matricula_id, semestre, titulo, resumo, categoria_id, categoria_original_id,
                 origem_categoria, setor_id, responsavel_id, estado, motivo_fechamento, reaberturas, encaminhamentos, criado_em, resolvido_em, fechado_em,
-                aguardando_desde, lembrete_em, versao_fluxo_id, etapa_ordem, etapa_desde, numero_original)
+                aguardando_desde, lembrete_em, versao_fluxo_id, caminho_fluxo_id, etapa_ordem, etapa_desde, numero_original)
             SELECT b.instituicao_id, 'LOTE-' || lpad(n.id::text, 9, '0'), n.id, b.solicitante_id, b.matricula_id, b.semestre, b.titulo, b.resumo, b.categoria_id, b.categoria_original_id,
                 b.origem_categoria, b.setor_id, b.responsavel_id, b.estado, b.motivo_fechamento, b.reaberturas, b.encaminhamentos, b.criado_em, b.resolvido_em, b.fechado_em,
-                b.aguardando_desde, b.lembrete_em, b.versao_fluxo_id, b.etapa_ordem, b.etapa_desde, b.numero_original
+                b.aguardando_desde, b.lembrete_em, b.versao_fluxo_id, b.caminho_fluxo_id, b.etapa_ordem, b.etapa_desde, b.numero_original
             FROM novas n CROSS JOIN base b
             """));
 

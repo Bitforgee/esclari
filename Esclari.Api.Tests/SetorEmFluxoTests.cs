@@ -46,8 +46,8 @@ public class SetorEmFluxoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var antigo = await f.Fluxo(m.I, await f.Categoria(m.I, "Versão antiga"), null, null, Etapa(DestinosEtapa.Setor, secretaria.Id));
         await f.Db(m.I.Id, async db =>
         {
-            var fluxo = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync(x => x.Id == antigo.Id);
-            fluxo.SalvarRascunho([Etapa(DestinosEtapa.CoordenacaoCurso)]);
+            var fluxo = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas).SingleAsync(x => x.Id == antigo.Id);
+            fluxo.SalvarRascunho([Esclari.Api.Dados.Fluxos.Fluxo.CaminhoPadrao(Etapa(DestinosEtapa.CoordenacaoCurso))]);
             fluxo.Publicar(f.Relogio.GetUtcNow().UtcDateTime);
             await db.SaveChangesAsync();
         });

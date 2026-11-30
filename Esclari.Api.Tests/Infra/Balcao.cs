@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
+using Esclari.Api.Chamados.Consulta;
+using Esclari.Api.Dados.Fluxos;
 
 namespace Esclari.Api.Tests.Infra;
 
@@ -102,23 +104,46 @@ public static class SementeAtendimento
     public static Task<Fluxo> Regra(this EsclariFactory f, Instituicao i, Categoria c, Setor? setor) =>
         f.Fluxo(i, c, null, null, setor is null ? Etapa(DestinosEtapa.CoordenacaoCurso) : Etapa(DestinosEtapa.Setor, setor.Id));
 
-    public static EtapaFluxo.Dados Etapa(string destino, long? setorId = null, int? prazoHoras = null, double? x = null, double? y = null) =>
-        new(destino, setorId, prazoHoras, x, y);
+    public static EtapaFluxo.Dados Etapa(string destino, long? setorId = null, int? prazoHoras = null) =>
+        new(destino, setorId, prazoHoras);
+
+    public static CondicaoCaminho.Dados Se(string atributo, params object[] valores) =>
+        new(atributo, [.. valores.Select(v => v.ToString()!)]);
+
+    public static CaminhoFluxo.Dados Caminho(CondicaoCaminho.Dados[] condicoes, params EtapaFluxo.Dados[] etapas) => new(condicoes, etapas);
 
     public static Task<Fluxo> Fluxo(this EsclariFactory f, Instituicao i, Categoria c, long? cursoId, int? semestre, params EtapaFluxo.Dados[] etapas) =>
         f.Fluxo(i, c, cursoId, semestre, true, etapas);
 
     public static Task<Fluxo> Fluxo(this EsclariFactory f, Instituicao i, Categoria c, long? cursoId, int? semestre, bool publicar, params EtapaFluxo.Dados[] etapas) =>
+        f.Gravar(i, c, publicar, (atuais, triagemId) => Mesclar(atuais,
+            new CaminhoFluxo.Dados(cursoId is null ? [] : [Se(CondicaoCaminho.Curso, cursoId), .. semestre is null ? Array.Empty<CondicaoCaminho.Dados>() : [Se(CondicaoCaminho.Semestre, semestre)]], etapas), triagemId));
+
+    public static Task<Fluxo> Caminhos(this EsclariFactory f, Instituicao i, Categoria c, bool publicar, params CaminhoFluxo.Dados[] caminhos) =>
+        f.Gravar(i, c, publicar, (_, _) => [.. caminhos]);
+
+    static Task<Fluxo> Gravar(this EsclariFactory f, Instituicao i, Categoria c, bool publicar, Func<List<CaminhoFluxo.Dados>, long, List<CaminhoFluxo.Dados>> montar) =>
         f.Db(i.Id, async db =>
         {
-            var geral = c.Padrao && cursoId is null && semestre is null
-                ? await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Etapas).SingleAsync(x => x.CategoriaId == c.Id && x.CursoId == null && x.Semestre == null)
-                : null;
-            var fluxo = geral ?? Esclari.Api.Dados.Fluxos.Fluxo.Criar(c.Id, cursoId, semestre);
-            fluxo.SalvarRascunho(etapas);
+            var existente = await db.Fluxos.ComCaminhos().FirstOrDefaultAsync(x => x.CategoriaId == c.Id);
+            var fluxo = existente ?? Esclari.Api.Dados.Fluxos.Fluxo.Criar(c.Id);
+            var atuais = (fluxo.Rascunho ?? fluxo.Vigente)?.Caminhos.OrderBy(x => x.Ordem).Select(x => new CaminhoFluxo.Dados(
+                [.. x.ValoresPorAtributo().Select(g => new CondicaoCaminho.Dados(g.Key, [.. g]))], [.. x.Etapas.OrderBy(e => e.Ordem).Select(e => new EtapaFluxo.Dados(e.Destino, e.SetorId, e.PrazoHoras))])).ToList() ?? [];
+            var triagem = await db.Setores.SingleAsync(s => s.Nome == "Triagem");
+            fluxo.SalvarRascunho(montar(atuais, triagem.Id));
             if (publicar) fluxo.Publicar(f.Relogio.GetUtcNow().UtcDateTime);
-            if (geral is null) db.Fluxos.Add(fluxo);
+            if (existente is null) db.Fluxos.Add(fluxo);
             await db.SaveChangesAsync();
             return fluxo;
         });
+
+    static List<CaminhoFluxo.Dados> Mesclar(List<CaminhoFluxo.Dados> atuais, CaminhoFluxo.Dados novo, long triagemId)
+    {
+        var padrao = atuais.LastOrDefault(c => c.Condicoes.Count == 0);
+        var condicionais = atuais.Where(c => c.Condicoes.Count > 0).ToList();
+        if (novo.Condicoes.Count == 0) padrao = novo;
+        else if (novo.Condicoes.Any(x => x.Atributo == CondicaoCaminho.Semestre)) condicionais.Insert(0, novo);
+        else condicionais.Insert(condicionais.Count(x => x.Condicoes.Any(y => y.Atributo == CondicaoCaminho.Semestre)), novo);
+        return [.. condicionais, padrao ?? new CaminhoFluxo.Dados([], [new EtapaFluxo.Dados(DestinosEtapa.Setor, triagemId, null)])];
+    }
 }

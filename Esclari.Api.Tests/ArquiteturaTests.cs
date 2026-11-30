@@ -14,7 +14,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 {
     static readonly string[] TabelasDaInstituicao =
     [
-        "usuario", "usuario_papel", "tipo_usuario", "tipo_usuario_funcao", "setor", "atendente_setor", "curso", "matricula", "categoria", "fluxo", "versao_fluxo", "etapa_fluxo",
+        "usuario", "usuario_papel", "tipo_usuario", "tipo_usuario_funcao", "setor", "atendente_setor", "curso", "matricula", "categoria", "fluxo", "versao_fluxo", "caminho_fluxo", "condicao_caminho", "etapa_fluxo",
         "artigo", "versao_artigo", "token_acesso", "codigo_recuperacao", "conversa", "mensagem_conversa", "citacao_artigo", "chamado",
         "mensagem_chamado", "anexo", "anexo_conversa", "evento_chamado", "resposta_pronta", "email_saida",
         "documento", "versao_documento", "trecho_fonte", "subscricao_push", "push_saida", "imagem_instituicao", "plataforma_moodle", "vinculo_moodle", "lti_lancamento", "token_mcp", "aviso_validade", "configuracao_ia",
@@ -707,7 +707,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         ["Trechos"] = ["TrechoFonte"],
         ["Usuarios"] = ["Usuario", "UsuarioPapel", "Matricula", "TokenAcesso", "CodigoRecuperacao", "AtendenteSetor", "TipoDeUsuario", "FuncaoDoTipo"],
         ["Cadastros"] = ["Setor", "Curso", "Categoria", "RespostaPronta"],
-        ["Fluxos"] = ["Fluxo", "VersaoFluxo", "EtapaFluxo"],
+        ["Fluxos"] = ["Fluxo", "VersaoFluxo", "CaminhoFluxo", "CondicaoCaminho", "EtapaFluxo"],
         ["Emails"] = ["EmailSaida"],
         ["Push"] = ["SubscricaoPush", "PushSaida"],
         ["Moodle"] = ["PlataformaMoodle", "VinculoMoodle", "LtiLancamento"],
@@ -723,7 +723,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     {
         var modelo = await f.Db(null, db => Task.FromResult(db.Model));
         var tipos = modelo.GetEntityTypes().Select(e => e.ClrType).ToList();
-        Assert.Equal(41, tipos.Count);
+        Assert.Equal(43, tipos.Count);
         Assert.Equal(EntidadesPorPasta.Values.SelectMany(n => n).Order(), tipos.Select(t => t.Name).Order());
         foreach (var (pasta, nomes) in EntidadesPorPasta)
             foreach (var nome in nomes)
@@ -877,7 +877,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var esperado = new Dictionary<string, int>
         {
             ["Conhecimento/BuscarFontes.cs"] = 2, ["Conhecimento/CitacoesDeFontes.cs"] = 2,
-            ["Dados/Mapeamento/AvisoValidadeMapeamento.cs"] = 1, ["Dados/Mapeamento/CategoriaMapeamento.cs"] = 1, ["Dados/Mapeamento/ChamadoMapeamento.cs"] = 1, ["Dados/Mapeamento/CodigoRecuperacaoMapeamento.cs"] = 1, ["Dados/Mapeamento/CursoMapeamento.cs"] = 1,
+            ["Dados/Mapeamento/AvisoValidadeMapeamento.cs"] = 1, ["Dados/Mapeamento/CaminhoFluxoMapeamento.cs"] = 1, ["Dados/Mapeamento/CategoriaMapeamento.cs"] = 1, ["Dados/Mapeamento/ChamadoMapeamento.cs"] = 1, ["Dados/Mapeamento/CodigoRecuperacaoMapeamento.cs"] = 1, ["Dados/Mapeamento/CondicaoCaminhoMapeamento.cs"] = 1, ["Dados/Mapeamento/CursoMapeamento.cs"] = 1,
             ["Dados/Mapeamento/EtapaFluxoMapeamento.cs"] = 1, ["Dados/Mapeamento/FluxoMapeamento.cs"] = 1, ["Dados/Mapeamento/MatriculaMapeamento.cs"] = 1,
             ["Dados/Mapeamento/RespostaProntaMapeamento.cs"] = 1, ["Dados/Mapeamento/SetorMapeamento.cs"] = 2, ["Dados/Mapeamento/UsuarioMapeamento.cs"] = 2,
             ["Dados/Mapeamento/TipoDeUsuarioMapeamento.cs"] = 2, ["Dados/Mapeamento/UsuarioPapelMapeamento.cs"] = 1, ["Dados/Mapeamento/VersaoArtigoMapeamento.cs"] = 1, ["Dados/Mapeamento/VersaoDocumentoMapeamento.cs"] = 1,
@@ -885,7 +885,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         };
         var achados = CodigoApi().Select(p => (arquivo: Relativo(p), n: anonimo.Matches(SemComentarios(p)).Count)).Where(x => x.n > 0).ToDictionary(x => x.arquivo, x => x.n);
         Assert.Equal(esperado.OrderBy(x => x.Key), achados.OrderBy(x => x.Key));
-        Assert.Equal(23, achados.Values.Sum());
+        Assert.Equal(25, achados.Values.Sum());
         foreach (var arquivo in esperado.Keys.Except(["Indicadores/ConsultarIndicadores.cs"]))
             Assert.DoesNotMatch(@"\b(Typed)?Results\.", CodigoDe(arquivo.Split('/')));
         var indicadores = CodigoDe("Indicadores", "ConsultarIndicadores.cs");

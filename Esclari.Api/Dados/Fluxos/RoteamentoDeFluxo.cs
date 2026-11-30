@@ -18,16 +18,27 @@ public static class RoteamentoDeFluxo
 
     public sealed record Rota(Fluxo? Fluxo, Passo? Passo, long SetorId);
 
-    public static Fluxo? Escolher(IEnumerable<Fluxo> fluxos, long cursoId, int semestre)
+    public sealed record Aluno(long CursoId, int Semestre, string? Turno, string? Modalidade)
     {
-        var publicados = fluxos.Where(f => f.Vigente is not null).ToList();
-        return publicados.FirstOrDefault(f => f.CursoId == cursoId && f.Semestre == semestre)
-            ?? publicados.FirstOrDefault(f => f.CursoId == cursoId && f.Semestre is null)
-            ?? publicados.FirstOrDefault(f => f.CursoId is null);
+        public static Aluno De(Matricula m) => new(m.CursoId, m.Semestre, m.Turno, m.Modalidade);
     }
 
+    public static CaminhoFluxo Caminho(VersaoFluxo versao, Aluno aluno) =>
+        versao.Caminhos.OrderBy(c => c.Ordem).FirstOrDefault(c => !c.Padrao && Casa(c, aluno)) ?? versao.CaminhoPadrao;
+
+    public static bool Casa(CaminhoFluxo caminho, Aluno aluno) =>
+        caminho.ValoresPorAtributo().All(g => ValorDoAluno(g.Key, aluno) is { } valor && g.Contains(valor));
+
+    static string? ValorDoAluno(string atributo, Aluno aluno) => atributo switch
+    {
+        CondicaoCaminho.Curso => aluno.CursoId.ToString(),
+        CondicaoCaminho.Semestre => aluno.Semestre.ToString(),
+        CondicaoCaminho.Turno => aluno.Turno,
+        _ => aluno.Modalidade,
+    };
+
     public static bool UsaOSetor(Fluxo fluxo, long setorId) =>
-        fluxo.Vigente is { } v && v.Etapas.Any(e => e.Destino == DestinosEtapa.Setor && e.SetorId == setorId);
+        fluxo.Vigente is { } v && v.TodasAsEtapas.Any(e => e.Destino == DestinosEtapa.Setor && e.SetorId == setorId);
 
     public static Resolucao Etapa(EtapaFluxo etapa, Contexto contexto) => etapa.Destino switch
     {

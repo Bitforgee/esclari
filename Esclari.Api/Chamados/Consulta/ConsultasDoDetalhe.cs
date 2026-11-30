@@ -15,7 +15,7 @@ internal static class ConsultasDoDetalhe
 
     internal sealed record LinhaDaTranscricao(long Id, string Autor, string Texto, DateTime CriadaEm, List<CitacaoArtigo> Citacoes, List<DetalheChamado.DoAnexo> Anexos);
 
-    internal sealed record LinhaDoFluxo(int Versao, int? Semestre, string? Curso, string Destino, int Total);
+    internal sealed record LinhaDoFluxo(int Versao, int CaminhoOrdem, int TotalDeCaminhos, string Destino, int Total);
 
     internal static Task<Cabecalho> LerCabecalho(EsclariDb db, Chamado c, bool semNumero, bool comDestinos) =>
         db.Matriculas.Where(m => m.Id == c.MatriculaId).Select(m => new Cabecalho(
@@ -46,12 +46,10 @@ internal static class ConsultasDoDetalhe
                 db.AnexosConversa.Where(x => x.MensagemConversaId == m.Id).OrderBy(x => x.Id).Select(x => new DetalheChamado.DoAnexo(x.Id, x.Nome, x.Tipo, x.Tamanho)).ToList()))
             .ToListAsync();
 
-    internal static Task<LinhaDoFluxo> LerFluxo(EsclariDb db, long versaoId, int ordem) =>
-        db.VersoesFluxo.Where(v => v.Id == versaoId)
-            .Join(db.Fluxos, v => v.FluxoId, f => f.Id, (v, f) => new LinhaDoFluxo(v.Numero, f.Semestre,
-                db.Cursos.Where(x => x.Id == f.CursoId).Select(x => x.Nome).FirstOrDefault(),
-                db.EtapasFluxo.Where(e => e.VersaoFluxoId == versaoId && e.Ordem == ordem).Select(e => e.Destino).First(),
-                db.EtapasFluxo.Count(e => e.VersaoFluxoId == versaoId))).SingleAsync();
+    internal static Task<LinhaDoFluxo> LerFluxo(EsclariDb db, long caminhoId, int ordem) =>
+        db.CaminhosFluxo.Where(c => c.Id == caminhoId)
+            .Join(db.VersoesFluxo, c => c.VersaoFluxoId, v => v.Id, (c, v) => new LinhaDoFluxo(v.Numero, c.Ordem,
+                db.CaminhosFluxo.Count(x => x.VersaoFluxoId == v.Id),
+                db.EtapasFluxo.Where(e => e.CaminhoFluxoId == caminhoId && e.Ordem == ordem).Select(e => e.Destino).First(),
+                db.EtapasFluxo.Count(e => e.CaminhoFluxoId == caminhoId))).SingleAsync();
 }
-
-

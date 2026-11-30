@@ -10,6 +10,7 @@ public class FluxoMigracaoTests
 {
     const string Servidor = "Host=localhost;Port=5432;Username=postgres;Password=postgres";
     const string AntesDosFluxos = "20261104192340_ImagemRemovida";
+    const string DepoisDosFluxos = "20261108055610_Fluxos";
 
     const string Linhas = """
         INSERT INTO instituicao (slug, nome, fuso, ativa, criada_em) VALUES ('a', 'A', 'America/Cuiaba', true, now()), ('b', 'B', 'America/Cuiaba', true, now());
@@ -53,7 +54,7 @@ public class FluxoMigracaoTests
             }
             await Migrar(AntesDosFluxos);
             await Executar(cs, Linhas);
-            await Migrar(null);
+            await Migrar(DepoisDosFluxos);
             await prova(cs);
         }
         finally

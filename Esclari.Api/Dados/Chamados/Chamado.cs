@@ -1,3 +1,4 @@
+using Esclari.Api.Dados.Fluxos;
 using static Esclari.Api.Dados.Chamados.EstadosChamado;
 
 namespace Esclari.Api.Dados.Chamados;
@@ -38,6 +39,7 @@ public class Chamado : IDaInstituicao
     public DateTime? AguardandoDesde { get; private set; }
     public DateTime? LembreteEm { get; private set; }
     public long? VersaoFluxoId { get; private set; }
+    public long? CaminhoFluxoId { get; private set; }
     public int? EtapaOrdem { get; private set; }
     public DateTime? EtapaDesde { get; private set; }
     public string? NumeroOriginal { get; private set; }
@@ -50,7 +52,12 @@ public class Chamado : IDaInstituicao
 
     public sealed record DoAluno(long ConversaId, long SolicitanteId, long MatriculaId, int Semestre);
 
-    public sealed record Destinado(long CategoriaId, string OrigemCategoria, long SetorId, long? VersaoFluxoId = null, int? EtapaOrdem = null);
+    public sealed record NaEtapa(long VersaoFluxoId, long CaminhoFluxoId, int Ordem)
+    {
+        public static NaEtapa? De(EtapaFluxo? etapa) => etapa is null ? null : new(etapa.VersaoFluxoId, etapa.CaminhoFluxoId, etapa.Ordem);
+    }
+
+    public sealed record Destinado(long CategoriaId, string OrigemCategoria, long SetorId, NaEtapa? Etapa = null);
 
     public sealed record NovoChamado(string Numero, string Titulo, string? Resumo, DoAluno Aluno, Destinado Destino);
 
@@ -64,8 +71,9 @@ public class Chamado : IDaInstituicao
         {
             Numero = novo.Numero, ConversaId = novo.Aluno.ConversaId, SolicitanteId = novo.Aluno.SolicitanteId, MatriculaId = novo.Aluno.MatriculaId, Semestre = novo.Aluno.Semestre,
             Titulo = novo.Titulo, Resumo = novo.Resumo, CategoriaId = novo.Destino.CategoriaId, CategoriaOriginalId = novo.Destino.CategoriaId, OrigemCategoria = novo.Destino.OrigemCategoria,
-            SetorId = novo.Destino.SetorId, CriadoEm = agora, VersaoFluxoId = novo.Destino.EtapaOrdem is null ? null : novo.Destino.VersaoFluxoId, EtapaOrdem = novo.Destino.EtapaOrdem,
-            EtapaDesde = novo.Destino.EtapaOrdem is null ? null : agora,
+            SetorId = novo.Destino.SetorId, CriadoEm = agora, VersaoFluxoId = novo.Destino.Etapa?.VersaoFluxoId,
+            CaminhoFluxoId = novo.Destino.Etapa?.CaminhoFluxoId, EtapaOrdem = novo.Destino.Etapa?.Ordem,
+            EtapaDesde = novo.Destino.Etapa is null ? null : agora,
         };
         c._eventos.Add(new EventoChamado { Tipo = TiposEvento.Criacao, Para = c.Estado, CriadoEm = agora });
         return c;

@@ -217,7 +217,7 @@ public class ChamadoDominioTests
         Assert.Equal("O prazo de 10 dias para rejeitar a resolução terminou.", ChamadoResolvido().Rejeitar(Ator, new("x", [], true, "Ana", 10), Antes.AddDays(10).AddTicks(1))?.Motivo);
     }
 
-    static Chamado NoFluxo() => Chamado.Abrir(new("ESC-000001", "Titulo", null, new(1, 2, 3, 4), new(10, "IA", 20, VersaoFluxoId: 5, EtapaOrdem: 1)), Antes);
+    static Chamado NoFluxo() => Chamado.Abrir(new("ESC-000001", "Titulo", null, new(1, 2, 3, 4), new(10, "IA", 20, new Chamado.NaEtapa(5, 6, 1))), Antes);
 
     [Fact]
     public void Subir_move_a_etapa_registra_SUBIDA_e_nao_soma_encaminhamento()
@@ -283,7 +283,7 @@ public class ChamadoDominioTests
         c.Encaminhar(Ator, new(21, "A", "B", null), "melhor com eles", Agora);
 
         Assert.Equal((null, null, 1), (c.EtapaOrdem, c.EtapaDesde, c.Encaminhamentos));
-        var fora = Chamado.Abrir(new("ESC-000002", "Titulo", null, new(1, 2, 3, 4), new(10, "IA", 20, VersaoFluxoId: 5, EtapaOrdem: null)), Antes);
+        var fora = Chamado.Abrir(new("ESC-000002", "Titulo", null, new(1, 2, 3, 4), new(10, "IA", 20)), Antes);
         Assert.Equal((null, null, null), (fora.VersaoFluxoId, fora.EtapaOrdem, fora.EtapaDesde));
     }
 

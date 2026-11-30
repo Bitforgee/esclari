@@ -72,7 +72,7 @@ public static class ConsultaDasInstituicoes
               (SELECT count(*) FROM usuario u WHERE u.instituicao_id = i.id AND u.ativo AND EXISTS (SELECT 1 FROM tipo_usuario t WHERE t.id = u.tipo_usuario_id AND t.sistema = 'GESTOR'))::int AS "AdministradoresAtivos",
               (SELECT count(*) FROM usuario u WHERE u.instituicao_id = i.id AND u.ativo AND u.senha_hash IS NOT NULL AND EXISTS (SELECT 1 FROM tipo_usuario t WHERE t.id = u.tipo_usuario_id AND t.sistema = 'GESTOR'))::int AS "AdministradoresComSenha",
               EXISTS (SELECT 1 FROM usuario u JOIN atendente_setor s ON s.usuario_id = u.id WHERE u.instituicao_id = i.id AND u.ativo AND EXISTS (SELECT 1 FROM tipo_usuario t WHERE t.id = u.tipo_usuario_id AND (t.sistema = 'GESTOR' OR EXISTS (SELECT 1 FROM tipo_usuario_funcao f WHERE f.tipo_usuario_id = t.id AND f.funcao = 'fila.atender')))) AS "AtendenteNoSetor",
-              EXISTS (SELECT 1 FROM categoria c WHERE c.instituicao_id = i.id AND NOT c.padrao AND EXISTS (SELECT 1 FROM fluxo f WHERE f.categoria_id = c.id AND f.curso_id IS NULL AND f.semestre IS NULL)) AS "CategoriaComRegra",
+              EXISTS (SELECT 1 FROM categoria c WHERE c.instituicao_id = i.id AND NOT c.padrao AND EXISTS (SELECT 1 FROM fluxo f WHERE f.categoria_id = c.id)) AS "CategoriaComRegra",
               EXISTS (SELECT 1 FROM artigo a WHERE a.instituicao_id = i.id AND a.estado = 'ATIVO' AND a.valido_ate >= {hoje}) AS "ArtigoAtivo"
             FROM instituicao i
             """).ToListAsync()).ToDictionary(l => l.InstituicaoId);

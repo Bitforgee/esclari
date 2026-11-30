@@ -21,6 +21,8 @@ public class EsclariDb(DbContextOptions<EsclariDb> options) : DbContext(options)
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Fluxo> Fluxos => Set<Fluxo>();
     public DbSet<VersaoFluxo> VersoesFluxo => Set<VersaoFluxo>();
+    public DbSet<CaminhoFluxo> CaminhosFluxo => Set<CaminhoFluxo>();
+    public DbSet<CondicaoCaminho> CondicoesCaminho => Set<CondicaoCaminho>();
     public DbSet<EtapaFluxo> EtapasFluxo => Set<EtapaFluxo>();
     public DbSet<Artigo> Artigos => Set<Artigo>();
     public DbSet<VersaoArtigo> VersoesArtigo => Set<VersaoArtigo>();
@@ -71,6 +73,8 @@ public class EsclariDb(DbContextOptions<EsclariDb> options) : DbContext(options)
         mb.ApplyConfiguration(new MatriculaMapeamento());
         mb.ApplyConfiguration(new FluxoMapeamento());
         mb.ApplyConfiguration(new VersaoFluxoMapeamento());
+        mb.ApplyConfiguration(new CaminhoFluxoMapeamento());
+        mb.ApplyConfiguration(new CondicaoCaminhoMapeamento());
         mb.ApplyConfiguration(new EtapaFluxoMapeamento());
         mb.ApplyConfiguration(new ArtigoMapeamento());
         mb.ApplyConfiguration(new VersaoArtigoMapeamento());
@@ -120,17 +124,9 @@ public class EsclariDb(DbContextOptions<EsclariDb> options) : DbContext(options)
         tipo == typeof(TipoDeUsuario) ? "tipo_usuario" : tipo == typeof(FuncaoDoTipo) ? "tipo_usuario_funcao" : Snake(tipo.Name);
     public static string Snake(string nome) => Regex.Replace(nome, "([a-z0-9])([A-Z])", "$1_$2").ToLowerInvariant();
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        CarimbarInstituicao();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
+    public override int SaveChanges(bool aceitar) { CarimbarInstituicao(); return base.SaveChanges(aceitar); }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        CarimbarInstituicao();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
+    public override Task<int> SaveChangesAsync(bool aceitar, CancellationToken ct = default) { CarimbarInstituicao(); return base.SaveChangesAsync(aceitar, ct); }
 
     void CarimbarInstituicao()
     {

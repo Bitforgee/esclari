@@ -61,7 +61,7 @@ public class MigracaoAtrasoTests
             var antes = await Consultar(cs, ColunasDoChamado);
             var linhasAntes = await Consultar(cs, "SELECT numero || ',' || estado || ',' || to_char(criado_em, 'YYYY-MM-DD HH24:MI:SS') FROM chamado ORDER BY numero");
 
-            await Migrar(null);
+            await Migrar("20261117205823_PrazosDeAtendimento");
 
             var depois = await Consultar(cs, ColunasDoChamado);
             Assert.Equal(["atraso_avisado_em,timestamp with time zone,YES,"], depois.Except(antes));

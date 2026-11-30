@@ -422,6 +422,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atraso_avisado_em");
 
+                    b.Property<long?>("CaminhoFluxoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("caminho_fluxo_id");
+
                     b.Property<long>("CategoriaId")
                         .HasColumnType("bigint")
                         .HasColumnName("categoria_id");
@@ -538,6 +542,9 @@ namespace Esclari.Api.Dados.Migracoes
                     b.HasKey("Id")
                         .HasName("pk_chamado");
 
+                    b.HasIndex("CaminhoFluxoId")
+                        .HasDatabaseName("ix_chamado_caminho_fluxo_id");
+
                     b.HasIndex("CategoriaId")
                         .HasDatabaseName("ix_chamado_categoria_id");
 
@@ -567,7 +574,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .IsUnique()
                         .HasDatabaseName("ix_chamado_instituicao_id_numero");
 
-                    b.ToTable("chamado");
+                    b.ToTable("chamado", t =>
+                        {
+                            t.HasCheckConstraint("ck_chamado_caminho", "(caminho_fluxo_id IS NULL) = (versao_fluxo_id IS NULL) OR etapa_ordem IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.Chamados.EventoChamado", b =>
@@ -1075,6 +1085,95 @@ namespace Esclari.Api.Dados.Migracoes
                     b.ToTable("email_saida");
                 });
 
+            modelBuilder.Entity("Esclari.Api.Dados.Fluxos.CaminhoFluxo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("InstituicaoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("instituicao_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<bool>("Padrao")
+                        .HasColumnType("boolean")
+                        .HasColumnName("padrao");
+
+                    b.Property<long>("VersaoFluxoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("versao_fluxo_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_caminho_fluxo");
+
+                    b.HasIndex("InstituicaoId")
+                        .HasDatabaseName("ix_caminho_fluxo_instituicao_id");
+
+                    b.HasIndex("VersaoFluxoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_caminho_fluxo_padrao")
+                        .HasFilter("padrao");
+
+                    b.HasIndex("VersaoFluxoId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("ix_caminho_fluxo_versao_fluxo_id_ordem");
+
+                    b.ToTable("caminho_fluxo", t =>
+                        {
+                            t.HasCheckConstraint("ck_caminho_fluxo_ordem", "ordem BETWEEN 1 AND 10");
+                        });
+                });
+
+            modelBuilder.Entity("Esclari.Api.Dados.Fluxos.CondicaoCaminho", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Atributo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("atributo");
+
+                    b.Property<long>("CaminhoFluxoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("caminho_fluxo_id");
+
+                    b.Property<long>("InstituicaoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("instituicao_id");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id")
+                        .HasName("pk_condicao_caminho");
+
+                    b.HasIndex("InstituicaoId")
+                        .HasDatabaseName("ix_condicao_caminho_instituicao_id");
+
+                    b.HasIndex("CaminhoFluxoId", "Atributo", "Valor")
+                        .IsUnique()
+                        .HasDatabaseName("ix_condicao_caminho_caminho_fluxo_id_atributo_valor");
+
+                    b.ToTable("condicao_caminho", t =>
+                        {
+                            t.HasCheckConstraint("ck_condicao_caminho_atributo", "atributo IN ('CURSO','SEMESTRE','TURNO','MODALIDADE')");
+                        });
+                });
+
             modelBuilder.Entity("Esclari.Api.Dados.Fluxos.EtapaFluxo", b =>
                 {
                     b.Property<long>("Id")
@@ -1083,6 +1182,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CaminhoFluxoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("caminho_fluxo_id");
 
                     b.Property<string>("Destino")
                         .IsRequired()
@@ -1096,14 +1199,6 @@ namespace Esclari.Api.Dados.Migracoes
                     b.Property<int>("Ordem")
                         .HasColumnType("integer")
                         .HasColumnName("ordem");
-
-                    b.Property<double?>("PosX")
-                        .HasColumnType("double precision")
-                        .HasColumnName("pos_x");
-
-                    b.Property<double?>("PosY")
-                        .HasColumnType("double precision")
-                        .HasColumnName("pos_y");
 
                     b.Property<int?>("PrazoHoras")
                         .HasColumnType("integer")
@@ -1126,15 +1221,16 @@ namespace Esclari.Api.Dados.Migracoes
                     b.HasIndex("SetorId")
                         .HasDatabaseName("ix_etapa_fluxo_setor_id");
 
-                    b.HasIndex("VersaoFluxoId", "Ordem")
+                    b.HasIndex("VersaoFluxoId")
+                        .HasDatabaseName("ix_etapa_fluxo_versao_fluxo_id");
+
+                    b.HasIndex("CaminhoFluxoId", "Ordem")
                         .IsUnique()
-                        .HasDatabaseName("ix_etapa_fluxo_versao_fluxo_id_ordem");
+                        .HasDatabaseName("ix_etapa_fluxo_caminho_fluxo_id_ordem");
 
                     b.ToTable("etapa_fluxo", t =>
                         {
                             t.HasCheckConstraint("ck_etapa_fluxo_ordem", "ordem BETWEEN 1 AND 5");
-
-                            t.HasCheckConstraint("ck_etapa_fluxo_posicao", "(pos_x IS NULL) = (pos_y IS NULL)");
 
                             t.HasCheckConstraint("ck_etapa_fluxo_prazo", "prazo_horas IS NULL OR prazo_horas BETWEEN 1 AND 720");
                         });
@@ -1153,17 +1249,9 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("categoria_id");
 
-                    b.Property<long?>("CursoId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("curso_id");
-
                     b.Property<long>("InstituicaoId")
                         .HasColumnType("bigint")
                         .HasColumnName("instituicao_id");
-
-                    b.Property<int?>("Semestre")
-                        .HasColumnType("integer")
-                        .HasColumnName("semestre");
 
                     b.HasKey("Id")
                         .HasName("pk_fluxo");
@@ -1171,21 +1259,11 @@ namespace Esclari.Api.Dados.Migracoes
                     b.HasIndex("CategoriaId")
                         .HasDatabaseName("ix_fluxo_categoria_id");
 
-                    b.HasIndex("CursoId")
-                        .HasDatabaseName("ix_fluxo_curso_id");
-
-                    b.HasIndex("InstituicaoId", "CategoriaId", "CursoId", "Semestre")
+                    b.HasIndex("InstituicaoId", "CategoriaId")
                         .IsUnique()
-                        .HasDatabaseName("ux_fluxo_abrangencia");
+                        .HasDatabaseName("ux_fluxo_categoria");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InstituicaoId", "CategoriaId", "CursoId", "Semestre"), false);
-
-                    b.ToTable("fluxo", t =>
-                        {
-                            t.HasCheckConstraint("ck_fluxo_semestre", "semestre BETWEEN 1 AND 12");
-
-                            t.HasCheckConstraint("ck_fluxo_semestre_com_curso", "semestre IS NULL OR curso_id IS NOT NULL");
-                        });
+                    b.ToTable("fluxo");
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.Fluxos.VersaoFluxo", b =>
@@ -2063,6 +2141,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("instituicao_id");
 
+                    b.Property<string>("Modalidade")
+                        .HasColumnType("text")
+                        .HasColumnName("modalidade");
+
                     b.Property<string>("Numero")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2077,6 +2159,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("situacao");
+
+                    b.Property<string>("Turno")
+                        .HasColumnType("text")
+                        .HasColumnName("turno");
 
                     b.Property<long>("UsuarioId")
                         .HasColumnType("bigint")
@@ -2095,7 +2181,12 @@ namespace Esclari.Api.Dados.Migracoes
                         .IsUnique()
                         .HasDatabaseName("ix_matricula_instituicao_id_numero");
 
-                    b.ToTable("matricula");
+                    b.ToTable("matricula", t =>
+                        {
+                            t.HasCheckConstraint("ck_matricula_modalidade", "modalidade IS NULL OR modalidade IN ('PRESENCIAL','SEMIPRESENCIAL','EAD')");
+
+                            t.HasCheckConstraint("ck_matricula_turno", "turno IS NULL OR turno IN ('MATUTINO','VESPERTINO','NOTURNO','INTEGRAL')");
+                        });
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.Usuarios.TipoDeUsuario", b =>
@@ -2417,6 +2508,11 @@ namespace Esclari.Api.Dados.Migracoes
 
             modelBuilder.Entity("Esclari.Api.Dados.Chamados.Chamado", b =>
                 {
+                    b.HasOne("Esclari.Api.Dados.Fluxos.CaminhoFluxo", null)
+                        .WithMany()
+                        .HasForeignKey("CaminhoFluxoId")
+                        .HasConstraintName("fk_chamado_caminho_fluxo_caminho_fluxo_id");
+
                     b.HasOne("Esclari.Api.Dados.Cadastros.Categoria", null)
                         .WithMany()
                         .HasForeignKey("CategoriaId")
@@ -2645,8 +2741,49 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasConstraintName("fk_email_saida_instituicoes_instituicao_id");
                 });
 
+            modelBuilder.Entity("Esclari.Api.Dados.Fluxos.CaminhoFluxo", b =>
+                {
+                    b.HasOne("Esclari.Api.Dados.Instituicao", null)
+                        .WithMany()
+                        .HasForeignKey("InstituicaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_caminho_fluxo_instituicoes_instituicao_id");
+
+                    b.HasOne("Esclari.Api.Dados.Fluxos.VersaoFluxo", null)
+                        .WithMany("Caminhos")
+                        .HasForeignKey("VersaoFluxoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_caminho_fluxo_versoes_fluxo_versao_fluxo_id");
+                });
+
+            modelBuilder.Entity("Esclari.Api.Dados.Fluxos.CondicaoCaminho", b =>
+                {
+                    b.HasOne("Esclari.Api.Dados.Fluxos.CaminhoFluxo", null)
+                        .WithMany("Condicoes")
+                        .HasForeignKey("CaminhoFluxoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_condicao_caminho_caminho_fluxo_caminho_fluxo_id");
+
+                    b.HasOne("Esclari.Api.Dados.Instituicao", null)
+                        .WithMany()
+                        .HasForeignKey("InstituicaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_condicao_caminho_instituicoes_instituicao_id");
+                });
+
             modelBuilder.Entity("Esclari.Api.Dados.Fluxos.EtapaFluxo", b =>
                 {
+                    b.HasOne("Esclari.Api.Dados.Fluxos.CaminhoFluxo", null)
+                        .WithMany("Etapas")
+                        .HasForeignKey("CaminhoFluxoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_etapa_fluxo_caminho_fluxo_caminho_fluxo_id");
+
                     b.HasOne("Esclari.Api.Dados.Instituicao", null)
                         .WithMany()
                         .HasForeignKey("InstituicaoId")
@@ -2660,7 +2797,7 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasConstraintName("fk_etapa_fluxo_setores_setor_id");
 
                     b.HasOne("Esclari.Api.Dados.Fluxos.VersaoFluxo", null)
-                        .WithMany("Etapas")
+                        .WithMany("TodasAsEtapas")
                         .HasForeignKey("VersaoFluxoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
@@ -2675,11 +2812,6 @@ namespace Esclari.Api.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_fluxo_categoria_categoria_id");
-
-                    b.HasOne("Esclari.Api.Dados.Cadastros.Curso", null)
-                        .WithMany()
-                        .HasForeignKey("CursoId")
-                        .HasConstraintName("fk_fluxo_curso_curso_id");
 
                     b.HasOne("Esclari.Api.Dados.Instituicao", null)
                         .WithMany()
@@ -3042,6 +3174,13 @@ namespace Esclari.Api.Dados.Migracoes
                     b.Navigation("Versoes");
                 });
 
+            modelBuilder.Entity("Esclari.Api.Dados.Fluxos.CaminhoFluxo", b =>
+                {
+                    b.Navigation("Condicoes");
+
+                    b.Navigation("Etapas");
+                });
+
             modelBuilder.Entity("Esclari.Api.Dados.Fluxos.Fluxo", b =>
                 {
                     b.Navigation("Versoes");
@@ -3049,7 +3188,9 @@ namespace Esclari.Api.Dados.Migracoes
 
             modelBuilder.Entity("Esclari.Api.Dados.Fluxos.VersaoFluxo", b =>
                 {
-                    b.Navigation("Etapas");
+                    b.Navigation("Caminhos");
+
+                    b.Navigation("TodasAsEtapas");
                 });
 
             modelBuilder.Entity("Esclari.Api.Dados.Usuarios.TipoDeUsuario", b =>

@@ -22,7 +22,7 @@ public sealed class SubirPorPrazo(ILogger<Agendador> log) : ITarefaAgendada
         var id = itens[0].Id;
         var chamado = await VenceuOPrazo(db, db.Chamados, agora).SingleOrDefaultAsync(c => c.Id == id);
         if (chamado is null || await ConsultasDeFluxo.Seguinte(db, chamado) is not { } passo) return;
-        var horas = await db.EtapasFluxo.Where(e => e.VersaoFluxoId == chamado.VersaoFluxoId && e.Ordem == chamado.EtapaOrdem).Select(e => e.PrazoHoras).SingleAsync();
+        var horas = await db.EtapasFluxo.Where(e => e.CaminhoFluxoId == chamado.CaminhoFluxoId && e.Ordem == chamado.EtapaOrdem).Select(e => e.PrazoHoras).SingleAsync();
         var nomes = await db.Setores.Where(s => s.Id == chamado.SetorId || s.Id == passo.SetorId).ToDictionaryAsync(s => s.Id, s => s.Nome);
         chamado.Subir(null, new(passo.SetorId, nomes[chamado.SetorId], nomes[passo.SetorId], await AcoesChamado.NomeDoResponsavel(db, chamado)), passo.Etapa.Ordem, $"Sem resposta em {horas} horas", agora);
         try { await db.SaveChangesAsync(); }
@@ -34,7 +34,7 @@ public sealed class SubirPorPrazo(ILogger<Agendador> log) : ITarefaAgendada
         chamados.Where(EmFluxoEAberto).Where(PrazoDaEtapaVencido(db, agora)).Where(SemRespostaDaEquipe(db));
 
     static Expression<Func<Chamado, bool>> PrazoDaEtapaVencido(EsclariDb db, DateTime agora) => c =>
-        db.EtapasFluxo.IgnoreQueryFilters().Any(e => e.VersaoFluxoId == c.VersaoFluxoId && e.Ordem == c.EtapaOrdem && e.PrazoHoras != null
+        db.EtapasFluxo.IgnoreQueryFilters().Any(e => e.CaminhoFluxoId == c.CaminhoFluxoId && e.Ordem == c.EtapaOrdem && e.PrazoHoras != null
             && c.EtapaDesde!.Value.AddHours(e.PrazoHoras.Value) <= agora);
 
     static Expression<Func<Chamado, bool>> SemRespostaDaEquipe(EsclariDb db) => c =>
