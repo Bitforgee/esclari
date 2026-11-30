@@ -177,7 +177,7 @@ public class ProvedorDeIaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         async Task<string> Avaliar()
         {
             var (saida, erro) = (new StringWriter(), new StringWriter());
-            var codigo = await Program.Despachar(["instituicao", "avaliar-busca", "--slug", i.Slug, "--arquivo", arquivo], () => f.Services, saida, erro)!;
+            var codigo = await Program.Despachar(["instituicao", "avaliar-busca", "--slug", i.Slug, "--arquivo", arquivo], () => f.Services, _ => null, saida, erro)!;
             Assert.Equal((0, ""), (codigo, erro.ToString()));
             return saida.ToString();
         }

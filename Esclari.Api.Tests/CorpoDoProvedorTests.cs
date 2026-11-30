@@ -43,4 +43,18 @@ public class CorpoDoProvedorTests
 
         Assert.Equal(["system", "system", "system"], mensagens.Select(m => m.Papel));
     }
+
+    [Fact]
+    public void Google_e_as_tres_da_openai_unidas_por_linha_em_branco()
+    {
+        var fontes = new[] { new Esclari.Api.Conhecimento.Fonte(7, "Boleto", "Pague até o dia 10.", ["https://exemplo.edu.br/boleto"], 0.1, null) };
+        var categorias = new[] { new CategoriaDoPrompt(3, "Financeiro") };
+        var openai = new ConfigDeIa("openai", "https://api.openai.com/v1/", "k", "gpt-6-luna", "text-embedding-3-small");
+
+        var google = MontarPrompt.Sistemas(ProvedorDeIa.Google("k"), fontes, categorias);
+        var tres = MontarPrompt.Sistemas(openai, fontes, categorias);
+
+        Assert.Single(google);
+        Assert.Equal(string.Join("\n\n", tres.Select(m => m.Conteudo.GetValue<string>())), google[0].Conteudo.GetValue<string>());
+    }
 }

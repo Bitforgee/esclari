@@ -10,7 +10,7 @@ public class AvaliarBuscaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     async Task<(int codigo, string saida, string erro)> Rodar(params string[] args)
     {
         var (saida, erro) = (new StringWriter(), new StringWriter());
-        var codigo = await Program.Despachar(["instituicao", .. args], () => f.Services, saida, erro)!;
+        var codigo = await Program.Despachar(["instituicao", .. args], () => f.Services, _ => null, saida, erro)!;
         return (codigo, saida.ToString(), erro.ToString());
     }
 

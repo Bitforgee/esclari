@@ -9,7 +9,7 @@ public class ProgramDespachoTests(EsclariFactory f) : IClassFixture<EsclariFacto
     async Task<(int? codigo, string saida, string erro, int servicosPedidos)> Despachar(params string[] args)
     {
         var (saida, erro, pedidos) = (new StringWriter(), new StringWriter(), 0);
-        var tarefa = Program.Despachar(args, () => { pedidos++; return f.Services; }, saida, erro);
+        var tarefa = Program.Despachar(args, () => { pedidos++; return f.Services; }, _ => null, saida, erro);
         return (tarefa is null ? null : await tarefa, saida.ToString(), erro.ToString(), pedidos);
     }
 
@@ -97,5 +97,52 @@ public class ProgramDespachoTests(EsclariFactory f) : IClassFixture<EsclariFacto
         var (codigo, saida, erro, pedidos) = await Despachar(args);
 
         Assert.Equal((null, "", "", 0), (codigo, saida, erro, pedidos));
+    }
+
+    [Fact]
+    public async Task Ia_provar_google_le_a_chave_de_GEMINI_CHAVE()
+    {
+        f.Llm.Corpos.Clear();
+        f.Llm.Pedidos.Clear();
+        f.Llm.CorposEmbeddings.Clear();
+        f.Llm.UrisEmbeddings.Clear();
+        f.Llm.AutorizacoesEmbeddings.Clear();
+        f.Llm.Devolver(new { tipo = "sem_base", texto = "" });
+        f.Llm.ResponderEmbeddings = (corpo, _) =>
+        {
+            var entrada = System.Text.Json.JsonDocument.Parse(corpo).RootElement.GetProperty("input")[0].GetString()!;
+            return Task.FromResult(entrada == "teste de busca"
+                ? LlmFalso.RespostaEmbeddings([entrada], google: true)
+                : new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized) { Content = new StringContent("{}") });
+        };
+        var (saida, erro, nomes) = (new StringWriter(), new StringWriter(), new List<string>());
+
+        var codigo = await Program.Despachar(["ia", "provar-google"], () => f.Services, nome => { nomes.Add(nome); return nome == "GEMINI_CHAVE" ? "chave-do-ambiente" : null; }, saida, erro)!;
+
+        Assert.Equal(0, codigo);
+        Assert.Equal(["GEMINI_CHAVE"], nomes);
+        Assert.Equal(
+        [
+            "ok chat gemini-3.1-flash-lite: tipo sem_base",
+            "ok chat-imagem gemini-3.1-flash-lite: tipo sem_base",
+            "ok embeddings gemini-embedding-001: 1536 posições, norma 1.000",
+            "ok chave-invalida: recusada com 401",
+        ], saida.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        Assert.Equal("Bearer chave-do-ambiente", f.Llm.AutorizacoesEmbeddings[0]);
+        Assert.DoesNotContain("chave-do-ambiente", saida.ToString() + erro.ToString());
+    }
+
+    [Theory]
+    [InlineData(true, "ia", "provar-google")]
+    [InlineData(true, "ia")]
+    [InlineData(true, "instituicao", "criar")]
+    [InlineData(true, "plataforma")]
+    [InlineData(false)]
+    [InlineData(false, "push", "chaves")]
+    [InlineData(false, "--urls", "http://localhost:0")]
+    [InlineData(false, "Ia")]
+    public void Sem_log_no_terminal_so_para_comandos_com_servicos(bool esperado, params string[] args)
+    {
+        Assert.Equal(esperado, Program.SemLogNoTerminal(args));
     }
 }

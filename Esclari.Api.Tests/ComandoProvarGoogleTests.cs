@@ -196,4 +196,121 @@ public class ComandoProvarGoogleTests(EsclariFactory f) : IClassFixture<EsclariF
         Assert.DoesNotContain(Chave, saidaOk + erroOk + saida400 + erro400);
         Assert.DoesNotContain(f.Logs.Entradas, l => l.Mensagem.Contains(Chave) || l.Campos.Values.Any(v => v?.ToString()?.Contains(Chave) == true));
     }
+
+    static HttpResponseMessage ChatComPrompt(int promptTokens) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"choices\":[{\"message\":{\"content\":\"{\\\"tipo\\\":\\\"sem_base\\\",\\\"texto\\\":\\\"\\\"}\"}}],\"usage\":{\"prompt_tokens\":" + promptTokens + ",\"completion_tokens\":5}}", Encoding.UTF8, "application/json"),
+    };
+
+    static HttpResponseMessage ComVetor(float[] vetor) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent(JsonSerializer.Serialize(new { data = new[] { new { index = 0, embedding = vetor } } }), Encoding.UTF8, "application/json"),
+    };
+
+    [Theory]
+    [InlineData(300, 1, "falha chat gemini-3.1-flash-lite: prompt não chegou ao modelo (prompt_tokens 300)")]
+    [InlineData(301, 0, "ok chat gemini-3.1-flash-lite: tipo sem_base")]
+    public async Task Fronteira_de_300_tokens(int tokens, int esperado, string primeiraLinha)
+    {
+        Preparar();
+        f.Llm.Responder = _ => Task.FromResult(ChatComPrompt(tokens));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(esperado, codigo);
+        Assert.Equal(primeiraLinha, Linhas(saida)[0]);
+    }
+
+    [Fact]
+    public async Task Chave_com_espacos_vai_sem_espacos()
+    {
+        Preparar();
+
+        var (codigo, _, _) = await Rodar("  chave-falsa-teste  ");
+
+        Assert.Equal(0, codigo);
+        Assert.Equal(2, f.Llm.Pedidos.Count);
+        Assert.All(f.Llm.Pedidos, p => Assert.Equal("Bearer chave-falsa-teste", p.Headers.Authorization!.ToString()));
+        Assert.Equal(["Bearer chave-falsa-teste", "Bearer chave-invalida-esclari"], f.Llm.AutorizacoesEmbeddings);
+    }
+
+    [Fact]
+    public async Task Embeddings_com_1535_posicoes_marcam_falha()
+    {
+        Preparar(paraBusca: () => ComVetor([.. Enumerable.Repeat(0.5f, 1535)]));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        Assert.Equal("falha embeddings gemini-embedding-001: resposta de embeddings fora do formato", Linhas(saida)[2]);
+    }
+
+    [Fact]
+    public async Task Embeddings_com_1536_posicoes_passam()
+    {
+        Preparar(paraBusca: () => ComVetor([.. Enumerable.Repeat(0.5f, 1536)]));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(0, codigo);
+        Assert.Equal("ok embeddings gemini-embedding-001: 1536 posições, norma 1.000", Linhas(saida)[2]);
+    }
+
+    [Fact]
+    public async Task Embeddings_zerados_marcam_falha()
+    {
+        Preparar(paraBusca: () => ComVetor(new float[3072]));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        Assert.Equal("falha embeddings gemini-embedding-001: 1536 posições, norma 0.000", Linhas(saida)[2]);
+    }
+
+    [Fact]
+    public async Task Chat_com_tempo_esgotado_marca_falha_e_segue()
+    {
+        Preparar();
+        f.Llm.Responder = _ => Task.FromException<HttpResponseMessage>(new TaskCanceledException());
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        var linhas = Linhas(saida);
+        Assert.Equal("falha chat gemini-3.1-flash-lite: provedor_tempo_esgotado", linhas[0]);
+        Assert.Equal("falha chat-imagem gemini-3.1-flash-lite: provedor_tempo_esgotado", linhas[1]);
+        Assert.Equal(QuatroOk[2..], linhas[2..]);
+    }
+
+    [Fact]
+    public async Task Embeddings_com_tempo_esgotado_marcam_falha()
+    {
+        Preparar();
+        f.Llm.ResponderEmbeddings = (corpo, _) => JsonDocument.Parse(corpo).RootElement.GetProperty("input")[0].GetString() == "teste de busca"
+            ? Task.FromException<HttpResponseMessage>(new TaskCanceledException())
+            : Task.FromResult(Status(HttpStatusCode.Unauthorized));
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        var linhas = Linhas(saida);
+        Assert.Equal("falha embeddings gemini-embedding-001: tempo esgotado", linhas[2]);
+        Assert.Equal("ok chave-invalida: recusada com 401", linhas[3]);
+    }
+
+    [Fact]
+    public async Task Chave_invalida_com_tempo_esgotado_marca_falha()
+    {
+        Preparar();
+        f.Llm.ResponderEmbeddings = (corpo, _) => JsonDocument.Parse(corpo).RootElement.GetProperty("input")[0].GetString() == "teste de busca"
+            ? Task.FromResult(LlmFalso.RespostaEmbeddings(["teste de busca"], google: true))
+            : Task.FromException<HttpResponseMessage>(new TaskCanceledException());
+
+        var (codigo, saida, _) = await Rodar();
+
+        Assert.Equal(1, codigo);
+        var linhas = Linhas(saida);
+        Assert.Equal("falha chave-invalida: tempo esgotado", linhas[3]);
+        Assert.Equal(QuatroOk[..3], linhas[..3]);
+    }
 }
