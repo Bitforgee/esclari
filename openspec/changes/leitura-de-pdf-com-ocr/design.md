@@ -45,3 +45,33 @@
 ## Open Questions
 
 - O número de `Docling:MaxPaginas` e `Docling:Simultaneas` pode mudar depois da medição; só altera configuração.
+
+## Medições (tarefas 1.1 e 1.2, 29/11/2026, máquina local de 15 GB de RAM, CPU, PDFs fictícios)
+
+**Imagem e tag:** `quay.io/docling-project/docling-serve-cpu:v1.40.0` (tag fixa escolhida). Ocupa **7,84 GB** em disco (o README fala em 4,4 GB). Os modelos já vêm na imagem (`DOCLING_SERVE_ARTIFACTS_PATH=/opt/app-root/src/.cache/docling/models`, 871 MB; o log diz "No model weights will be downloaded at runtime"): **não há volume de modelos**, e o `healthcheck` usa `GET /health` (`{"status":"ok"}`, pronto em poucos segundos).
+
+**Contrato:** `POST /v1/convert/file`, `multipart/form-data`, campo `files` (o arquivo), `to_formats=text`, `ocr_lang=pt`. Resposta 200 em JSON: `status` (`success`), `processing_time` e `document.text_content` (com `to_formats=text`; `md_content` fica igual, sem quebras de linha). Esquema `APIKeyAuth` (cabeçalho `X-Api-Key`) existe, mas não vem exigido por padrão; o serviço fica sem porta publicada.
+
+```
+curl -F "files=@scan5.pdf;type=application/pdf" -F to_formats=text -F ocr_lang=pt http://127.0.0.1:5001/v1/convert/file
+```
+
+- `ocr_lang=por` dá 500 ("no model for the OCR language 'por'"); o código certo é **`pt`** e os acentos saem corretos.
+- Sem `ocr_lang` o `auto` também funciona; mandamos `pt` para ser explícito.
+
+| PDF escaneado (imagem 150 dpi, 30 linhas/página) | Tempo total | `processing_time` | RAM do container | Texto |
+|---|---|---|---|---|
+| 5 páginas (1,8 MB) | 8,0 s | 5,5 s | 1,2 GiB | 11 179 caracteres |
+| 30 páginas (11 MB) | 32,1 s | 30,7 s | 1,6 GiB | 66 839 caracteres |
+
+Cerca de 1 s por página (primeira conversão inclui ~2 s de inicialização do pipeline); 0,8 GiB de RAM em repouso. Com `Docling:MaxPaginas` 30 o pior caso medido fica em ~32 s, bem abaixo dos 120 s de `Docling:TempoLimiteSegundos`; os valores 30, 2 e 120 ficam como estão.
+
+**Comparação PdfPig x Docling (1.2):**
+
+| PDF | PdfPig | Docling | 
+|---|---|---|
+| Com texto (1 página) | texto completo, uma frase por linha | mesmo conteúdo, tudo em uma linha só (sem `\n`), 2 s | 
+| Tabela (4 linhas) | linhas e colunas preservadas por espaços | mesmos valores em uma linha só, sem separar linhas | 
+| Escaneado (5 páginas) | 0 caracteres | texto completo com acentos | 
+
+**Decisão:** o PdfPig continua principal (mantém as quebras de linha, que o divisor de trechos usa, não precisa de serviço e responde em milissegundos); o Docling só entra quando o PdfPig devolve vazio. Não há razão para revê-la.
