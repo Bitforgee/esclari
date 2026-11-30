@@ -22,3 +22,28 @@ Desvios a revisar no Verify:
 - AD-097 registra também o descarte do rascunho do fluxo que fica (decisão do dono).
 - Migration: mais de 9 caminhos condicionais numa categoria estoura `ck_caminho_fluxo_ordem`.
 - Publicar rascunho recém-criado (setor vazio) não é bloqueado pela API.
+
+# Verify independente (subagente spec-reviewer, `113fde3..HEAD`, HEAD cf71943, 30/11/2026)
+
+Veredito: **PASS com ressalvas**, 0 CRITICAL, 4 WARNING, 4 SUGGESTION. Árvore limpa após as injeções.
+
+| Prova | Saída |
+| --- | --- |
+| `dotnet build Esclari.slnx -v q -nologo` | 0 Erro(s), 0 Aviso(s) |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | Aprovado: 1659, Falha: 0 |
+| `npm --prefix web test` | 154 arquivos, 1351 testes aprovados |
+| `npx tsc -b --noEmit` (em `web`) | exit 0 |
+| `npm --prefix web run e2e -- fluxos editor-fluxo` | 19 aprovados, 1 falha de ambiente (`fluxos-real`, modelo falso :8090 não apontado) |
+
+Tarefas: todas PASS, exceto 8.2 (parcial: `fluxos-real` NÃO VERIFICADO, o caminho "noturno cai no caminho 1" está provado só por `FluxoRoteamentoTests`), 8.3 (spec Playwright, não o MCP `playwright`) e 8.4 (não rodou `npm run build`, que regrava `wwwroot`). Tarefa 2.5: falha do passo 1 do Landing não injetada (proibido editar `Dados/Migracoes`).
+
+Falhas injetadas e revertidas (todas derrubaram o teste esperado): limite 10→11 (API e web), AND→OR, turno nulo casa, `SubirPorPrazo` por versão, `Seguinte` sem caminho, curso de outra instituição, CSV sem `ToUpperInvariant`, padrão movível, prazo da última etapa enviado. **Sobreviveu:** `CargaInicial` gravando caminho padrão com condição (W1).
+
+Achados:
+- W1: `Instituicoes/Carga/CargaInicial.cs:25-27` sem teste que leia `db.Fluxos` (tarefa 4.5).
+- W2: migration aborta se uma categoria tiver mais de 9 fluxos por curso/semestre (`ck_caminho_fluxo_ordem`); sem AD de risco aceito.
+- W3: migration descarta o rascunho do fluxo mantido; coberto pelo AD-097, mas o teste não isola esse caso.
+- W4: chamados do fluxo mantido (sem "todos os cursos") não são reapontados; sem teste.
+- S1: falta caso em que o caminho 2 casa com turno nulo. S2: publicar rascunho recém-criado não é bloqueado. S3: 8.3 sem MCP `playwright`. S4: `PainelDoNo.tsx` e `DialogosDoCanvas.tsx` removidos fora da lista de Impact.
+
+Desvios do Apply: D1 (asserção do CSV) e D2 (testes de canvas) aceitáveis; D3 coberto pelo AD-097; D4 é risco (W2); D5 aceitável pela spec.

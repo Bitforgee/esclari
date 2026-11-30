@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 using Esclari.Api.Tests.Infra;
 
 namespace Esclari.Api.Tests;
@@ -67,6 +68,25 @@ public class ImplantacaoCargaTests(EsclariFactory f) : IClassFixture<EsclariFact
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal("O arquivo deve estar em UTF-8.", (await r.Json()).GetProperty("errors").GetProperty("arquivo")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Carga_grava_o_fluxo_publicado_com_um_caminho_padrao_sem_condicao()
+    {
+        var c = await Cliente();
+        var i = await f.Instituicao();
+
+        var r = await c.PostAsync($"/api/plataforma/instituicoes/{i.Slug}/carga", Arquivo(Valida));
+
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        var financeiro = await f.Db(i.Id, db => db.Setores.SingleAsync(s => s.Nome == "Financeiro"));
+        var fluxo = await f.Db(i.Id, db => db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas)
+            .Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Condicoes)
+            .SingleAsync(x => db.Categorias.Any(k => k.Id == x.CategoriaId && k.Nome == "Boleto")));
+        var caminho = fluxo.Vigente!.Caminhos.Single();
+        Assert.Null(fluxo.Rascunho);
+        Assert.Equal((1, true, 0), (caminho.Ordem, caminho.Padrao, caminho.Condicoes.Count));
+        Assert.Equal([(1, DestinosEtapa.Setor, (long?)financeiro.Id)], caminho.Etapas.Select(e => (e.Ordem, e.Destino, e.SetorId)));
     }
 
     [Fact]

@@ -87,6 +87,19 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
     }
 
     [Fact]
+    public async Task Matricula_sem_turno_pula_o_caminho_de_turno_e_avalia_o_seguinte()
+    {
+        var m = await Montar();
+        await FluxoComCaminhos(m);
+
+        var (numero, setor) = await Transferir(await AlunoDe(m, m.Ads, 5), m.Duvida);
+
+        Assert.Equal("Secretaria", setor);
+        var caminho = await f.Db(m.I.Id, db => db.CaminhosFluxo.SingleAsync(c => c.Id == db.Chamados.Single(x => x.Numero == numero).CaminhoFluxoId));
+        Assert.Equal(2, caminho.Ordem);
+    }
+
+    [Fact]
     public async Task Atendimento_direto_tambem_grava_o_caminho_do_fluxo_de_nao_classificado()
     {
         var m = await Montar();

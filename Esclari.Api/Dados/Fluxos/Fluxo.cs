@@ -44,6 +44,7 @@ public class Fluxo : IDaInstituicao
     public const string MotivoLideranca = "A liderança do semestre só pode ser a primeira etapa e nunca a última.";
     public const string MotivoSetorAtivo = "Escolha um setor ativo da instituição.";
     public const string MotivoSetorSoDeSetor = "Só a etapa de setor leva um setor.";
+    public const string MotivoPublicarSemSetor = "Escolha o setor de todas as etapas de setor antes de publicar.";
     public const string MotivoPrazo = "O prazo vai de 1 a 720 horas e não vale na última etapa.";
 
     public static List<long> SetoresPedidos(IEnumerable<CaminhoFluxo.Dados>? caminhos) =>
@@ -134,6 +135,7 @@ public class Fluxo : IDaInstituicao
     public Recusa? Publicar(DateTime agora)
     {
         if (Rascunho is not { } rascunho) return new Recusa("Não há rascunho para publicar.");
+        if (rascunho.TodasAsEtapas.Any(e => e.Destino == DestinosEtapa.Setor && e.SetorId is null)) return new Recusa(MotivoPublicarSemSetor);
         rascunho.Publicar(agora);
         return null;
     }

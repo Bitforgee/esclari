@@ -183,4 +183,5 @@ Rejeitado:
 - **[Gestor cria caminhos que se sobrepõem]** → aviso de caminho nunca usado (AC 13), que pega só o caso de condições idênticas. Sobreposição parcial é resolvida pela ordem, e o Simulador mostra qual caminho vale.
 - **[Turno e modalidade vazios no início]** → as condições sobre eles não casam e o aluno cai em "Para os demais alunos". O editor avisa no cartão: "Matrículas sem turno não entram neste caminho".
 - **[Removidos ~1 000 linhas e testes do canvas]** → o comportamento sai junto (AD-097). O Verify confere que nenhum teste de comportamento que continua foi apagado.
-- **[Perda dos rascunhos juntados]** → risco aceito no AD-097, pré-produção.
+- **[Perda dos rascunhos juntados]** → risco aceito no AD-097, pré-produção. Vale também para o rascunho do fluxo que fica.
+- **[Categoria com mais de 9 fluxos de curso ou semestre]** → o limite de 10 caminhos não comporta a junção. A migration confere antes de mexer em qualquer dado e para com uma mensagem que cita a categoria e a instituição (teste em `FluxoMigracaoTests`). O dono junta ou apaga fluxos e roda de novo.

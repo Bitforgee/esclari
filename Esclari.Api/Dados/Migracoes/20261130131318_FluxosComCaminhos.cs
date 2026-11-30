@@ -115,6 +115,23 @@ UPDATE etapa_fluxo e SET caminho_fluxo_id = c.id FROM caminho_fluxo c WHERE c.ve
 UPDATE chamado ch SET caminho_fluxo_id = c.id FROM caminho_fluxo c WHERE c.versao_fluxo_id = ch.versao_fluxo_id;";
 
         const string PassosDeFusao = @"
+DO $$
+DECLARE excedente record;
+BEGIN
+    FOR excedente IN
+        SELECT f.instituicao_id, f.categoria_id, COUNT(*) AS total
+        FROM fluxo f
+        WHERE f.curso_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM versao_fluxo v WHERE v.fluxo_id = f.id AND v.publicada_em IS NOT NULL)
+        GROUP BY f.instituicao_id, f.categoria_id
+        HAVING COUNT(*) > 9
+        ORDER BY f.instituicao_id, f.categoria_id
+        LIMIT 1
+    LOOP
+        RAISE EXCEPTION 'A categoria % da instituição % tem % fluxos por curso ou semestre e um fluxo aceita no máximo 9 caminhos com condição. Junte ou apague fluxos dessa categoria e rode a migration de novo.', excedente.categoria_id, excedente.instituicao_id, excedente.total;
+    END LOOP;
+END $$;
+
 CREATE TEMP TABLE _fusao AS
 SELECT f.instituicao_id, f.categoria_id,
        COALESCE(MIN(f.id) FILTER (WHERE f.curso_id IS NULL), MIN(f.id)) AS mantido_id,
@@ -184,14 +201,12 @@ FROM _plano p JOIN etapa_fluxo e ON e.caminho_fluxo_id = p.caminho_origem_id;
 
 UPDATE chamado ch SET versao_fluxo_id = NULL, caminho_fluxo_id = NULL, etapa_ordem = NULL, etapa_desde = NULL
 FROM versao_fluxo v
-JOIN _fusao m ON m.instituicao_id = v.instituicao_id AND v.fluxo_id <> m.mantido_id
 JOIN _plano p ON p.fluxo_origem_id = v.fluxo_id
 WHERE ch.versao_fluxo_id = v.id AND ch.etapa_ordem IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM etapa_fluxo e WHERE e.caminho_fluxo_id = p.novo_caminho_id AND e.ordem = ch.etapa_ordem);
 
 UPDATE chamado ch SET versao_fluxo_id = p.versao_id, caminho_fluxo_id = p.novo_caminho_id
 FROM versao_fluxo v
-JOIN _fusao m ON m.instituicao_id = v.instituicao_id AND v.fluxo_id <> m.mantido_id
 JOIN _plano p ON p.fluxo_origem_id = v.fluxo_id
 WHERE ch.versao_fluxo_id = v.id;
 

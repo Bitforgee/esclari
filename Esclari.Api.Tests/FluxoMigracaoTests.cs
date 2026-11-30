@@ -105,7 +105,8 @@ public class FluxoMigracaoTests
             (8, 1, 5, NULL, NULL), (9, 1, 5, 2, NULL), (10, 1, 5, 1, NULL), (11, 2, 11, NULL, NULL), (12, 2, 12, 12, NULL);
         INSERT INTO versao_fluxo (id, instituicao_id, fluxo_id, numero, publicada_em) OVERRIDING SYSTEM VALUE VALUES
             (1, 1, 1, 1, now()), (2, 1, 2, 1, now()), (3, 1, 3, 1, now()), (4, 1, 3, 2, NULL), (5, 1, 4, 1, now()), (6, 1, 6, 1, now()), (7, 1, 7, 1, now()),
-            (8, 1, 8, 1, now()), (9, 1, 9, 1, now()), (10, 1, 10, 1, now()), (11, 1, 10, 2, now()), (12, 2, 11, 1, now()), (13, 2, 12, 1, now());
+            (8, 1, 8, 1, now()), (9, 1, 9, 1, now()), (10, 1, 10, 1, now()), (11, 1, 10, 2, now()), (12, 2, 11, 1, now()), (13, 2, 12, 1, now()),
+            (14, 1, 2, 2, NULL), (15, 1, 6, 2, NULL);
         INSERT INTO etapa_fluxo (instituicao_id, versao_fluxo_id, ordem, destino, setor_id, prazo_horas) VALUES
             (1, 1, 1, 'SETOR', 1, NULL),
             (1, 2, 1, 'SETOR', 2, 24), (1, 2, 2, 'SETOR', 3, NULL),
@@ -119,7 +120,9 @@ public class FluxoMigracaoTests
             (1, 10, 1, 'SETOR', 2, NULL), (1, 10, 2, 'SETOR', 3, NULL), (1, 10, 3, 'SETOR', 4, NULL),
             (1, 11, 1, 'SETOR', 3, NULL), (1, 11, 2, 'SETOR', 4, NULL),
             (2, 12, 1, 'SETOR', 11, NULL),
-            (2, 13, 1, 'SETOR', 12, NULL);
+            (2, 13, 1, 'SETOR', 12, NULL),
+            (1, 14, 1, 'SETOR', 4, NULL),
+            (1, 15, 1, 'SETOR', 2, NULL);
         SELECT setval(pg_get_serial_sequence('fluxo', 'id'), 100), setval(pg_get_serial_sequence('versao_fluxo', 'id'), 100), setval(pg_get_serial_sequence('instituicao', 'id'), 100);
         ALTER TABLE chamado DISABLE TRIGGER ALL;
         INSERT INTO chamado (instituicao_id, numero, conversa_id, setor_id, estado, versao_fluxo_id, etapa_ordem, etapa_desde) VALUES
@@ -129,7 +132,8 @@ public class FluxoMigracaoTests
             (1, 'ESC-000004', 4, 2, 'ABERTO', 2, 1, now()),
             (1, 'ESC-000005', 5, 2, 'FECHADO', 3, NULL, NULL),
             (1, 'ESC-000006', 6, 4, 'ABERTO', 11, 2, now()),
-            (1, 'ESC-000007', 7, 3, 'ABERTO', 7, 2, now());
+            (1, 'ESC-000007', 7, 3, 'ABERTO', 7, 2, now()),
+            (1, 'ESC-000008', 8, 3, 'ABERTO', 6, 1, now());
         """;
 
     static Task ComFluxosAntigos(Func<string, Task> prova) => Com(AntesDosCaminhos, FluxosAntigos, DepoisDosCaminhos, prova);
@@ -205,4 +209,42 @@ public class FluxoMigracaoTests
         Assert.Equal(["1"], await Consultar(cs, "SELECT count(*) FROM versao_fluxo v JOIN fluxo f ON f.id = v.fluxo_id WHERE f.categoria_id = 4"));
         Assert.Equal(["1:1:2"], await DoChamado(cs, 7));
     });
+
+    [Fact]
+    public Task Rascunho_do_fluxo_que_fica_tambem_e_descartado() => ComFluxosAntigos(async cs =>
+    {
+        Assert.Equal(["0", "0"], [(await Consultar(cs, "SELECT count(*) FROM versao_fluxo WHERE fluxo_id = 2 AND publicada_em IS NULL"))[0], (await Consultar(cs, "SELECT count(*) FROM versao_fluxo WHERE fluxo_id = 6 AND publicada_em IS NULL"))[0]]);
+        Assert.Equal(["0"], await Consultar(cs, "SELECT count(*) FROM etapa_fluxo WHERE versao_fluxo_id IN (14, 15)"));
+        Assert.Equal(["2:true"], await Consultar(cs, "SELECT numero || ':' || (publicada_em IS NOT NULL)::text FROM versao_fluxo WHERE fluxo_id = 2 ORDER BY numero DESC LIMIT 1"));
+    });
+
+    [Fact]
+    public Task Chamado_do_fluxo_geral_mantido_fica_na_versao_antiga_e_o_do_fluxo_de_curso_mantido_vai_para_o_caminho_do_curso() => ComFluxosAntigos(async cs =>
+    {
+        Assert.Equal(["1:1:1"], await DoChamado(cs, 4));
+        Assert.Equal(["2:1:1"], await DoChamado(cs, 8));
+        Assert.Equal(["CURSO=1"], await Consultar(cs, "SELECT string_agg(x.atributo || '=' || x.valor, ',') FROM chamado ch JOIN condicao_caminho x ON x.caminho_fluxo_id = ch.caminho_fluxo_id WHERE ch.numero = 'ESC-000008'"));
+    });
+
+    [Fact]
+    public async Task Categoria_com_mais_de_9_fluxos_de_curso_recusa_a_migration_com_mensagem_clara()
+    {
+        var cursos = string.Join(", ", Enumerable.Range(1, 10).Select(n => $"({n}, 1, 'Curso {n}')"));
+        var fluxos = string.Join(", ", Enumerable.Range(1, 10).Select(n => $"({n}, 1, 2, {n}, NULL)"));
+        var versoes = string.Join(", ", Enumerable.Range(1, 10).Select(n => $"({n}, 1, {n}, 1, now())"));
+        var etapas = string.Join(", ", Enumerable.Range(1, 10).Select(n => $"(1, {n}, 1, 'SETOR', 1, NULL)"));
+        var linhas = $"""
+            INSERT INTO instituicao (id, slug, nome, fuso, ativa, criada_em) OVERRIDING SYSTEM VALUE VALUES (1, 'a', 'A', 'America/Cuiaba', true, now());
+            INSERT INTO setor (id, instituicao_id, nome, ativo) OVERRIDING SYSTEM VALUE VALUES (1, 1, 'Triagem', true);
+            INSERT INTO categoria (id, instituicao_id, nome, ativa, padrao) OVERRIDING SYSTEM VALUE VALUES (2, 1, 'Financeiro', true, false);
+            INSERT INTO curso (id, instituicao_id, nome) OVERRIDING SYSTEM VALUE VALUES {cursos};
+            INSERT INTO fluxo (id, instituicao_id, categoria_id, curso_id, semestre) OVERRIDING SYSTEM VALUE VALUES {fluxos};
+            INSERT INTO versao_fluxo (id, instituicao_id, fluxo_id, numero, publicada_em) OVERRIDING SYSTEM VALUE VALUES {versoes};
+            INSERT INTO etapa_fluxo (instituicao_id, versao_fluxo_id, ordem, destino, setor_id, prazo_horas) VALUES {etapas};
+            """;
+
+        var erro = await Assert.ThrowsAnyAsync<Exception>(() => Com(AntesDosCaminhos, linhas, DepoisDosCaminhos, _ => Task.CompletedTask));
+
+        Assert.Contains("A categoria 2 da instituição 1 tem 10 fluxos por curso ou semestre", erro.ToString());
+    }
 }

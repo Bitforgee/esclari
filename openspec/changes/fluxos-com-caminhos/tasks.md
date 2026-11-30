@@ -137,6 +137,15 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
   Prova: screenshots e números em `verification.md`.
 - [x] 8.4 Suítes completas: `dotnet build Esclari.slnx -v q -nologo` exit 0 (CA1502), `dotnet test Esclari.Api.Tests --no-build -v q --nologo` exit 0, `npm --prefix web test` exit 0, `npm --prefix web run build` exit 0. Nenhum teste apagado fora da lista da 6.1 e nenhuma asserção enfraquecida. Prova: saídas em `verification.md` e `git diff --stat <base>..HEAD -- '*test*'` revisado.
 
+## 9. Correções do primeiro Verify
+
+- [x] 9.1 `CargaInicial` grava o fluxo no formato novo. Prova: `ImplantacaoCargaTests.Carga_grava_o_fluxo_publicado_com_um_caminho_padrao_sem_condicao` passa e falha com o setor da etapa trocado por nulo.
+- [x] 9.2 A migration para, antes de alterar dados, quando uma categoria tem mais de 9 fluxos de curso ou semestre publicados, com a mensagem "A categoria 2 da instituição 1 tem 10 fluxos por curso ou semestre…". Prova: `FluxoMigracaoTests.Categoria_com_mais_de_9_fluxos…` passa e falha sem o bloco `DO`.
+- [x] 9.3 O rascunho do fluxo que fica também é descartado e o chamado do fluxo mantido tem destino certo (geral: versão antiga; curso: caminho do curso). Prova: `Rascunho_do_fluxo_que_fica_tambem_e_descartado` e `Chamado_do_fluxo_geral_mantido…` passam. As duas migrations de chamado deixam de juntar `_fusao` sem filtro de categoria.
+- [x] 9.4 Matrícula sem turno pula o caminho de turno e casa o seguinte. Prova: `FluxoRoteamentoTests.Matricula_sem_turno_pula…` passa e falha se só o primeiro caminho for avaliado.
+- [x] 9.5 `POST .../publicar` com etapa de setor sem setor dá 409 e não publica. Prova: `FluxoAdminTests.Publicar_o_rascunho_recem_criado_sem_setor…` passa e falha sem a checagem em `Fluxo.Publicar`.
+- [x] 9.6 O Impact da proposta lista `PainelDoNo.tsx` e `DialogosDoCanvas.tsx`. Prova: `grep PainelDoNo openspec/changes/fluxos-com-caminhos/proposal.md`.
+
 ## Workflow follow-up
 
 - `/openspec-verify-change` com o subagente `spec-reviewer`, sem o contexto de quem construiu.

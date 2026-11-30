@@ -307,6 +307,21 @@ public class FluxoAdminTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
+    public async Task Publicar_o_rascunho_recem_criado_sem_setor_409_e_nao_publica()
+    {
+        var m = await Montar();
+        var id = await Criar(m.Admin, new { categoriaId = m.Duvida.Id });
+
+        var r = await m.Admin.PostAsync($"/api/admin/fluxos/{id}/publicar", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Equal("Escolha o setor de todas as etapas de setor antes de publicar.", (await r.Json()).GetProperty("detail").GetString());
+        var fluxo = await Listado(m.Admin, id);
+        Assert.Equal(JsonValueKind.Null, fluxo.GetProperty("vigente").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, fluxo.GetProperty("rascunho").ValueKind);
+    }
+
+    [Fact]
     public async Task Lista_traz_publicadaEm_na_vigente_e_null_no_rascunho()
     {
         var m = await Montar();

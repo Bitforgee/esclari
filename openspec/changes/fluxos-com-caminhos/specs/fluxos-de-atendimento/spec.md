@@ -124,7 +124,7 @@ Cada etapa SHALL dizer em texto quando é pulada. A última etapa do caminho SHA
 - **THEN** o editor completo aparece em uma coluna, sem rolagem horizontal e sem o aviso "O canvas está disponível em telas maiores"
 
 ### Requirement: Rascunho, publicação e simulação
-O gestor SHALL editar um rascunho e publicá-lo como uma versão nova e imutável. "Salvar rascunho" (e Ctrl/⌘+S), "Publicar", "Descartar rascunho" e "Sair sem salvar?" continuam como hoje. O Simulador SHALL receber curso e semestre (obrigatórios), turno e modalidade (opcionais). Ele SHALL mostrar qual caminho vale e, para cada etapa, o setor ou o motivo do pulo, pelo mesmo cálculo do roteamento real.
+O gestor SHALL editar um rascunho e publicá-lo como uma versão nova e imutável. "Salvar rascunho" (e Ctrl/⌘+S), "Publicar", "Descartar rascunho" e "Sair sem salvar?" continuam como hoje. O Simulador SHALL receber curso e semestre (obrigatórios), turno e modalidade (opcionais). Ele SHALL mostrar qual caminho vale e, para cada etapa, o setor ou o motivo do pulo, pelo mesmo cálculo do roteamento real. Publicar SHALL ser recusado com 409 ("Escolha o setor de todas as etapas de setor antes de publicar.") enquanto o rascunho tiver etapa de setor sem setor, como o rascunho recém-criado.
 
 #### Scenario: Simular aluno noturno
 - **WHEN** o gestor simula curso Direito, 3º semestre, turno Noturno, com o caminho 1 "turno é Noturno"
@@ -143,7 +143,7 @@ A migração SHALL deixar cada categoria com no máximo um fluxo. Na versão nov
 2. um caminho por fluxo só de curso;
 3. por último, "Para os demais alunos", com as etapas do fluxo de todos os cursos.
 
-Os caminhos de 1 e 2 ficam ordenados pelo nome do curso e depois pelo semestre, e cada um tem as mesmas etapas e prazos do fluxo de origem. Se não havia fluxo de todos os cursos, o caminho "Para os demais alunos" copia o caminho "Para os demais alunos" do fluxo de "Não classificado". Todo chamado que apontava para um fluxo juntado SHALL apontar para a versão nova e para o caminho de origem, com a mesma etapa.
+Os caminhos de 1 e 2 ficam ordenados pelo nome do curso e depois pelo semestre, e cada um tem as mesmas etapas e prazos do fluxo de origem. Se não havia fluxo de todos os cursos, o caminho "Para os demais alunos" copia o caminho "Para os demais alunos" do fluxo de "Não classificado". Todo chamado que apontava para um fluxo juntado SHALL apontar para a versão nova e para o caminho de origem, com a mesma etapa. O fluxo de todos os cursos que fica guarda os chamados dele na versão em que estão. O rascunho de todo fluxo da categoria, inclusive o do fluxo que fica, é descartado. Se uma categoria tiver mais de 9 fluxos de curso ou semestre publicados, a migração SHALL parar com uma mensagem que cita a categoria e a instituição, sem alterar dados.
 
 #### Scenario: Três fluxos de uma categoria
 - **WHEN** a categoria "Financeiro" tinha os fluxos "todos os cursos", "Direito" e "Direito, 1º semestre"
