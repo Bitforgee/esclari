@@ -24,7 +24,7 @@ public static class CargaInicial
         {
             var fluxo = Fluxo.Criar(categoria.Id);
             fluxo.SalvarRascunho([Fluxo.CaminhoPadrao(new EtapaFluxo.Dados(destino, setor?.Id, null))]);
-            fluxo.Publicar(agora);
+            if (fluxo.Publicar(agora) is { } recusa) throw new InvalidOperationException(recusa.Motivo);
             db.Fluxos.Add(fluxo);
         }
         foreach (var (a, categoria) in plano.Artigos)

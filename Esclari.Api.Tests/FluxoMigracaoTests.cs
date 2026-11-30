@@ -41,7 +41,7 @@ public class FluxoMigracaoTests
 
     static Task Com(Func<string, Task> prova) => Com(AntesDosFluxos, Linhas, DepoisDosFluxos, prova);
 
-    static async Task Com(string antes, string linhas, string depois, Func<string, Task> prova)
+    static async Task Com(string antes, string linhas, string depois, Func<string, Task> prova, Func<string, Task>? aposFalha = null)
     {
         var banco = "esclari_mig_" + Guid.NewGuid().ToString("N")[..12];
         var cs = $"{Servidor};Database={banco}";
@@ -56,7 +56,8 @@ public class FluxoMigracaoTests
             }
             await Migrar(antes);
             await Executar(cs, linhas);
-            await Migrar(depois);
+            try { await Migrar(depois); }
+            catch when (aposFalha is not null) { await aposFalha(cs); throw; }
             await prova(cs);
         }
         finally
@@ -133,7 +134,8 @@ public class FluxoMigracaoTests
             (1, 'ESC-000005', 5, 2, 'FECHADO', 3, NULL, NULL),
             (1, 'ESC-000006', 6, 4, 'ABERTO', 11, 2, now()),
             (1, 'ESC-000007', 7, 3, 'ABERTO', 7, 2, now()),
-            (1, 'ESC-000008', 8, 3, 'ABERTO', 6, 1, now());
+            (1, 'ESC-000008', 8, 3, 'ABERTO', 6, 1, now()),
+            (2, 'ESC-000009', 9, 12, 'ABERTO', 13, 1, now());
         """;
 
     static Task ComFluxosAntigos(Func<string, Task> prova) => Com(AntesDosCaminhos, FluxosAntigos, DepoisDosCaminhos, prova);
@@ -223,6 +225,7 @@ public class FluxoMigracaoTests
     {
         Assert.Equal(["1:1:1"], await DoChamado(cs, 4));
         Assert.Equal(["2:1:1"], await DoChamado(cs, 8));
+        Assert.Equal(["2:1:1"], await DoChamado(cs, 9));
         Assert.Equal(["CURSO=1"], await Consultar(cs, "SELECT string_agg(x.atributo || '=' || x.valor, ',') FROM chamado ch JOIN condicao_caminho x ON x.caminho_fluxo_id = ch.caminho_fluxo_id WHERE ch.numero = 'ESC-000008'"));
     });
 
@@ -243,7 +246,8 @@ public class FluxoMigracaoTests
             INSERT INTO etapa_fluxo (instituicao_id, versao_fluxo_id, ordem, destino, setor_id, prazo_horas) VALUES {etapas};
             """;
 
-        var erro = await Assert.ThrowsAnyAsync<Exception>(() => Com(AntesDosCaminhos, linhas, DepoisDosCaminhos, _ => Task.CompletedTask));
+        var erro = await Assert.ThrowsAnyAsync<Exception>(() => Com(AntesDosCaminhos, linhas, DepoisDosCaminhos, _ => Task.CompletedTask, async cs =>
+            Assert.Equal(["", "0"], [(await Consultar(cs, "SELECT coalesce(to_regclass('public.caminho_fluxo')::text, '')"))[0], (await Consultar(cs, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'matricula' AND column_name = 'turno'"))[0]])));
 
         Assert.Contains("A categoria 2 da instituição 1 tem 10 fluxos por curso ou semestre", erro.ToString());
     }

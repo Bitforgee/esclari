@@ -47,3 +47,23 @@ Achados:
 - S1: falta caso em que o caminho 2 casa com turno nulo. S2: publicar rascunho recém-criado não é bloqueado. S3: 8.3 sem MCP `playwright`. S4: `PainelDoNo.tsx` e `DialogosDoCanvas.tsx` removidos fora da lista de Impact.
 
 Desvios do Apply: D1 (asserção do CSV) e D2 (testes de canvas) aceitáveis; D3 coberto pelo AD-097; D4 é risco (W2); D5 aceitável pela spec.
+
+# Verify independente, 2ª rodada (subagente spec-reviewer, `113fde3..5febc88`, 30/11/2026)
+
+Veredito: **PASS com 1 WARNING** (corrigido depois, ver abaixo). 0 CRITICAL. Árvore limpa após as injeções.
+
+| Prova | Saída |
+| --- | --- |
+| `dotnet build Esclari.slnx -v q -nologo` | 0 Erro(s) |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | Aprovado: 1665, Falha: 0 |
+| `npm --prefix web test` / `npx tsc -b --noEmit` / `npm --prefix web run build` | 1351 aprovados / exit 0 / exit 0 |
+| `e2e -- fluxos editor-fluxo editor-fluxo-celular` | 19 + 3 aprovados |
+| `e2e -- fluxos-real` com modelo falso :8090 (override de compose fora do repo) | 3 aprovados, incluindo "aluno noturno cai no caminho 1" |
+
+Todas as tarefas 0.1 a 9.6 com PASS. 8.3: PASS equivalente (spec Playwright `editor-fluxo-celular`, o MCP `playwright` não existe nesta máquina).
+Falhas injetadas e revertidas: `> 9`→`> 99` no bloco `DO`, DELETE do rascunho do fluxo mantido, checagem de setor em `Fluxo.Publicar`, roteamento só no primeiro caminho, setor nulo em `CargaInicial`, `Padrao` fixo no `SalvarRascunho`, `MaximoDeCaminhos` 11. Sobreviveu: JOIN `_fusao` reinserido nos UPDATE de chamado.
+
+Achados e correções (commit seguinte ao 5febc88):
+- W1: teste do chamado de curso mantido não distinguia o JOIN antigo. Corrigido: chamado `ESC-000009` no fluxo 12 (instituição com uma só categoria juntada), asserção `2:1:1`; o mutante agora falha.
+- S1: o teste do limite de 9 não provava "sem alterar dados". Corrigido: após a falha confere que `caminho_fluxo` e `matricula.turno` não existem (rollback).
+- S2: `CargaInicial` ignorava a recusa de `Fluxo.Publicar`. Corrigido: lança `InvalidOperationException` com o motivo.
