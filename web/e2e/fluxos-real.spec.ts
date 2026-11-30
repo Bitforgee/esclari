@@ -52,7 +52,8 @@ async function tokenDoEmail(request: APIRequestContext, para: string) {
 async function primeiroAcesso(request: APIRequestContext, cpf: string, email: string, nova: string) {
   expect((await limitado(() => request.post('/api/auth/primeiro-acesso', { data: { instituicao: slug, cpf } }))).status()).toBe(202)
   const token = await tokenDoEmail(request, email)
-  expect((await request.post('/api/auth/definir-senha', { data: { token, novaSenha: nova } })).ok()).toBeTruthy()
+  const definida = await limitado(() => request.post('/api/auth/definir-senha', { data: { token, novaSenha: nova } }))
+  expect(definida.ok(), await definida.text()).toBeTruthy()
 }
 
 async function pessoa(playwright: { request: { newContext: (o: { baseURL?: string }) => Promise<APIRequestContext> } }, baseURL: string | undefined, cpf: string, email: string, nova: string) {
@@ -125,7 +126,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   const atendente = tipos.find((t: { sistema: string | null }) => t.sistema === 'ATENDENTE')
   await criado(await admin.post('/api/admin/usuarios', { data: { cpf: liderCpf, nome: `Líder ${rodada}`, email: emails.lider, tipoId: atendente.id, setores: [setorDaLideranca] } }))
   await criado(await admin.post('/api/admin/usuarios', { data: { cpf: coordCpf, nome: `Coordenadora ${rodada}`, email: emails.coord, tipoId: atendente.id, setores: [setorDaCoordenacao] } }))
-  const csv = `cpf;nome;email;matricula;curso;semestre;situacao\n${alunoCpf};${nomeDoAluno};${emails.aluno};${numeroDaMatricula};${nomeDoCurso};3;ATIVA\n`
+  const csv = `cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade\n${alunoCpf};${nomeDoAluno};${emails.aluno};${numeroDaMatricula};${nomeDoCurso};3;ATIVA; noturno ;\n`
   const importado = await admin.post('/api/admin/matriculas/importacao', { multipart: { arquivo: { name: 'm.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) } } })
   expect(importado.status(), await importado.text()).toBe(200)
 
@@ -162,8 +163,8 @@ test('o administrador cria o fluxo com um caminho de turno, simula e publica na 
   await caminho(1).getByRole('button', { name: 'Adicionar condição' }).click()
   await caminho(1).getByRole('checkbox', { name: 'Noturno' }).check()
   await caminho(1).getByLabel('Destino da etapa 1').selectOption('LIDERANCA_SEMESTRE')
-  await caminho(1).getByLabel('Prazo da etapa 1 (horas)').fill('48')
   await caminho(1).getByRole('button', { name: 'Adicionar etapa' }).click()
+  await caminho(1).getByLabel('Prazo da etapa 1 (horas)').fill('48')
   await caminho(1).getByLabel('Destino da etapa 2').selectOption('COORDENACAO_CURSO')
   await caminho(2).getByLabel('Setor da etapa 1').selectOption({ label: nomeDaCoordenacao })
   await expect(caminho(1).getByText('Se turno é Noturno')).toBeVisible()

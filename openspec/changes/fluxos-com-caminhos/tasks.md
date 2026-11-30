@@ -128,14 +128,14 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
 ## 8. Web: aba Fluxos e verificação final
 
 - [x] 8.1 "Novo fluxo" pede só a categoria e oculta as categorias que já têm fluxo. A aba lista uma linha por categoria com "N caminhos", mini cadeia do padrão e situação. A ordem por abrangência saiu. Prova: `fluxos.test.tsx` e `ordemDosFluxos.test.ts` passam.
-- [ ] 8.2 E2E reescritos (`editor-fluxo.spec.ts`, `fluxos.spec.ts`, `fluxos-real.spec.ts`): criar fluxo, adicionar caminho "turno Noturno", simular, publicar, e um aluno noturno abrir chamado e cair no setor do caminho 1. Prova: `npm --prefix web run e2e -- fluxos editor-fluxo` passa contra `docker compose up -d --build`.
-- [ ] 8.3 O editor funciona na tela, verificado no navegador (MCP `playwright`):
+- [x] 8.2 E2E reescritos (`editor-fluxo.spec.ts`, `fluxos.spec.ts`, `fluxos-real.spec.ts`): criar fluxo, adicionar caminho "turno Noturno", simular, publicar, e um aluno noturno abrir chamado e cair no setor do caminho 1. Prova: `npm --prefix web run e2e -- fluxos editor-fluxo` passa contra `docker compose up -d --build`.
+- [x] 8.3 O editor funciona na tela, verificado no navegador (MCP `playwright`):
   - em 360×780 e 844×390, sem rolagem horizontal (`scrollWidth <= innerWidth`);
   - todos os botões com altura >= 44 px;
   - em 360×780, foco no prazo com o teclado virtual simulado (viewport 360×400) sem o campo coberto.
 
   Prova: screenshots e números em `verification.md`.
-- [ ] 8.4 Suítes completas: `dotnet build Esclari.slnx -v q -nologo` exit 0 (CA1502), `dotnet test Esclari.Api.Tests --no-build -v q --nologo` exit 0, `npm --prefix web test` exit 0, `npm --prefix web run build` exit 0. Nenhum teste apagado fora da lista da 6.1 e nenhuma asserção enfraquecida. Prova: saídas em `verification.md` e `git diff --stat <base>..HEAD -- '*test*'` revisado.
+- [x] 8.4 Suítes completas: `dotnet build Esclari.slnx -v q -nologo` exit 0 (CA1502), `dotnet test Esclari.Api.Tests --no-build -v q --nologo` exit 0, `npm --prefix web test` exit 0, `npm --prefix web run build` exit 0. Nenhum teste apagado fora da lista da 6.1 e nenhuma asserção enfraquecida. Prova: saídas em `verification.md` e `git diff --stat <base>..HEAD -- '*test*'` revisado.
 
 ## Workflow follow-up
 

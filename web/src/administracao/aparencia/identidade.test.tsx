@@ -21,7 +21,7 @@ beforeEach(() => {
 })
 
 describe('Matrículas', () => {
-  it('Planilha no passo 2 com as 7 colunas', async () => {
+  it('Planilha no passo 2 com as 9 colunas', async () => {
     api({ 'GET /api/auth/me': () => [200, admin] })
     let blob: Blob | undefined
     URL.createObjectURL = vi.fn((b: Blob | MediaSource) => ((blob = b as Blob), 'blob:modelo'))
@@ -34,7 +34,7 @@ describe('Matrículas', () => {
     const planilha = passo.querySelector('svg[data-ilustracao="planilha"]')!
     expect(planilha).not.toBeNull()
     expect(document.querySelectorAll('svg[data-ilustracao]')).toHaveLength(1)
-    expect([...planilha.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['cpf', 'nome', 'email', 'matricula', 'curso', 'semestre', 'situacao'])
+    expect([...planilha.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['cpf', 'nome', 'email', 'matricula', 'curso', 'semestre', 'situacao', 'turno', 'modalidade'])
     expect([...planilha.querySelectorAll('text')].map((t) => t.textContent)).toEqual(cabecalho)
   })
 })
