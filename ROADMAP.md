@@ -259,8 +259,7 @@ fazer antes da banca:
   uso), e **sem** camadas de serviços/repositórios, controllers ou mapeadores de DTO.
 
 **Medição (`ub-mode`):** o `dotnet build` passa a barrar método com complexidade ciclomática acima
-de 10 (CA1502, AD-018); no `web/`, `crapper` abaixo de CRAP 10, `dryer` sem duplicação a partir de
-0.8 e `mutator` sem sobreviventes (o `mutator` está suspenso desde 02/11, AD-025). As ferramentas do `ub-mode` não leem C#; no `api/` a mutação é a
+de 10 (CA1502, AD-018); no `web/`, `mutator` sem sobreviventes (o `mutator` está suspenso desde 02/11, AD-025; `crapper` e `dryer` saíram do projeto em 30/11, AD-096). As ferramentas do `ub-mode` não leem C#; no `api/` a mutação é a
 injeção de falhas do Verifier.
 
 - [x] Aprovar o `plan.md` (02/11: recomendações aceitas; fatias verticais; tudo antes da banca).
@@ -549,7 +548,7 @@ Verifier continua no modelo mais forte, porque é ele que tenta provar que os te
 
 **Mutação suspensa (AD-025, 02/11):** por decisão do usuário, o `mutator` não roda mais até segunda
 ordem; cada rodada levava de 20 a 40 minutos por lote. Os checks de mutação já escritos ficam abertos e
-aparecem como "suspensos por decisão do usuário", não como aprovados. Continuam valendo crapper, dryer,
+aparecem como "suspensos por decisão do usuário", não como aprovados. Continuam valendo
 as suítes, o e2e e as falhas injetadas à mão pelo Verifier.
 
 ## Riscos

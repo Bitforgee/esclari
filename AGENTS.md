@@ -35,8 +35,7 @@ os chamados (protocolo ESC-NNNNNN), mantém a base de conhecimento e acompanha o
 
 - O check obrigatório (`.claude/cctk.json`: build .NET + `tsc`) roda sozinho ao fim de cada turno com edição.
   Ele não roda testes: rode-os você.
-- Gates do `web/` (AD-018), dentro de `web/`: `crapper` abaixo de CRAP 10 e `dryer` sem candidato a 0.8.
-  `mutator` está suspenso (AD-025): não rode; o check de mutação fica "suspenso por decisão do usuário".
+- `mutator` está suspenso (AD-025): não rode; o check de mutação fica "suspenso por decisão do usuário". `crapper` e `dryer` saíram do projeto (AD-096).
 - Scripts Python das skills: `python3`; no Windows, `python`.
 
 ## Como trabalhar aqui: OpenSpec (spec-driven; substitui o SDD de `.specs/`)

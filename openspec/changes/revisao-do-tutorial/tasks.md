@@ -26,5 +26,5 @@ Prova de todas: comandos rodados da raiz. `npm --prefix web test` = Vitest; `npm
 ## 4. Fechamento
 
 - [x] 4.1 `AD-095` entra em `openspec/decisoes.md` (contador próprio sobre alvos presentes; limite de 140 caracteres e 2 frases). Prova: `grep -n "AD-095" openspec/decisoes.md` mostra a linha, e o número foi conferido depois de `git pull`.
-- [ ] 4.2 Gates do `web/` e build. Prova: `npm --prefix web exec tsc -- --noEmit`, `npm --prefix web test`, `npm --prefix web run build`, `crapper` abaixo de CRAP 10 e `dryer` sem candidato a 0.8 (dentro de `web/`) saem com exit 0.
+- [ ] 4.2 Gates do `web/` e build. Prova: `npm --prefix web exec tsc -- --noEmit`, `npm --prefix web test`, `npm --prefix web run build`, saem com exit 0. (`crapper` e `dryer` saíram do projeto, AD-096.)
 - [ ] 4.3 Verify independente (subagente `spec-reviewer`, `<base>..HEAD`): PASS/FAIL por tarefa, com ao menos uma falha injetada por área testada (textos, contador, CSS), em `verification.md`. Prova: `verification.md` com todos os itens PASS.
