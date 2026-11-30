@@ -73,3 +73,24 @@ O Verify apontou que o CSS do balão não tinha teste. Foi criado `web/e2e/tutor
 - `npm --prefix web run e2e -- tutorial.spec` contra a stack do Docker reconstruída com o web novo: `6 passed (3.3s)`.
 - Falha injetada: `min-height` do botão de 44 px para 20 px em `index.css` fez o spec falhar (`Expected: >= 44, Received: 20.1875`); revertida com `git checkout`.
 - Screenshots (`E2E_PRINTS=... npx playwright test tutorial.spec`): `openspec/changes/revisao-do-tutorial/telas/` (passo 1 e tema escuro nos três tamanhos). O 1280×800 agora está medido pelo spec.
+
+## Re-verify (30/11, depois do commit 2655847)
+
+### 4.2 PASS
+- `cd web && npx tsc --noEmit`: exit 0 (sem saída).
+- `npm --prefix web test`: `Test Files 157 passed (157)`, `Tests 1388 passed (1388)`.
+- `npm --prefix web run build`: `built in 31ms`, PWA `precache 25 entries`, `sw.js` gerado; exit 0.
+- crapper e dryer fora do projeto (AD-096): não rodados.
+
+### 3.3 PASS
+O container do :8080 embute o web na imagem, então não serve para injetar CSS sem rebuild. O spec foi rodado contra o Vite dev (`E2E_URL=http://localhost:5199 npx playwright test tutorial.spec`), com a API simulada pelo próprio spec.
+- Linha de base: `6 passed (25.6s)`.
+- Injeção A, `min-height` do botão 44px -> 20px (index.css:285): falha, `passo 1: Bem-vindo ao Esclari, botão Próximo  Expected: >= 44  Received: 20.1875`.
+- Injeção B, `padding-right` do título 2.75rem -> 0 (index.css:230): falha, `Expected: <= 299  Received: 327` (e 553/581 no deitado).
+- Injeção C, `display: none !important` do "Anterior" -> `display: block` (index.css:308): falha, `anteriorVisivel Expected: false  Received: true`.
+- Cada injeção foi desfeita com `git checkout -- web/src/index.css`.
+- A lacuna 1 do Verify anterior (CSS sem teste que falhe) está fechada. A lacuna 2 também: o 1280×800 é medido pelo spec, 1 passada completa em 11.8s.
+- Ressalva: o spec só roda no e2e (Playwright), não no `npm test`. A prova da tarefa é o e2e.
+
+### 4.3 PASS
+Este registro. `git status --short` vazio depois das injeções. Todas as tarefas têm PASS: 1.1 a 4.3. 3.4 segue PASS por declaração (contrastes registrados), sem reprodução.
