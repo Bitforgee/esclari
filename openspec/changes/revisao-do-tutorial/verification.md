@@ -28,3 +28,40 @@ Limite desta evidência: o tamanho 1280×800 não foi medido de novo depois do C
 - `npx tsc --noEmit` dentro de `web/`: exit 0. (`npm --prefix web exec tsc -- --noEmit`, a forma do AGENTS.md, imprime a ajuda do tsc neste computador; o check obrigatório do cctk cobre o mesmo.)
 - `npm --prefix web run build`: gerou `Esclari.Api/wwwroot/sw.js`, 25 entradas no precache.
 - `crapper` e `dryer`: **não rodei**, as ferramentas não existem neste computador (`npx crapper` retorna 404). Fica pendente para quem as tem.
+
+## Verify independente (30/11, agente novo, e993599..HEAD)
+
+Não revisei as medições de navegador do construtor (1.1, 3.3, 3.4): não rodei Playwright. Elas ficam como evidência declarada, não reproduzida. Árvore limpa depois das injeções (`git status --short` vazio).
+
+### Provas rodadas
+- `npm --prefix web test -- acesso`: `Test Files 19 passed (19)`, `Tests 211 passed (211)`.
+- `npm --prefix web test`: `Test Files 157 passed (157)`, `Tests 1388 passed (1388)`.
+- `cd web && npx tsc --noEmit`: exit 0.
+- 1.2: `grep -o "https://[^)]*" design.md | wc -l` = 7. 4.1: `grep -n AD-095 openspec/decisoes.md` acha a linha 104.
+
+### Falhas injetadas (todas desfeitas com `git checkout`)
+| Área | Injeção | Resultado |
+| --- | --- | --- |
+| textos | texto de Integrações com mais de 140 caracteres | 2 testes falham (limite; tabela) |
+| textos | texto com 3 frases | 2 testes falham |
+| textos | texto começando por "Aqui você pode" | 2 testes falham |
+| contador | total = `passos.length` em vez dos presentes | falha "alvo que some ... sem saltar" |
+| contador | sem pular passo cujo alvo sumiu (`irPara`) | falha o mesmo teste |
+| contador | `aria-valuenow` = n+1 | 2 testes falham |
+| contador | sem "Pular tutorial" | 3 testes falham |
+| contador | {N} das boas-vindas errado | 1 teste falha |
+| CSS | `min-height` 44px -> 20px, `padding-right` do título -> 0, `display: none !important` -> `display: none` | **211 passam: nenhum teste detecta** |
+
+### PASS/FAIL por tarefa
+- 1.1 PASS (declarada, não reproduzida; causas 1, 2 e 3 registradas, duas causas novas anotadas e corrigidas)
+- 1.2 PASS (7 links)
+- 2.1 PASS · 2.2 PASS (injeção falha o teste) · 2.3 PASS · 2.4 PASS (injeção em {N} falha)
+- 3.1 PASS · 3.1b PASS · 3.2 PASS (injeções em total e em pulo falham o teste)
+- 3.3 FAIL parcial quanto à prova automática: AC 7/8 (44 px, título fora do X, "Anterior" oculto no passo 1) só têm medição manual do construtor, e a injeção de CSS passou sem nenhum teste falhar. A tarefa pede screenshot Playwright; o verification.md traz medições em página de teste, sem screenshot citado. Também não foi remedido 1280×800 depois do CSS final (o próprio construtor admite).
+- 3.4 PASS por declaração (contrastes 15,50 / 16,23 / 6,99 registrados); não reproduzido.
+- 3.5 PASS (suíte inteira exit 0)
+- 4.1 PASS · 4.2 pendente (crapper/dryer ausentes; tsc e testes OK; build declarado pelo construtor) · 4.3 este registro.
+
+### Lacunas
+1. `web/src/index.css` (blocos `.tutorial-esclari`): AC 6, 7, 8 e o cenário "Celular deitado" não têm teste que falhe se o CSS estiver errado (alvo 44 px, `padding-right` do título, `display:none` do "Anterior"). jsdom não carrega o CSS; só e2e/Playwright cobriria. Sem e2e novo no intervalo.
+2. 1280×800 sem medição após o CSS final.
