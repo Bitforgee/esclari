@@ -57,10 +57,13 @@ public sealed class ImportarMatriculasHandler(EsclariDb db) : IRequestHandler<Im
             if (matriculas.TryGetValue(l.Matricula, out var m)) atualizados++;
             else
             {
-                matriculas[l.Matricula] = u.AdicionarMatricula(l.Matricula, l.CursoId, l.Semestre, l.Situacao);
+                matriculas[l.Matricula] = m = u.AdicionarMatricula(l.Matricula, l.CursoId, l.Semestre, l.Situacao);
                 criados++;
+                if (l.ComPerfil) m.DefinirPerfil(l.Turno, l.Modalidade);
+                continue;
             }
-            m?.Atualizar(l.CursoId, l.Semestre, l.Situacao);
+            m.Atualizar(l.CursoId, l.Semestre, l.Situacao);
+            if (l.ComPerfil) m.DefinirPerfil(l.Turno, l.Modalidade);
         }
         await db.SaveChangesAsync();
         return (criados, atualizados);

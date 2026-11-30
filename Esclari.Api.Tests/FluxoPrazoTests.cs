@@ -121,4 +121,23 @@ public class FluxoPrazoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.Equal((AguardandoAluno, c.Lideres.Id, 1), (chamado.Estado, chamado.SetorId, chamado.EtapaOrdem));
         Assert.DoesNotContain(await c.Eventos(numero), e => e.Tipo == "SUBIDA");
     }
+
+    [Fact]
+    public async Task Prazo_vem_da_etapa_do_caminho_do_chamado()
+    {
+        var c = await Cadeia.ComDoisCaminhos(f);
+        var cedo = await c.Transferir();
+        var noPrazo = await c.Transferir();
+        await c.EntrouNaEtapaHa(cedo, TimeSpan.FromHours(30));
+        await c.EntrouNaEtapaHa(noPrazo, TimeSpan.FromHours(72));
+
+        await c.Agendador.Executar();
+
+        var naoSubiu = await c.Ler(cedo);
+        Assert.Equal((c.Coordenacao.Id, 1), (naoSubiu.SetorId, naoSubiu.EtapaOrdem));
+        var subiu = await c.Ler(noPrazo);
+        Assert.Equal((c.Secretaria.Id, 2, Aberto), (subiu.SetorId, subiu.EtapaOrdem, subiu.Estado));
+        var subida = Assert.Single(await c.Eventos(noPrazo), e => e.Tipo == "SUBIDA");
+        Assert.Equal((null, "Coordenação", "Secretaria", "Sem resposta em 72 horas"), (subida.AtorId, subida.De, subida.Para, subida.Detalhe));
+    }
 }

@@ -124,6 +124,29 @@ public class ImportacaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     }
 
     [Fact]
+    public async Task Importacao_de_nove_colunas_grava_turno_e_modalidade_e_a_de_sete_nao_mexe()
+    {
+        var (i, admin) = await Admin.Criar(f);
+        await f.Db(i.Id, async db => { db.Cursos.Add(Curso.Criar("ADS")); await db.SaveChangesAsync(); });
+        var (cpf1, cpf2) = (Semente.NovoCpf(), Semente.NovoCpf());
+        var completo = "cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade";
+
+        var primeira = await admin.Importar($"{completo}\n{cpf1};Ana;ana@aluno.com;2000000010;ADS;2;ATIVA; noturno ;Semipresencial\n{cpf2};Bia;bia@aluno.com;2000000011;ADS;2;ATIVA;;\n");
+        var antigo = await admin.Importar($"{Cabecalho}\n{cpf1};Ana;ana@aluno.com;2000000010;ADS;3;ATIVA\n");
+        var invalida = await admin.Importar($"{completo}\n{cpf2};Bia;bia@aluno.com;2000000011;ADS;2;ATIVA;madrugada;\n");
+
+        Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, antigo.StatusCode);
+        var matriculas = await f.Db(i.Id, db => db.Matriculas.Where(m => m.Numero.StartsWith("20000000")).OrderBy(m => m.Numero).ToListAsync());
+        Assert.Equal([("2000000010", 3, "NOTURNO", "SEMIPRESENCIAL"), ("2000000011", 2, null, null)], matriculas.Select(m => (m.Numero, m.Semestre, m.Turno, m.Modalidade)));
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+        Assert.Contains("turno deve ser", (await invalida.Json()).GetProperty("erros")[0].GetProperty("motivo").GetString());
+        var segunda = await admin.Importar($"{completo}\n{cpf1};Ana;ana@aluno.com;2000000010;ADS;3;ATIVA;;\n");
+        Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
+        Assert.Equal((null, null), await f.Db(i.Id, async db => { var m = await db.Matriculas.SingleAsync(x => x.Numero == "2000000010"); return (m.Turno, m.Modalidade); }));
+    }
+
+    [Fact]
     public async Task Linha_invalida_nada_entra()
     {
         var (i, admin) = await Admin.Criar(f);

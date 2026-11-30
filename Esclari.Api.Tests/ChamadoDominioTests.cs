@@ -300,4 +300,20 @@ public class ChamadoDominioTests
         Assert.Equal(Agora, c.AtrasoAvisadoEm);
         Assert.Equal((EmAtendimento, eventos, mensagens), (c.Estado, c.Eventos.Count, c.Mensagens.Count));
     }
+
+    [Fact]
+    public void Criar_subir_e_reclassificar_mantem_versao_caminho_e_etapa_juntos()
+    {
+        var c = NoFluxo();
+        Assert.Equal(((long?)5, (long?)6, (int?)1), (c.VersaoFluxoId, c.CaminhoFluxoId, c.EtapaOrdem));
+
+        c.Subir(Ator, new(21, "Líderes", "Coordenação", "Ana"), 2, "A coordenação resolve", Agora);
+        Assert.Equal(((long?)5, (long?)6, (int?)2), (c.VersaoFluxoId, c.CaminhoFluxoId, c.EtapaOrdem));
+
+        c.Reclassificar(Ator, 11, "A", "B", Agora);
+        Assert.Equal(((long?)5, (long?)6, (int?)null), (c.VersaoFluxoId, c.CaminhoFluxoId, c.EtapaOrdem));
+
+        var fora = Chamado.Abrir(new("ESC-000003", "Titulo", null, new(1, 2, 3, 4), new(10, "IA", 20)), Antes);
+        Assert.Equal(((long?)null, (long?)null, (int?)null), (fora.VersaoFluxoId, fora.CaminhoFluxoId, fora.EtapaOrdem));
+    }
 }

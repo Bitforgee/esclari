@@ -16,7 +16,7 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
 
 ## 1. Domínio (testes unitários na entidade)
 
-- [ ] 1.1 `Fluxo.Validar` recusa estes rascunhos, cada um com sua mensagem exata:
+- [x] 1.1 `Fluxo.Validar` recusa estes rascunhos, cada um com sua mensagem exata:
   - 0 caminhos;
   - 11 caminhos ("Um fluxo tem até 10 caminhos.");
   - último caminho com condição ("O último caminho é para os demais alunos e não tem condição.");
@@ -30,18 +30,18 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
   - prazo na última etapa.
 
   Aceita um rascunho válido de 3 caminhos. Prova: `FluxoValidacaoDominioTests` com um `[Theory]` por caso passa. Falha injetada: trocar o limite 10 por 11 faz um caso falhar.
-- [ ] 1.2 O caminho escolhido segue estas regras:
+- [x] 1.2 O caminho escolhido segue estas regras:
   - casa por AND entre atributos e OR dentro do atributo;
   - matrícula com `turno = null` não casa em condição de turno;
   - o primeiro caminho que casa vence;
   - sem casar, vale o padrão.
 
   Prova: `FluxoRoteamentoTests` cobre os 4 cenários de "Escolha do caminho" da spec `fluxos-de-atendimento` (Direito noturno → caminho 1, Enfermagem matutino → padrão, sem turno → pula para o seguinte) e passa. Falha injetada: trocar AND por OR faz o teste falhar.
-- [ ] 1.3 `Matricula` aceita turno `MATUTINO`/`VESPERTINO`/`NOTURNO`/`INTEGRAL`/nulo e modalidade `PRESENCIAL`/`SEMIPRESENCIAL`/`EAD`/nulo. Prova: teste unitário de `Matricula` passa.
+- [x] 1.3 `Matricula` aceita turno `MATUTINO`/`VESPERTINO`/`NOTURNO`/`INTEGRAL`/nulo e modalidade `PRESENCIAL`/`SEMIPRESENCIAL`/`EAD`/nulo. Prova: teste unitário de `Matricula` passa.
 
 ## 2. Migration `FluxosComCaminhos`
 
-- [ ] 2.1 A migration é gerada por `dotnet ef migrations add FluxosComCaminhos --project Esclari.Api --output-dir Dados/Migracoes` e tem o schema do Landing do `design.md`:
+- [x] 2.1 A migration é gerada por `dotnet ef migrations add FluxosComCaminhos --project Esclari.Api --output-dir Dados/Migracoes` e tem o schema do Landing do `design.md`:
   - tabelas `caminho_fluxo` e `condicao_caminho`;
   - índice `ux_caminho_fluxo_padrao` e `ux_fluxo_categoria`;
   - `etapa_fluxo.caminho_fluxo_id` NOT NULL;
@@ -50,7 +50,7 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
   - `matricula.turno`/`modalidade` com CHECK.
 
   Prova: teste em `FluxoMigracaoTests` lê `information_schema.columns` e `pg_indexes` do banco de teste e acha cada item. O snapshot não é editado à mão.
-- [ ] 2.2 Dados, cenário "Financeiro". O estado antigo é montado com SQL cru antes da migration (migrar até a anterior, inserir, migrar até a nova): fluxos "todos os cursos" (2 etapas), "Direito" (3 etapas, prazo 48 na 1ª) e "Direito, 1º semestre" (1 etapa); um rascunho no fluxo "Direito".
+- [x] 2.2 Dados, cenário "Financeiro". O estado antigo é montado com SQL cru antes da migration (migrar até a anterior, inserir, migrar até a nova): fluxos "todos os cursos" (2 etapas), "Direito" (3 etapas, prazo 48 na 1ª) e "Direito, 1º semestre" (1 etapa); um rascunho no fluxo "Direito".
 
   Depois da migration, a categoria tem 1 fluxo, cuja vigente tem os caminhos nesta ordem:
   1. `CURSO=Direito` + `SEMESTRE=1`;
@@ -58,37 +58,37 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
   3. padrão.
 
   As etapas e prazos são idênticos aos de origem, e o rascunho do fluxo juntado deixou de existir. Prova: o teste passa.
-- [ ] 2.3 Um chamado aberto na etapa 2 do fluxo "Direito" fica com a versão nova, o caminho `CURSO=Direito` e `etapa_ordem = 2`. Um chamado fechado com `versao_fluxo_id` do fluxo "Direito, 1º semestre" aponta para a versão nova e para o caminho 1. Prova: asserções no mesmo teste da 2.2 passam.
-- [ ] 2.3b Um chamado aberto na etapa 3 de uma versão antiga do fluxo "Direito", cuja vigente tem 2 etapas, sai do fluxo depois da migration: mesmo `setor_id`, com `versao_fluxo_id`, `caminho_fluxo_id`, `etapa_ordem` e `etapa_desde` nulos. Prova: asserção no teste da 2.2 passa.
-- [ ] 2.4 Uma categoria só com o fluxo "Direito" (sem "todos os cursos") fica com 2 caminhos. O padrão copia as etapas do caminho padrão do fluxo de "Não classificado". Prova: teste próprio em `FluxoMigracaoTests` passa.
-- [ ] 2.5 Uma categoria com um único fluxo de todos os cursos fica com 1 caminho padrão e as mesmas etapas, e seus chamados ganham o `caminho_fluxo_id` desse caminho. Prova: teste passa. Falha injetada: comentar o passo 1 do Landing faz a 2.5 falhar.
+- [x] 2.3 Um chamado aberto na etapa 2 do fluxo "Direito" fica com a versão nova, o caminho `CURSO=Direito` e `etapa_ordem = 2`. Um chamado fechado com `versao_fluxo_id` do fluxo "Direito, 1º semestre" aponta para a versão nova e para o caminho 1. Prova: asserções no mesmo teste da 2.2 passam.
+- [x] 2.3b Um chamado aberto na etapa 3 de uma versão antiga do fluxo "Direito", cuja vigente tem 2 etapas, sai do fluxo depois da migration: mesmo `setor_id`, com `versao_fluxo_id`, `caminho_fluxo_id`, `etapa_ordem` e `etapa_desde` nulos. Prova: asserção no teste da 2.2 passa.
+- [x] 2.4 Uma categoria só com o fluxo "Direito" (sem "todos os cursos") fica com 2 caminhos. O padrão copia as etapas do caminho padrão do fluxo de "Não classificado". Prova: teste próprio em `FluxoMigracaoTests` passa.
+- [x] 2.5 Uma categoria com um único fluxo de todos os cursos fica com 1 caminho padrão e as mesmas etapas, e seus chamados ganham o `caminho_fluxo_id` desse caminho. Prova: teste passa. Falha injetada: comentar o passo 1 do Landing faz a 2.5 falhar.
 
 ## 3. API de fluxos
 
-- [ ] 3.1 `POST /api/admin/fluxos` com `{categoriaId}`:
+- [x] 3.1 `POST /api/admin/fluxos` com `{categoriaId}`:
   - responde 201 com um rascunho de 1 caminho padrão e 1 etapa `SETOR` com `setorId: null`;
   - repetido, responde 409 "Esta categoria já tem um fluxo.";
   - categoria de outra instituição, 400.
 
   Prova: `FluxoAdminTests` passa.
-- [ ] 3.2 `PUT /api/admin/fluxos/{id}/rascunho` com `{caminhos:[...]}` grava e devolve a forma do Landing, sem `cursoId`, `semestre`, `x` nem `y`. Cada erro de 1.1 vira 400 com `campo = "caminhos"`. Curso de outra instituição numa condição dá 400. Prova: `FluxoAdminTests` passa e lê o JSON com `JsonDocument`, conferindo que as chaves antigas não existem.
-- [ ] 3.3 `GET /api/admin/fluxos` devolve uma linha por categoria com `vigente.caminhos[*].condicoes`/`etapas`. Prova: teste passa.
-- [ ] 3.4 `POST .../simular` com `{versao:"RASCUNHO", cursoId, semestre:3, turno:"NOTURNO"}` devolve `caminho.ordem = 1` quando o caminho 1 é `TURNO=NOTURNO`, e `caminho.padrao = true` sem turno. Prova: `FluxoSimulacaoTests` passa.
-- [ ] 3.5 `PUT .../rascunho` do fluxo de "Não classificado", com o caminho padrão terminando em `COORDENACAO_CURSO`, dá 400 com a mensagem `MotivoGeralTerminaEmSetor`. Prova: teste passa.
+- [x] 3.2 `PUT /api/admin/fluxos/{id}/rascunho` com `{caminhos:[...]}` grava e devolve a forma do Landing, sem `cursoId`, `semestre`, `x` nem `y`. Cada erro de 1.1 vira 400 com `campo = "caminhos"`. Curso de outra instituição numa condição dá 400. Prova: `FluxoAdminTests` passa e lê o JSON com `JsonDocument`, conferindo que as chaves antigas não existem.
+- [x] 3.3 `GET /api/admin/fluxos` devolve uma linha por categoria com `vigente.caminhos[*].condicoes`/`etapas`. Prova: teste passa.
+- [x] 3.4 `POST .../simular` com `{versao:"RASCUNHO", cursoId, semestre:3, turno:"NOTURNO"}` devolve `caminho.ordem = 1` quando o caminho 1 é `TURNO=NOTURNO`, e `caminho.padrao = true` sem turno. Prova: `FluxoSimulacaoTests` passa.
+- [x] 3.5 `PUT .../rascunho` do fluxo de "Não classificado", com o caminho padrão terminando em `COORDENACAO_CURSO`, dá 400 com a mensagem `MotivoGeralTerminaEmSetor`. Prova: teste passa.
 
 ## 4. Roteamento, subida e detalhe
 
-- [ ] 4.1 Transferir conversa ou abrir atendimento direto grava no chamado a versão, o caminho e a etapa do caminho que casou. Prova: `FluxoRoteamentoTests` (integração pela rota `POST /api/conversas/{id}/transferir`) cobre aluno Direito noturno → caminho 1 e aluno sem turno → padrão.
-- [ ] 4.2 A primeira etapa pulada leva à próxima do mesmo caminho. Todas as etapas puladas levam ao fluxo de "Não classificado". Categoria sem fluxo vai para "Não classificado". Prova: testes de integração passam.
-- [ ] 4.3 Fixture obrigatória da 4.3 e da 4.4: uma versão publicada com 2 caminhos cuja etapa 1 tem `prazoHoras` e destino diferentes (caminho 1: setor A, 24 h; caminho 2: coordenação, 72 h), com o chamado no caminho 2. `SubirChamado` e `SubirPorPrazo` levam à próxima etapa do mesmo caminho. Publicar uma versão que remove o caminho não muda a versão nem o caminho de chamado aberto, e ele continua subindo pelas etapas antigas. Prova: `FluxoSubirTests` e `FluxoPrazoTests` passam com os 2 cenários de "Subir dentro do mesmo caminho". `ChamadoFluxoTests` confirma que `Encaminhamentos` não muda.
-- [ ] 4.4 Com a fixture da 4.3, o detalhe do chamado (equipe) mostra `caminho.ordem = 2`, o destino da etapa do caminho 2 e a etapa "n de m" contada dentro do caminho. `SubirPorPrazo` usa 72 h, e não 24. Prova: teste de `GET /api/chamados/{id}` e de `FluxoPrazoTests` passam. Falha injetada: tirar o filtro por caminho da busca do prazo faz o teste falhar.
-- [ ] 4.6 Nenhuma busca de etapa usa só a versão: `grep -rn "VersaoFluxoId ==" Esclari.Api --include=*.cs | grep -v Migracoes` só lista linhas que também filtram por `CaminhoFluxoId`, ou que não leem `EtapasFluxo`. Todo ponto que grava `VersaoFluxoId` ou `EtapaOrdem` no `Chamado` grava também `CaminhoFluxoId`. Prova: a saída do grep, revisada em `verification.md`, e o teste de domínio do `Chamado` (criar, subir, reclassificar) confere os três campos juntos.
-- [ ] 4.5 Criar instituição gera "Triagem", "Não classificado" e um fluxo publicado com 1 caminho padrão e 1 etapa `SETOR` = Triagem. A carga inicial (`CargaInicial`) cria fluxos no formato novo. Prova: teste de `Criacao.Gravar` (rota da plataforma) e teste de carga passam.
+- [x] 4.1 Transferir conversa ou abrir atendimento direto grava no chamado a versão, o caminho e a etapa do caminho que casou. Prova: `FluxoRoteamentoTests` (integração pela rota `POST /api/conversas/{id}/transferir`) cobre aluno Direito noturno → caminho 1 e aluno sem turno → padrão.
+- [x] 4.2 A primeira etapa pulada leva à próxima do mesmo caminho. Todas as etapas puladas levam ao fluxo de "Não classificado". Categoria sem fluxo vai para "Não classificado". Prova: testes de integração passam.
+- [x] 4.3 Fixture obrigatória da 4.3 e da 4.4: uma versão publicada com 2 caminhos cuja etapa 1 tem `prazoHoras` e destino diferentes (caminho 1: setor A, 24 h; caminho 2: coordenação, 72 h), com o chamado no caminho 2. `SubirChamado` e `SubirPorPrazo` levam à próxima etapa do mesmo caminho. Publicar uma versão que remove o caminho não muda a versão nem o caminho de chamado aberto, e ele continua subindo pelas etapas antigas. Prova: `FluxoSubirTests` e `FluxoPrazoTests` passam com os 2 cenários de "Subir dentro do mesmo caminho". `ChamadoFluxoTests` confirma que `Encaminhamentos` não muda.
+- [x] 4.4 Com a fixture da 4.3, o detalhe do chamado (equipe) mostra `caminho.ordem = 2`, o destino da etapa do caminho 2 e a etapa "n de m" contada dentro do caminho. `SubirPorPrazo` usa 72 h, e não 24. Prova: teste de `GET /api/chamados/{id}` e de `FluxoPrazoTests` passam. Falha injetada: tirar o filtro por caminho da busca do prazo faz o teste falhar.
+- [x] 4.6 Nenhuma busca de etapa usa só a versão: `grep -rn "VersaoFluxoId ==" Esclari.Api --include=*.cs | grep -v Migracoes` só lista linhas que também filtram por `CaminhoFluxoId`, ou que não leem `EtapasFluxo`. Todo ponto que grava `VersaoFluxoId` ou `EtapaOrdem` no `Chamado` grava também `CaminhoFluxoId`. Prova: a saída do grep, revisada em `verification.md`, e o teste de domínio do `Chamado` (criar, subir, reclassificar) confere os três campos juntos.
+- [x] 4.5 Criar instituição gera "Triagem", "Não classificado" e um fluxo publicado com 1 caminho padrão e 1 etapa `SETOR` = Triagem. A carga inicial (`CargaInicial`) cria fluxos no formato novo. Prova: teste de `Criacao.Gravar` (rota da plataforma) e teste de carga passam.
 
 ## 5. Matrículas
 
-- [ ] 5.1 O CSV de 9 colunas grava turno e modalidade normalizados (`" noturno "` → `NOTURNO`, `"Semipresencial"` → `SEMIPRESENCIAL`). Vazio grava nulo. `"madrugada"` gera o erro de linha com a lista aceita. Prova: `CsvMatriculasTests` passa.
-- [ ] 5.2 O CSV de 7 colunas importa como hoje e não altera turno nem modalidade já gravados. Um cabeçalho desconhecido cita os 2 aceitos. Prova: testes passam, e as asserções atuais de `CsvMatriculasTests` continuam passando sem mudança.
+- [x] 5.1 O CSV de 9 colunas grava turno e modalidade normalizados (`" noturno "` → `NOTURNO`, `"Semipresencial"` → `SEMIPRESENCIAL`). Vazio grava nulo. `"madrugada"` gera o erro de linha com a lista aceita. Prova: `CsvMatriculasTests` passa.
+- [x] 5.2 O CSV de 7 colunas importa como hoje e não altera turno nem modalidade já gravados. Um cabeçalho desconhecido cita os 2 aceitos. Prova: testes passam, e as asserções atuais de `CsvMatriculasTests` continuam passando sem mudança.
 - [ ] 5.3 Na web, "Baixar modelo" baixa `cpf;nome;email;matricula;curso;semestre;situacao;turno;modalidade`. Prova: teste Vitest da tela de matrículas passa.
 
 ## 6. Web: remover o canvas

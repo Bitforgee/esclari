@@ -176,4 +176,49 @@ public class FluxoSubirTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.DoesNotContain(await c.Eventos(numero), e => e.Tipo == "SUBIDA");
         Assert.Equal((c.Coordenacao.Id, 2), ((await c.Ler(controle)).SetorId, (await c.Ler(controle)).EtapaOrdem));
     }
+
+    [Fact]
+    public async Task Sobe_para_a_proxima_etapa_do_mesmo_caminho()
+    {
+        var c = await Cadeia.ComDoisCaminhos(f);
+        var numero = await c.Transferir();
+        var antes = await c.Ler(numero);
+        var caminho = await f.Db(c.I.Id, db => db.CaminhosFluxo.SingleAsync(x => x.Id == antes.CaminhoFluxoId));
+        Assert.Equal((2, true, c.Coordenacao.Id, 1), (caminho.Ordem, caminho.Padrao, antes.SetorId, antes.EtapaOrdem));
+
+        var r = await c.Subir(c.B.Cliente, numero);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var depois = await c.Ler(numero);
+        Assert.Equal((c.Secretaria.Id, 2, antes.VersaoFluxoId, antes.CaminhoFluxoId, 0), (depois.SetorId, depois.EtapaOrdem, depois.VersaoFluxoId, depois.CaminhoFluxoId, depois.Encaminhamentos));
+        Assert.Single(await c.Eventos(numero), e => e.Tipo == "SUBIDA");
+    }
+
+    [Fact]
+    public async Task Versao_nova_sem_o_caminho_nao_muda_o_chamado_aberto_e_ele_sobe_pelas_etapas_antigas()
+    {
+        var c = await Cadeia.ComDoisCaminhos(f);
+        var numero = await c.Transferir();
+        var antes = await c.Ler(numero);
+
+        await f.Caminhos(c.I, c.Duvida, true, Caminho([], Etapa(DestinosEtapa.Setor, c.Lideres.Id)));
+
+        var igual = await c.Ler(numero);
+        Assert.Equal((antes.VersaoFluxoId, antes.CaminhoFluxoId, antes.EtapaOrdem), (igual.VersaoFluxoId, igual.CaminhoFluxoId, igual.EtapaOrdem));
+        Assert.Equal(HttpStatusCode.OK, (await c.Subir(c.B.Cliente, numero)).StatusCode);
+        var subiu = await c.Ler(numero);
+        Assert.Equal((c.Secretaria.Id, 2, antes.VersaoFluxoId, antes.CaminhoFluxoId), (subiu.SetorId, subiu.EtapaOrdem, subiu.VersaoFluxoId, subiu.CaminhoFluxoId));
+    }
+
+    [Fact]
+    public async Task Detalhe_da_equipe_mostra_o_caminho_e_a_etapa_contada_dentro_dele()
+    {
+        var c = await Cadeia.ComDoisCaminhos(f);
+        var numero = await c.Transferir();
+
+        var fluxo = (await c.Detalhe(c.B.Cliente, numero)).GetProperty("fluxo");
+
+        Assert.Equal((2, 2, 1, 2, "COORDENACAO_CURSO"), (fluxo.GetProperty("caminho").GetProperty("ordem").GetInt32(), fluxo.GetProperty("caminho").GetProperty("total").GetInt32(),
+            fluxo.GetProperty("etapa").GetInt32(), fluxo.GetProperty("total").GetInt32(), fluxo.GetProperty("destino").GetString()));
+    }
 }

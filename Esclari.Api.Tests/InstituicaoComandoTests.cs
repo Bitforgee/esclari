@@ -59,6 +59,7 @@ public class InstituicaoComandoTests(EsclariFactory f) : IClassFixture<EsclariFa
             Assert.Equal("Triagem", setor.Nome);
             var geral = await db.Fluxos.Include(x => x.Versoes).ThenInclude(v => v.Caminhos).ThenInclude(c => c.Etapas).SingleAsync();
             Assert.Equal((1, setor.Id), (geral.Vigente!.Numero, geral.Vigente.CaminhoPadrao.Etapas.Single().SetorId));
+            Assert.Equal((1, true, "SETOR"), (geral.Vigente.Caminhos.Count, geral.Vigente.CaminhoPadrao.Padrao, geral.Vigente.CaminhoPadrao.Etapas.Single().Destino));
             Assert.Equal("Não classificado", (await db.Categorias.SingleAsync()).Nome);
             var admin = await db.Usuarios.Include(u => u.Tipo).SingleAsync();
             Assert.Equal(cpf, admin.Cpf.Valor);

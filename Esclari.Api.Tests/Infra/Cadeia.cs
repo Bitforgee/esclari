@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Fluxos;
 using static Esclari.Api.Tests.Infra.SementeAtendimento;
 
 namespace Esclari.Api.Tests.Infra;
@@ -23,6 +24,20 @@ public record Cadeia(EsclariFactory F, Instituicao I, Aluno Aluno, Categoria Duv
         await f.Fluxo(i, duvida, cursoId, semestre, [.. etapas]);
         return new Cadeia(f, i, await f.AlunoLogado(i), duvida, lideres, coordenacao, secretaria,
             await f.Atendente(i, lideres), await f.Atendente(i, coordenacao), await f.Atendente(i, secretaria));
+    }
+
+    public static async Task<Cadeia> ComDoisCaminhos(EsclariFactory f)
+    {
+        var c = await Criar(f);
+        await f.Db(c.I.Id, async db =>
+        {
+            (await db.Cursos.SingleAsync()).DefinirCoordenacao(c.Coordenacao.Id);
+            await db.SaveChangesAsync();
+        });
+        await f.Caminhos(c.I, c.Duvida, true,
+            Caminho([Se(CondicaoCaminho.Turno, "NOTURNO")], Etapa(DestinosEtapa.Setor, c.Lideres.Id, 24), Etapa(DestinosEtapa.Setor, c.Coordenacao.Id)),
+            Caminho([], Etapa(DestinosEtapa.CoordenacaoCurso, prazoHoras: 72), Etapa(DestinosEtapa.Setor, c.Secretaria.Id)));
+        return c;
     }
 
     public Agendador Agendador => F.Services.GetRequiredService<Agendador>();

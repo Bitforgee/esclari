@@ -52,10 +52,65 @@ public class CsvMatriculasTests
     [Fact]
     public void Cabecalho_errado_e_linhas_em_branco_no_fim()
     {
-        Assert.Equal(new ErroCsv(1, $"O cabeçalho deve ser {CsvMatriculas.Cabecalho}."), CsvMatriculas.Separar("cpf;nome\n" + Linha()).Erro);
-        Assert.Equal(new ErroCsv(1, $"O cabeçalho deve ser {CsvMatriculas.Cabecalho}."), CsvMatriculas.Separar("\n \n").Erro);
+        var esperado = new ErroCsv(1, $"O cabeçalho deve ser {CsvMatriculas.Cabecalho} ou {CsvMatriculas.CabecalhoComPerfil}.");
+        Assert.Equal(esperado, CsvMatriculas.Separar("cpf;nome\n" + Linha()).Erro);
+        Assert.Equal(esperado, CsvMatriculas.Separar("\n \n").Erro);
         var (linhas, erro) = CsvMatriculas.Separar(CsvMatriculas.Cabecalho + "\r\n" + Linha() + "\r\n\r\n \n");
         Assert.Null(erro);
         Assert.Equal(2, Assert.Single(linhas).Numero);
+    }
+
+    static (List<Linha> Validas, List<ErroCsv> Erros) LerComPerfil(params string[] linhas)
+    {
+        var (lidas, erro) = CsvMatriculas.Separar(string.Join("\n", [CsvMatriculas.CabecalhoComPerfil, .. linhas]));
+        Assert.Null(erro);
+        return CsvMatriculas.Validar(lidas, Cursos, new Dictionary<string, string>(), new Dictionary<string, string>());
+    }
+
+    static string LinhaComPerfil(string turno, string modalidade, string matricula = "2024001") => Linha(matricula: matricula) + $";{turno};{modalidade}";
+
+    [Fact]
+    public void Cabecalho_de_nove_colunas_normaliza_turno_e_modalidade()
+    {
+        var (validas, erros) = LerComPerfil(
+            Linha() + "; noturno ;Semipresencial",
+            Linha(cpf: CpfB, email: "b2@univag.br", matricula: "2024002") + ";INTEGRAL;EAD",
+            Linha(cpf: "39053344705", email: "c@univag.br", matricula: "2024003") + ";Vespertíno;presencial");
+
+        Assert.Empty(erros);
+        Assert.Equal([("NOTURNO", "SEMIPRESENCIAL"), ("INTEGRAL", "EAD"), ("VESPERTINO", "PRESENCIAL")], validas.Select(l => (l.Turno!, l.Modalidade!)));
+        Assert.All(validas, l => Assert.True(l.ComPerfil));
+    }
+
+    [Fact]
+    public void Vazio_grava_nulo_e_fora_da_lista_da_erro_de_linha_com_a_lista_aceita()
+    {
+        var (validas, _) = LerComPerfil(LinhaComPerfil("", ""));
+        var linha = Assert.Single(validas);
+        Assert.Equal((null, null, true), (linha.Turno, linha.Modalidade, linha.ComPerfil));
+
+        var (_, erros) = LerComPerfil(LinhaComPerfil("madrugada", "hibrida"));
+        Assert.Equal([new ErroCsv(2, "turno deve ser MATUTINO, VESPERTINO, NOTURNO ou INTEGRAL; modalidade deve ser PRESENCIAL, SEMIPRESENCIAL ou EAD")], erros);
+    }
+
+    [Fact]
+    public void Linha_de_nove_campos_no_cabecalho_de_sete_e_o_contrario_sao_erros()
+    {
+        var (nove, _) = Ler(Linha() + ";NOTURNO;EAD");
+        var (sete, _) = LerComPerfil(Linha());
+
+        Assert.Empty(nove);
+        Assert.Empty(sete);
+        Assert.Equal([new ErroCsv(2, "A linha deve ter 7 campos separados por ponto e vírgula.")], Ler(Linha() + ";NOTURNO;EAD").Erros);
+        Assert.Equal([new ErroCsv(2, "A linha deve ter 9 campos separados por ponto e vírgula.")], LerComPerfil(Linha()).Erros);
+    }
+
+    [Fact]
+    public void Cabecalho_de_sete_colunas_nao_traz_perfil()
+    {
+        var (validas, erros) = Ler(Linha());
+
+        Assert.Empty(erros);
+        Assert.Equal((null, null, false), (validas[0].Turno, validas[0].Modalidade, validas[0].ComPerfil));
     }
 }
