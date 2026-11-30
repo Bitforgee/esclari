@@ -8,7 +8,7 @@ Prova de todas: comandos rodados da raiz, com `docker compose up -d postgres mai
 
 ## 0. Decisão
 
-- [ ] 0.1 `openspec/decisoes.md` ganha a linha **AD-097** (ou o próximo número livre depois de `git pull`), com o mesmo estilo das linhas atuais.
+- [x] 0.1 `openspec/decisoes.md` ganha a linha **AD-097** (ou o próximo número livre depois de `git pull`), com o mesmo estilo das linhas atuais.
   - Conteúdo: fluxo por categoria com caminhos (condições curso, semestre, turno e modalidade; primeiro que casa vence; "Para os demais alunos" fixo no fim; até 10 caminhos e 5 etapas); condição avaliada só na entrada e caminho gravado no chamado; editor só em lista, sem canvas e sem `@xyflow/react`; turno e modalidade na matrícula; migration que junta os fluxos, reaponta os chamados e descarta os rascunhos juntados (risco aceito, pré-produção).
   - O que substitui: do AD-041, canvas, abrangência e a rejeição do nó de condição; do AD-042, o canvas n8n; do AD-046, só a lista abaixo de 768 px; do AD-086, os atalhos do canvas.
   - Fontes: Dynamics 365 routing rule sets e unified routing, Zapier Paths, Intercom branches, Atlassian e GitHub sobre reordenação acessível, Censo da Educação Superior (turno).
