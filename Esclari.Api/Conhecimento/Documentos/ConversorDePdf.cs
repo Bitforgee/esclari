@@ -41,7 +41,7 @@ public sealed class ClienteDocling(HttpClient http, OpcoesDoDocling opcoes, ILog
             return string.IsNullOrEmpty(texto) ? Falhou("docling_texto_vazio") : texto;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return Falhou("docling_tempo_esgotado"); }
-        catch (Exception e) when (e is HttpRequestException or JsonException) { return Falhou("docling_indisponivel"); }
+        catch (Exception e) when (e is HttpRequestException or JsonException or IOException) { return Falhou("docling_indisponivel"); }
         finally { if (entrou) vagas.Release(); }
     }
 

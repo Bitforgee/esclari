@@ -110,6 +110,18 @@ public class ConversorDePdfTests
     }
 
     [Fact]
+    public async Task Corpo_da_resposta_cortado_no_meio_devolve_sem_texto()
+    {
+        var m = Montar();
+        m.Docling.Responder = _ => throw new IOException("conexão fechada no meio do corpo");
+
+        var r = await m.Conversor.Converter(Escaneado());
+
+        Assert.Null(r.Texto);
+        Assert.Contains(m.Logs.Entradas, l => l.Nivel == LogLevel.Warning && Equals(l.Campos.GetValueOrDefault("Motivo"), "docling_indisponivel"));
+    }
+
+    [Fact]
     public async Task Docling_lento_estoura_o_tempo_limite_e_devolve_sem_texto()
     {
         var m = Montar(tempoLimiteMs: 100);
