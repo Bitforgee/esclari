@@ -713,6 +713,10 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("tamanho");
 
+                    b.Property<string>("TextoExtraido")
+                        .HasColumnType("text")
+                        .HasColumnName("texto_extraido");
+
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasColumnType("text")

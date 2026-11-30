@@ -41,6 +41,15 @@ services:
       timeout: 3s
       retries: 30
 
+  docling:
+    image: quay.io/docling-project/docling-serve-cpu:v1.40.0
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+
   api:
     build: .
     depends_on:
@@ -56,6 +65,7 @@ services:
       Smtp__Porta: "1025"
       App__UrlBase: "http://localhost:8080"
       Llm__ChaveApi: ${LLM_CHAVE_API:-}
+      Docling__Url: "http://docling:5001"
       Armazenamento__Endpoint: "http://minio:9000"
       Armazenamento__Chave: esclari
       Armazenamento__Segredo: esclari-minio-dev

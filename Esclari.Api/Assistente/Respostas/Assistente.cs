@@ -5,12 +5,13 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Assistente.Busca;
 using Esclari.Api.Conhecimento;
+using Esclari.Api.Conhecimento.Documentos;
 using Esclari.Api.Dados;
 using Esclari.Api.Dados.Conversas;
 
 namespace Esclari.Api.Assistente.Respostas;
 
-public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvider relogio, ILogger<Assistente> log, EsclariDb db, Embeddings embeddings, ProvedorDeIa provedor, Armazenamento armazenamento)
+public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvider relogio, ILogger<Assistente> log, EsclariDb db, Embeddings embeddings, ProvedorDeIa provedor, Armazenamento armazenamento, ConversorDePdf conversor)
 {
     public const string Autor = MensagemConversa.AutorAssistente;
 
@@ -42,7 +43,7 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
             string.Join(",", fontes.Select(f => f.Distancia.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture))),
             (long)relogio.GetElapsedTime(inicioBusca).TotalMilliseconds);
 
-        var (anexos, motivoDoAnexo) = await LerAnexosDaJanela.Ler(db, armazenamento, conversa, config.EhGoogle);
+        var (anexos, motivoDoAnexo) = await LerAnexosDaJanela.Ler(db, armazenamento, conversor, conversa, config.EhGoogle);
         if (anexos is null)
         {
             log.LogWarning("Assistente respondeu sem_base por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", motivoDoAnexo, conversa.InstituicaoId, conversa.Id, config.Provedor);

@@ -29,6 +29,7 @@ public class EsclariFactory : WebApplicationFactory<Program>, IAsyncLifetime
     FakeTimeProvider? relogio;
     protected virtual DateTimeOffset Inicio => new(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
     public LlmFalso Llm { get; } = new();
+    public DoclingFalso Docling { get; } = new();
     public LogCapturado Logs { get; } = new();
     public HasherEspiao Hasher { get; } = new();
     public ContadorDeGravacoes Gravacoes { get; } = new();
@@ -39,6 +40,7 @@ public class EsclariFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly string PemDaFerramenta = RSA.Create(2048).ExportRSAPrivateKeyPem();
     protected virtual bool EnviadorPushReal => false;
     protected virtual bool LimitesReais => false;
+    protected virtual string DoclingUrl => "";
     protected virtual int PortaSmtp => 1025;
     protected virtual int PortaMinio => 9000;
     public string Bucket { get; } = "esclari-teste-" + Guid.NewGuid().ToString("N")[..12];
@@ -67,6 +69,7 @@ public class EsclariFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Armazenamento:Chave", "esclari");
         builder.UseSetting("Armazenamento:Segredo", "esclari-minio-dev");
         builder.UseSetting("Armazenamento:Bucket", Bucket);
+        builder.UseSetting("Docling:Url", DoclingUrl);
         builder.UseSetting("Llm:BaseUrl", "https://llm.teste/v1");
         builder.UseSetting("Llm:ChaveApi", "chave-teste");
         builder.UseSetting("Llm:Modelo", "gpt-6-luna");
@@ -96,6 +99,7 @@ public class EsclariFactory : WebApplicationFactory<Program>, IAsyncLifetime
             s.RemoveAll<IPasswordHasher<Usuario>>();
             s.AddSingleton<IPasswordHasher<Usuario>>(Hasher);
             s.AddHttpClient("llm").ConfigurePrimaryHttpMessageHandler(() => Llm);
+            s.AddHttpClient("docling").ConfigurePrimaryHttpMessageHandler(() => Docling);
             s.AddHttpClient("moodle").ConfigurePrimaryHttpMessageHandler(() => Moodle);
             s.ConfigureDbContext<EsclariDb>(o => o.AddInterceptors(Gravacoes, Commit));
             if (!EnviadorPushReal) s.AddSingleton<IEnviadorPush>(Push);
@@ -230,6 +234,29 @@ public class AtrasoDoCommit : DbTransactionInterceptor
 public class EsclariFactoryComLimites : EsclariFactory
 {
     protected override bool LimitesReais => true;
+}
+
+public class EsclariFactoryComDocling : EsclariFactory
+{
+    protected override string DoclingUrl => "http://docling.teste:5001";
+}
+
+public class DoclingFalso : HttpMessageHandler
+{
+    public const string TextoPadrao = "Edital fictício de matrícula lido por OCR: prazo de rematrícula até 15/11.";
+    public List<Uri> Pedidos { get; } = [];
+    public Func<CancellationToken, Task<HttpResponseMessage>> Responder { get; set; } = _ => Task.FromResult(Texto(TextoPadrao));
+
+    public static HttpResponseMessage Texto(string texto) => new(System.Net.HttpStatusCode.OK)
+    {
+        Content = new StringContent(JsonSerializer.Serialize(new { status = "success", document = new { text_content = texto } }), Encoding.UTF8, "application/json"),
+    };
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+    {
+        lock (Pedidos) Pedidos.Add(r.RequestUri!);
+        return Responder(ct);
+    }
 }
 
 public class EsclariFactoryEnviadorReal : EsclariFactory

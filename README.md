@@ -111,6 +111,14 @@ npm --prefix web run dev
 
 Para a IA responder, informe a chave da OpenAI em `dotnet user-secrets` (`Llm:ChaveApi`) ou na variável `LLM_CHAVE_API` do `.env`. Sem a chave, o restante do sistema funciona e o assistente não responde. Nunca versione o `.env`.
 
+**Leitura de PDF escaneado (OCR, opcional).** O PdfPig lê o PDF que já tem texto. Para PDF escaneado, suba o Docling, que roda só na rede interna do compose, sem porta publicada (imagem de cerca de 8 GB, tag fixa no `docker-compose.yml`):
+
+```bash
+docker compose up -d docling   # Docling__Url=http://docling:5001 já vem na API do compose
+```
+
+Fora do compose, aponte `Docling__Url` (ou `Docling:Url`) para o serviço; com a URL vazia o OCR fica desligado e o PDF sem texto segue recusado. Ajustes: `Docling__MaxPaginas` (30), `Docling__Simultaneas` (2) e `Docling__TempoLimiteSegundos` (120). O PDF sem texto só é enviado ao Docling quando tem até `MaxPaginas` páginas.
+
 **Primeira instituição.** Crie a instituição e o primeiro administrador pelo CLI da API:
 
 ```bash

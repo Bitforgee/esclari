@@ -106,6 +106,12 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var compose = File.ReadAllText(Path.Combine(raiz, "docker-compose.yml"));
         Assert.Matches(new Regex(@"^\s+image:\s*pgvector/pgvector:0\.8\.7-pg18-trixie\s*$", RegexOptions.Multiline), compose);
         Assert.Matches(new Regex(@"^\s+image:\s*axllent/mailpit\s*$", RegexOptions.Multiline), compose);
+        var docling = Regex.Match(compose.ReplaceLineEndings("\n"), @"(?ms)^  docling:\n(.*?)(?=^  \w+:\n|^\w+:)").Groups[1].Value;
+        Assert.NotEmpty(docling);
+        Assert.Matches(new Regex(@"^\s+image:\s*quay\.io/docling-project/docling-serve-cpu:v\d+\.\d+\.\d+\s*$", RegexOptions.Multiline), docling);
+        Assert.DoesNotContain("ports:", docling);
+        Assert.Contains("healthcheck:", docling);
+        Assert.Matches(new Regex(@"^\s+Docling__Url:\s*""?http://docling:5001""?\s*$", RegexOptions.Multiline), compose);
 
         var solucao = File.ReadAllText(Path.Combine(raiz, "Esclari.slnx"));
         Assert.Contains("Esclari.Api/Esclari.Api.csproj", solucao);
@@ -133,6 +139,7 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             }
         }
         var colunas = await Colunas();
+        Assert.Contains(colunas, c => c is ("anexo_conversa", "texto_extraido", "text", true));
         Assert.All(colunas, c => Assert.Matches(snake, c.tabela));
         Assert.All(colunas, c => Assert.Matches(snake, c.coluna));
         Assert.All(colunas.Where(c => c.tipo.StartsWith("timestamp")), c => Assert.Equal("timestamp with time zone", c.tipo));
@@ -208,6 +215,8 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         int Leituras(string chave) => CodigoApi().Sum(p => Regex.Matches(File.ReadAllText(p), Regex.Escape($"\"{chave}\"")).Count);
         foreach (var chave in new[] { "Llm:BaseUrl", "Llm:ChaveApi", "App:UrlBase" })
             Assert.True(Leituras(chave) == 1, $"{chave} lida {Leituras(chave)} vezes");
+        foreach (var chave in new[] { "Docling:Url", "Docling:MaxPaginas", "Docling:Simultaneas", "Docling:TempoLimiteSegundos" })
+            Assert.Equal(["Conhecimento/Documentos/ConversorDePdf.cs"], ArquivosQue(new Regex(Regex.Escape($"\"{chave}\""))));
         var provedor = File.ReadAllText(Path.Combine(Api, "Assistente", "Busca", "ProvedorDeIa.cs"));
         Assert.Contains("\"Llm:BaseUrl\"", provedor);
         Assert.Contains("\"Llm:ChaveApi\"", provedor);
@@ -409,9 +418,9 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         ConferirMapa("Conhecimento", new()
         {
             ["Artigos"] = ["CriarArtigo", "CriarArtigoDoChamado", "AlterarArtigo", "ArquivarArtigo", "AtivarArtigo", "RenovarArtigo", "ListarArtigos", "ArtigoComVersoes", "ArtigoResposta", "ValidacaoDeArtigo", "VerVersaoArtigo"],
-            ["Documentos"] = ["CriarDocumento", "ArquivarDocumento", "NovaVersaoDocumento", "RenovarDocumento", "BaixarVersaoDocumento", "BaixarArquivoDoDocumento", "ListarDocumentos", "DocumentoComVersoes", "DocumentoResposta", "DivisorDeTexto", "LeitorDePdf"],
+            ["Documentos"] = ["CriarDocumento", "ArquivarDocumento", "NovaVersaoDocumento", "RenovarDocumento", "BaixarVersaoDocumento", "BaixarArquivoDoDocumento", "ListarDocumentos", "DocumentoComVersoes", "DocumentoResposta", "DivisorDeTexto", "LeitorDePdf", "ConversorDePdf"],
             [""] = ["BuscarFontes", "CitacoesDeFontes", "ConhecimentoExtensoes", "AvisarValidade"],
-        }, 26);
+        }, 27);
 
     [Fact]
     public void Mapa_de_Instituicoes() =>

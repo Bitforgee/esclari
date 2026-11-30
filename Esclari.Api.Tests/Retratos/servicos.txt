@@ -12,6 +12,9 @@ Singleton Esclari.Api.Assistente.Busca.ProvedorDeIa -> Esclari.Api.Assistente.Bu
 Singleton Esclari.Api.Chamados.TempoReal.AvisarMudanca -> Esclari.Api.Chamados.TempoReal.AvisarMudanca
 Singleton Esclari.Api.Chamados.Push.IEnviadorPush -> Esclari.Api.Chamados.Push.EnviadorPush
 Singleton Esclari.Api.Chamados.Push.IEnviadorPush -> fabrica
+Singleton Esclari.Api.Conhecimento.Documentos.ClienteDocling -> fabrica
+Singleton Esclari.Api.Conhecimento.Documentos.ConversorDePdf -> Esclari.Api.Conhecimento.Documentos.ConversorDePdf
+Singleton Esclari.Api.Conhecimento.Documentos.OpcoesDoDocling -> fabrica
 Singleton Esclari.Api.Email -> Esclari.Api.Email
 Singleton Esclari.Api.Prazos -> fabrica
 Transient Esclari.Api.Mcp.AutenticacaoMcp -> Esclari.Api.Mcp.AutenticacaoMcp

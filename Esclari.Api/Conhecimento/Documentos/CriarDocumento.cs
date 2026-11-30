@@ -12,7 +12,7 @@ public sealed record CriarDocumento(IFormCollection Form) : IRequest<IResult>
             await m.Send(new CriarDocumento(req.HasFormContentType ? await req.ReadFormAsync() : FormCollection.Empty)));
 }
 
-public sealed class CriarDocumentoHandler(EsclariDb db, TimeProvider relogio, Armazenamento armazenamento, PrazosAtuais atuais) : IRequestHandler<CriarDocumento, IResult>
+public sealed class CriarDocumentoHandler(EsclariDb db, TimeProvider relogio, Armazenamento armazenamento, PrazosAtuais atuais, ConversorDePdf conversor) : IRequestHandler<CriarDocumento, IResult>
 {
     public async ValueTask<IResult> Handle(CriarDocumento m, CancellationToken ct)
     {
@@ -22,7 +22,7 @@ public sealed class CriarDocumentoHandler(EsclariDb db, TimeProvider relogio, Ar
         if (!TituloDeConhecimento.Valido(titulo)) return Problemas.Invalido(TituloDeConhecimento.Recusa, "titulo");
         if (!long.TryParse(form["categoriaId"], out var categoriaId) || !await db.Categorias.AnyAsync(c => c.Id == categoriaId && c.Ativa))
             return Problemas.Invalido("Escolha uma categoria ativa.", "categoriaId");
-        var (pdf, erro) = await LeitorDePdf.Ler(form.Files["arquivo"]);
+        var (pdf, erro) = await LeitorDePdf.Ler(form.Files["arquivo"], conversor, ct);
         if (erro is not null) return erro;
 
         var agora = relogio.GetUtcNow().UtcDateTime;
