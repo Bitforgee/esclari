@@ -54,12 +54,13 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
         var (saida, motivoDoProvedor, uso) = await ChamarProvedor.Chamar(http, relogio, log, config, corpo);
         var (tipoFinal, motivo, citacoes) = motivoDoProvedor is null ? ConferirResposta.Classificar(saida!, fontes, conversa) : (Tipos.SemBase, motivoDoProvedor, []);
 
+        var alternativas = await AlternativasValidas(saida);
         if (motivo is not null)
             log.LogWarning("Assistente respondeu {TipoFinal} por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", tipoFinal, motivo, conversa.InstituicaoId, conversa.Id, config.Provedor);
         log.LogInformation(
-            "Chamada ao provedor de IA: instituicao={InstituicaoId} provedor={Provedor} modelo={Modelo} duracaoMs={DuracaoMs} entradaComCache={EntradaComCache} entradaSemCache={EntradaSemCache} saida={TokensSaida} tipoDevolvido={TipoDevolvido} tipoFinal={TipoFinal} artigos={Artigos} anexos={Anexos}",
+            "Chamada ao provedor de IA: instituicao={InstituicaoId} provedor={Provedor} modelo={Modelo} duracaoMs={DuracaoMs} entradaComCache={EntradaComCache} entradaSemCache={EntradaSemCache} saida={TokensSaida} tipoDevolvido={TipoDevolvido} tipoFinal={TipoFinal} artigos={Artigos} anexos={Anexos} alternativas={Alternativas}",
             conversa.InstituicaoId, config.Provedor, modelo, (long)relogio.GetElapsedTime(inicio).TotalMilliseconds, uso.ComCache, uso.SemCache, uso.Saida,
-            saida?.Tipo, tipoFinal, ConferirResposta.ArtigosCitados(saida, fontes), anexos.Count);
+            saida?.Tipo, tipoFinal, ConferirResposta.ArtigosCitados(saida, fontes), anexos.Count, alternativas?.Count ?? 0);
 
         return MensagemConversa.DoAssistente(new MensagemConversa.RespostaDoAssistente
         {
@@ -68,11 +69,20 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
             TipoFinal = tipoFinal,
             Modelo = modelo,
             CategoriaIdSugerida = saida?.CategoriaId,
+            CategoriasAlternativas = alternativas,
             Resumo = saida?.Resumo,
             CriadaEm = relogio.GetUtcNow().UtcDateTime,
             Citacoes = citacoes,
             TrechosBuscados = fontes.Select(f => f.Id).ToList(),
         });
+    }
+
+    async Task<List<long>?> AlternativasValidas(SaidaModelo? saida)
+    {
+        if (saida?.Alternativas is not { Count: > 0 } devolvidas) return null;
+        var validas = await db.Categorias.Where(c => c.Ativa && !c.Padrao).Select(c => c.Id).ToListAsync();
+        var escolhidas = devolvidas.Where(id => id != saida.CategoriaId && validas.Contains(id)).Distinct().Take(2).ToList();
+        return escolhidas.Count == 0 ? null : escolhidas;
     }
 
     MensagemConversa SemBase(string modelo) =>

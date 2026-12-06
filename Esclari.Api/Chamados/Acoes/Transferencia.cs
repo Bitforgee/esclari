@@ -7,6 +7,8 @@ namespace Esclari.Api.Chamados.Acoes;
 
 public static class Transferencia
 {
+    public const string MotivoAssunto = "Escolha o assunto do seu pedido.";
+    public const string OrigemAluno = OrigensCategoria.Aluno;
     public const string OrigemIa = OrigensCategoria.Ia;
     public const string OrigemArtigo = OrigensCategoria.Artigo;
     public const string OrigemPadrao = OrigensCategoria.Padrao;
@@ -25,8 +27,24 @@ public static class Transferencia
     public static List<MensagemConversa> DoAssistente(Conversa conversa) =>
         [.. conversa.Mensagens.Where(m => m.Autor == MensagemConversa.AutorAssistente).OrderByDescending(m => m.Id)];
 
-    public static async Task<(Categoria Categoria, string Origem)> EscolherCategoria(EsclariDb db, Conversa conversa)
+    public static IResult AssuntoInvalido() => Problemas.Invalido(MotivoAssunto, "categoriaId");
+
+    public static bool EscolhaInvalida(List<Categoria> opcoes, long? categoriaId, bool exigir) =>
+        categoriaId is { } id ? opcoes.All(o => o.Id != id) : exigir && opcoes.Count > 0;
+
+    public static async Task<List<Categoria>> Opcoes(EsclariDb db, Conversa conversa)
     {
+        var ativas = await db.Categorias.Where(c => c.Ativa).ToListAsync();
+        var sugestao = DoAssistente(conversa).FirstOrDefault(m => ativas.Any(c => c.Id == m.CategoriaIdSugerida));
+        if (sugestao is null) return [];
+        var ids = new[] { sugestao.CategoriaIdSugerida!.Value }.Concat(sugestao.CategoriasAlternativas ?? []).Distinct();
+        var assuntos = ids.Select(id => ativas.FirstOrDefault(c => c.Id == id)).OfType<Categoria>().Where(c => !c.Padrao).ToList();
+        return assuntos.Count < 2 ? [] : [.. assuntos, ativas.Single(c => c.Padrao)];
+    }
+
+    public static async Task<(Categoria Categoria, string Origem)> EscolherCategoria(EsclariDb db, Conversa conversa, long? escolhida = null)
+    {
+        if (escolhida is { } id) return (await db.Categorias.SingleAsync(c => c.Id == id), OrigemAluno);
         var assistente = DoAssistente(conversa);
         var categoriasAtivas = await db.Categorias.Where(c => c.Ativa).ToListAsync();
         var sugerida = assistente.Select(m => m.CategoriaIdSugerida).FirstOrDefault(id => id is not null && categoriasAtivas.Any(c => c.Id == id));

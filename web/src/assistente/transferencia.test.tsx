@@ -106,3 +106,92 @@ describe('transferência', () => {
     expect(leituras()).toBe(3)
   })
 })
+
+const trancamento = { id: 7, nome: 'Trancamento', padrao: false }
+const financeiro = { id: 8, nome: 'Financeiro', padrao: false }
+const semAssunto = { id: 1, nome: 'Não classificado', padrao: true }
+const destino = 'GET /api/conversas/7/destino'
+const emDuvida: Record<string, Rota> = {
+  [destino]: () => [200, { lideranca: false, opcoes: [trancamento, financeiro, semAssunto] }],
+  [`${destino}?categoriaId=7`]: () => [200, { lideranca: false, opcoes: [trancamento, financeiro, semAssunto] }],
+  [`${destino}?categoriaId=8`]: () => [200, { lideranca: true, opcoes: [trancamento, financeiro, semAssunto] }],
+  [`${destino}?categoriaId=1`]: () => [200, { lideranca: false, opcoes: [trancamento, financeiro, semAssunto] }],
+}
+
+async function abrirDialogo() {
+  await userEvent.type(await screen.findByLabelText('Mensagem'), 'preciso do boleto')
+  await userEvent.click(screen.getByRole('button', { name: /Enviar/ }))
+  await screen.findByText('Não encontrei.')
+  await userEvent.click(screen.getByRole('button', { name: /Falar com atendente/ }))
+  return within(await screen.findByRole('dialog'))
+}
+
+describe('confirmação do assunto', () => {
+  it('com opções pergunta o assunto sem nenhuma marcada e com o botão desativado', async () => {
+    emConversa(emDuvida)
+    abrir('/univag/assistente')
+    const dialogo = await abrirDialogo()
+
+    const grupo = within(await dialogo.findByRole('group', { name: 'Sobre o que é seu pedido?' }))
+    const radios = grupo.getAllByRole('radio')
+    expect(radios.map((r) => r.closest('label')!.textContent)).toEqual(['Trancamento', 'Financeiro', 'Outro assunto'])
+    radios.forEach((r) => expect(r).not.toBeChecked())
+    expect(dialogo.queryByText('Não classificado')).not.toBeInTheDocument()
+    expect(dialogo.getByRole('button', { name: 'Falar com atendente' })).toBeDisabled()
+  })
+
+  it('a escolha refaz o destino, troca o rótulo e vai no pedido', async () => {
+    const chamadas = emConversa({ ...emDuvida, 'POST /api/conversas/7/transferir': transferido, 'GET /api/chamados/ESC-000001': () => [200, chamado()] })
+    abrir('/univag/assistente')
+    const dialogo = await abrirDialogo()
+
+    await userEvent.click(await dialogo.findByText('Financeiro'))
+
+    const enviar = await dialogo.findByRole('button', { name: 'Enviar à liderança' })
+    expect(chamadas.some((c) => c.url === '/api/conversas/7/destino?categoriaId=8')).toBe(true)
+    expect(dialogo.getByRole('radio', { name: 'Financeiro' })).toBeChecked()
+    await waitFor(() => expect(enviar).toBeEnabled())
+    await userEvent.click(enviar)
+
+    await screen.findByText(comTexto('Sua solicitação ESC-000001 foi para Financeiro'))
+    expect(chamadas.find((c) => c.url === '/api/conversas/7/transferir')?.corpo).toEqual({ categoriaId: 8 })
+  })
+
+  it('400 no assunto recarrega as opções e mostra a mensagem', async () => {
+    let opcoes = [trancamento, financeiro, semAssunto]
+    const recusa = 'Escolha o assunto do seu pedido.'
+    const chamadas = emConversa({
+      ...emDuvida,
+      [destino]: () => [200, { lideranca: false, opcoes }],
+      'POST /api/conversas/7/transferir': () => {
+        opcoes = [trancamento, semAssunto]
+        return [400, { detail: recusa, errors: { categoriaId: [recusa] } }]
+      },
+    })
+    abrir('/univag/assistente')
+    let dialogo = await abrirDialogo()
+    await userEvent.click(await dialogo.findByText('Financeiro'))
+    const enviar = await dialogo.findByRole('button', { name: 'Enviar à liderança' })
+    await waitFor(() => expect(enviar).toBeEnabled())
+
+    await userEvent.click(enviar)
+
+    dialogo = within(await screen.findByRole('dialog'))
+    expect(await dialogo.findByText(recusa)).toBeInTheDocument()
+    await waitFor(() => expect(dialogo.queryByRole('radio', { name: 'Financeiro' })).not.toBeInTheDocument())
+    expect(dialogo.getByRole('radio', { name: 'Trancamento' })).not.toBeChecked()
+    expect(dialogo.getByRole('button', { name: 'Falar com atendente' })).toBeDisabled()
+    expect(chamadas.filter((c) => c.url === '/api/conversas/7/destino').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('sem opções o diálogo é o de hoje', async () => {
+    emConversa({ [destino]: () => [200, { lideranca: false, opcoes: [] }] })
+    abrir('/univag/assistente')
+    const dialogo = await abrirDialogo()
+
+    await waitFor(() => expect(dialogo.getByRole('button', { name: 'Falar com atendente' })).toBeEnabled())
+    expect(dialogo.queryByRole('radio')).not.toBeInTheDocument()
+    expect(dialogo.queryByText('Sobre o que é seu pedido?')).not.toBeInTheDocument()
+    expect(dialogo.getByText('Sua conversa será enviada a um atendente da instituição, que responde por aqui.')).toBeInTheDocument()
+  })
+})

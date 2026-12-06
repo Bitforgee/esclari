@@ -29,9 +29,9 @@ public record Turma(EsclariFactory F, Instituicao I, Curso Curso, Setor Coordena
 
     public HttpClient ClienteAluno => Aluno.Cliente;
 
-    public async Task<long> Conversa(Aluno? aluno = null, Categoria? categoria = null)
+    public async Task<long> Conversa(Aluno? aluno = null, Categoria? categoria = null, long[]? alternativas = null)
     {
-        F.Llm.Devolver(new { tipo = "pergunta", texto = "Pode detalhar?", categoriaId = (categoria ?? Duvida).Id, resumo = "Dúvida sobre a nota da prova." });
+        F.Llm.Devolver(new { tipo = "pergunta", texto = "Pode detalhar?", categoriaId = (categoria ?? Duvida).Id, alternativas = alternativas ?? [], resumo = "Dúvida sobre a nota da prova." });
         var r = await (aluno ?? Aluno).Cliente.PostAsJsonAsync("/api/conversas", new { mensagem = "preciso de ajuda com a nota" });
         return (await r.Json()).GetProperty("conversaId").GetInt64();
     }
@@ -49,12 +49,15 @@ public record Turma(EsclariFactory F, Instituicao I, Curso Curso, Setor Coordena
 
     public Task<string> NaLideranca() => Transferir();
 
-    public async Task<JsonElement> Destino(long conversa, Aluno? aluno = null, long? matriculaId = null)
+    public async Task<JsonElement> Destino(long conversa, Aluno? aluno = null, long? matriculaId = null, long? categoriaId = null)
     {
-        var r = await (aluno ?? Aluno).Cliente.GetAsync($"/api/conversas/{conversa}/destino" + (matriculaId is null ? "" : $"?matriculaId={matriculaId}"));
+        var r = await (aluno ?? Aluno).Cliente.GetAsync($"/api/conversas/{conversa}/destino" + Consulta(matriculaId, categoriaId));
         Assert.Equal(System.Net.HttpStatusCode.OK, r.StatusCode);
         return await r.Json();
     }
+
+    static string Consulta(long? matriculaId, long? categoriaId) =>
+        string.Join("&", new[] { matriculaId is null ? null : $"matriculaId={matriculaId}", categoriaId is null ? null : $"categoriaId={categoriaId}" }.Where(x => x is not null)) is { Length: > 0 } q ? "?" + q : "";
 
     public Task<Chamado> Ler(string numero) => F.Db(I.Id, db => db.Chamados.SingleAsync(c => c.Numero == numero));
 

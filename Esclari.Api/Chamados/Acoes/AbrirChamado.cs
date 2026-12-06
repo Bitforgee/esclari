@@ -4,13 +4,13 @@ using Esclari.Api.Dados;
 
 namespace Esclari.Api.Chamados.Acoes;
 
-public sealed record AbrirChamado(Conversa Conversa, Matricula Matricula, bool ComLideranca = true)
+public sealed record AbrirChamado(Conversa Conversa, Matricula Matricula, bool ComLideranca = true, long? CategoriaId = null)
 {
     public async Task<Chamado> Executar(EsclariDb db, Instituicao instituicao, DateTime agora)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
         if (Conversa.Id == 0) await db.SaveChangesAsync();
-        var (categoria, origem) = await Transferencia.EscolherCategoria(db, Conversa);
+        var (categoria, origem) = await Transferencia.EscolherCategoria(db, Conversa, CategoriaId);
         var titulo = Cortar(Conversa.Mensagens.Where(m => m.Autor != MensagemConversa.AutorAssistente).OrderBy(m => m.Id).First().Texto, 120);
         var resumo = Transferencia.DoAssistente(Conversa).Select(m => m.Resumo).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r)) is { } r ? Cortar(r, 500) : null;
         var rota = await ConsultasDeFluxo.Rotear(db, categoria, Matricula, ComLideranca);

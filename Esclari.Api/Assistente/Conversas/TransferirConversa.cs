@@ -8,7 +8,7 @@ namespace Esclari.Api.Assistente.Conversas;
 
 public sealed record TransferirConversa(long Id, TransferirConversa.Entrada? Corpo, Usuario Usuario, Instituicao Instituicao) : IRequest<IResult>
 {
-    public sealed record Entrada(long? MatriculaId);
+    public sealed record Entrada(long? MatriculaId, long? CategoriaId);
 
     public sealed record Resposta(string Numero, string Estado, string Setor, int PrazoPrimeiraRespostaHoras);
 
@@ -27,9 +27,11 @@ public sealed class TransferirConversaHandler(EsclariDb db, TimeProvider relogio
         if (conversa.Desfecho is not null) return await ChamadoDaConversa(conversa.Id) is { } ja ? await Repetido(db, ja, resposta) : JaEncerrada();
         var matricula = await Transferencia.Matricula(db, conversa.AlunoId, m.Corpo?.MatriculaId);
         if (matricula is null) return Transferencia.MatriculaInvalida();
+        var categoriaId = m.Corpo?.CategoriaId;
+        if (Transferencia.EscolhaInvalida(await Transferencia.Opcoes(db, conversa), categoriaId, exigir: true)) return Transferencia.AssuntoInvalido();
         try
         {
-            return await Transferido(db, await new AbrirChamado(conversa, matricula).Executar(db, m.Instituicao, relogio.GetUtcNow().UtcDateTime), resposta);
+            return await Transferido(db, await new AbrirChamado(conversa, matricula, CategoriaId: categoriaId).Executar(db, m.Instituicao, relogio.GetUtcNow().UtcDateTime), resposta);
         }
         catch (DbUpdateException)
         {

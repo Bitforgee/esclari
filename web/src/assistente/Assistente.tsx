@@ -6,6 +6,7 @@ import { BotaoAcao, comAvisoDeLimite, useUmClique } from '../acao'
 import { api, type Matricula } from '../api'
 import { Contato, SimboloDoEsclari, temContato, urlDaImagem, useAparencia, type InstituicaoPublica } from '../aparencia'
 import { Estados, useChamado, type Anexo } from '../chamado'
+import { errosDeCampo } from '../ErroDe'
 import { plural } from '../formatos'
 import { ProximoPasso } from '../chamados/Chamados'
 import { imagensDe, LinkDeAnexo, type ImagemDaConversa } from '../LinkDeAnexo'
@@ -43,10 +44,10 @@ function situacao(mensagens: Mensagem[], explicar: boolean) {
   return { ultima: ultima?.tipo, noLimite, destaque: explicar || ultima?.tipo === 'sem_base' || noLimite }
 }
 
-function podeConfirmar(confirmar: Confirmar | undefined, conversaId: number | undefined, descricao: string, ativas: number, matriculaId: string) {
+function podeConfirmar(confirmar: Confirmar | undefined, conversaId: number | undefined, descricao: string, ativas: number, matriculaId: string, assuntoPendente: boolean) {
   if (confirmar === 'encerrar') return true
   const pedido = conversaId !== undefined || (descricao.trim().length > 0 && descricao.length <= 2000)
-  return pedido && (ativas <= 1 || matriculaId !== '')
+  return pedido && !assuntoPendente && (ativas <= 1 || matriculaId !== '')
 }
 
 function corpoDaMensagem(mensagem: string, arquivos: File[]) {
@@ -62,16 +63,22 @@ function perguntar(conversaId: number | undefined, mensagem: string, arquivos: F
   return api<{ conversaId?: number; resposta: Resposta }>(url, corpoDaMensagem(mensagem, arquivos))
 }
 
-function useLideranca(aberto: boolean, conversaId: number | undefined, ativas: Matricula[], matriculaId: string) {
-  const escolhendo = ativas.length > 1
-  const { data, isError } = useQuery({
-    queryKey: ['destino', conversaId, escolhendo ? matriculaId : ''],
-    queryFn: () => api<{ lideranca: boolean }>(`/api/conversas/${conversaId}/destino${escolhendo ? `?matriculaId=${matriculaId}` : ''}`),
-    enabled: aberto && conversaId !== undefined && (!escolhendo || matriculaId !== ''),
+type Assunto = { id: number; nome: string; padrao: boolean }
+
+function useDestino(aberto: boolean, conversaId: number | undefined, ativas: Matricula[], matriculaId: string, categoriaId: number | undefined) {
+  const matricula = ativas.length > 1 ? matriculaId : ''
+  const consulta = new URLSearchParams({ ...(matricula && { matriculaId: matricula }), ...(categoriaId !== undefined && { categoriaId: String(categoriaId) }) }).toString()
+  const { data, isError, isLoading, isPlaceholderData } = useQuery({
+    queryKey: ['destino', conversaId, matricula, categoriaId],
+    queryFn: () => api<{ lideranca: boolean; opcoes?: Assunto[] }>(`/api/conversas/${conversaId}/destino${consulta && `?${consulta}`}`),
+    enabled: aberto && conversaId !== undefined && (ativas.length <= 1 || matriculaId !== ''),
+    placeholderData: (anterior, de) => (de?.queryKey[1] === conversaId && de?.queryKey[2] === matricula ? anterior : undefined),
     retry: false,
     gcTime: 0,
   })
-  return { lideranca: data?.lideranca === true, falhou: isError }
+  const opcoes = data?.opcoes ?? []
+  const assuntoPendente = isLoading || isPlaceholderData || (opcoes.length > 0 && categoriaId === undefined)
+  return { lideranca: data?.lideranca === true, falhou: isError, opcoes, assuntoPendente }
 }
 
 type Envio = { mensagem: string; reenvio?: boolean }
@@ -103,11 +110,10 @@ async function anexosDaUltima(conversaId: number): Promise<Anexo[]> {
   }
 }
 
-function transferir(conversaId: number | undefined, descricao: string, matriculaId: number | undefined) {
-  const escolha = { matriculaId }
+function transferir(conversaId: number | undefined, descricao: string, matriculaId: number | undefined, categoriaId: number | undefined) {
   return conversaId === undefined
-    ? api<Transferencia>('/api/atendimento-direto', { descricao, ...escolha })
-    : api<Transferencia>(`/api/conversas/${conversaId}/transferir`, escolha)
+    ? api<Transferencia>('/api/atendimento-direto', { descricao, matriculaId })
+    : api<Transferencia>(`/api/conversas/${conversaId}/transferir`, { matriculaId, categoriaId })
 }
 
 function Conversa({ mensagens, fuso, digitando, foto, depois }: { mensagens: Mensagem[]; fuso: string; digitando: boolean; foto?: { src: string; alt: string }; depois: ReactNode }) {
@@ -330,6 +336,10 @@ type ModalProps = {
   confirmar?: Confirmar
   lideranca: boolean
   falhou: boolean
+  opcoes: Assunto[]
+  categoriaId?: number
+  setCategoriaId: (id: number) => void
+  recusa: string
   fechar: () => void
   emConversa: boolean
   descricao: string
@@ -349,10 +359,27 @@ function textoDoDestino(lideranca: boolean, falhou: boolean) {
   return lideranca ? AvisoLideranca : TextoPadrao
 }
 
-function PedidoAoAtendente({ emConversa, lideranca, falhou, descricao, setDescricao, ativas, matriculaId, setMatriculaId }: Omit<ModalProps, 'confirmar' | 'fechar' | 'pronto' | 'confirmarAcao'>) {
+function EscolhaDoAssunto({ opcoes, categoriaId, setCategoriaId }: Pick<ModalProps, 'opcoes' | 'categoriaId' | 'setCategoriaId'>) {
+  if (opcoes.length === 0) return null
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+      <legend className="mb-1 p-0 text-sm font-medium">Sobre o que é seu pedido?</legend>
+      {opcoes.map((o) => (
+        <Label key={o.id} className="min-h-11 cursor-pointer gap-3 leading-snug">
+          <input type="radio" name="assunto" className="size-5 shrink-0 accent-primary" checked={categoriaId === o.id} onChange={() => setCategoriaId(o.id)} />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{o.padrao ? 'Outro assunto' : o.nome}</span>
+        </Label>
+      ))}
+    </fieldset>
+  )
+}
+
+function PedidoAoAtendente({ opcoes, categoriaId, setCategoriaId, recusa, emConversa, lideranca, falhou, descricao, setDescricao, ativas, matriculaId, setMatriculaId }: Omit<ModalProps, 'confirmar' | 'fechar' | 'pronto' | 'confirmarAcao'>) {
   return (
     <div className="flex flex-col gap-3">
       <p>{textoDoDestino(lideranca, falhou)}</p>
+      {recusa && <Alert variant="destructive">{recusa}</Alert>}
+      <EscolhaDoAssunto opcoes={opcoes} categoriaId={categoriaId} setCategoriaId={setCategoriaId} />
       {!emConversa && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="descricao">Descreva seu pedido</Label>
@@ -498,11 +525,13 @@ export function Assistente() {
   const [avaliada, setAvaliada] = useState<boolean>()
   const [explicar, setExplicar] = useState(false)
   const [confirmar, setConfirmar] = useState<Confirmar>()
+  const [categoriaId, setCategoriaId] = useState<number>()
+  const [recusa, setRecusa] = useState('')
   const [nova, setNova] = useState(false)
   const geracao = useRef(0)
   const local = useLocation()
   const primeiraVez = useRef(true)
-  const { lideranca, falhou } = useLideranca(confirmar === 'atendente', conversaId, ativas, matriculaId)
+  const { lideranca, falhou, opcoes, assuntoPendente } = useDestino(confirmar === 'atendente', conversaId, ativas, matriculaId, categoriaId)
   const anexos = useAnexos()
   const envio = useMutation({
     mutationFn: (pedido: Envio) => {
@@ -582,15 +611,27 @@ export function Assistente() {
     setConfirmar(undefined)
     fazer(async () => {
       if (qual === 'encerrar') setDesfecho((await api<{ desfecho: string }>(`/api/conversas/${conversaId}/encerrar`, {})).desfecho)
-      else {
-        setTransferido(await transferir(conversaId, descricao, ativas.length > 1 ? Number(matriculaId) : undefined))
-        setDesfecho('TRANSFERIDA')
-      }
+      else await pedirAtendente()
     })
+  }
+
+  async function pedirAtendente() {
+    try {
+      setTransferido(await transferir(conversaId, descricao, ativas.length > 1 ? Number(matriculaId) : undefined, categoriaId))
+      setDesfecho('TRANSFERIDA')
+    } catch (erro) {
+      const motivo = errosDeCampo(erro).categoriaId
+      if (!motivo) throw erro
+      setCategoriaId(undefined)
+      setRecusa(motivo)
+      setConfirmar('atendente')
+    }
   }
 
   function abrir(qual: Confirmar) {
     if (qual === 'atendente') setDescricao(texto)
+    setCategoriaId(undefined)
+    setRecusa('')
     setConfirmar(qual)
   }
 
@@ -644,7 +685,11 @@ export function Assistente() {
       <Confirmacao
         confirmar={confirmar}
         lideranca={lideranca}
-          falhou={falhou}
+        falhou={falhou}
+        opcoes={opcoes}
+        categoriaId={categoriaId}
+        setCategoriaId={setCategoriaId}
+        recusa={recusa}
         fechar={() => setConfirmar(undefined)}
         emConversa={emConversa}
         descricao={descricao}
@@ -652,7 +697,7 @@ export function Assistente() {
         ativas={ativas}
         matriculaId={matriculaId}
         setMatriculaId={setMatriculaId}
-        pronto={podeConfirmar(confirmar, conversaId, descricao, ativas.length, matriculaId)}
+        pronto={podeConfirmar(confirmar, conversaId, descricao, ativas.length, matriculaId, assuntoPendente)}
         confirmarAcao={confirmarAcao}
       />
     </div>

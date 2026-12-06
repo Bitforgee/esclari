@@ -31,6 +31,7 @@ public class MensagemConversa : IDaInstituicao
         public string? TipoDevolvido { get; init; }
         public string? Modelo { get; init; }
         public long? CategoriaIdSugerida { get; init; }
+        public List<long>? CategoriasAlternativas { get; init; }
         public string? Resumo { get; init; }
         public List<CitacaoArtigo> Citacoes { get; init; } = [];
         public List<long>? TrechosBuscados { get; init; }
@@ -42,6 +43,6 @@ public class MensagemConversa : IDaInstituicao
     public static MensagemConversa DoAssistente(RespostaDoAssistente r) => new()
     {
         Autor = AutorAssistente, Texto = r.Texto, TipoDevolvido = r.TipoDevolvido, TipoFinal = r.TipoFinal, Modelo = r.Modelo,
-        CategoriaIdSugerida = r.CategoriaIdSugerida, Resumo = r.Resumo, CriadaEm = r.CriadaEm, Citacoes = r.Citacoes, TrechosBuscados = r.TrechosBuscados,
+        CategoriaIdSugerida = r.CategoriaIdSugerida, CategoriasAlternativas = r.CategoriasAlternativas, Resumo = r.Resumo, CriadaEm = r.CriadaEm, Citacoes = r.Citacoes, TrechosBuscados = r.TrechosBuscados,
     };
 }
