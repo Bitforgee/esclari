@@ -1,5 +1,7 @@
 # Categoria descrita, confirmada pelo aluno e medida
 
+> **Status: aprovado** pelo usuário em 05/12/2026 (`proposal.md`, `design.md`, `specs/` e `tasks.md` como estão no commit `d4bfa0a`). Pode seguir para `/openspec-apply-change`; a partir daqui as tarefas não mudam sem nova aprovação.
+
 ## Why
 
 A categoria do chamado decide o fluxo, e o fluxo decide o setor (`fluxos-de-atendimento`). Hoje a IA escolhe a categoria vendo só `{id, nome}` de cada uma (`MontarPrompt`, regra 7). Nomes parecidos, como "Rematrícula" e "Ajuste de matrícula", viram chute.
