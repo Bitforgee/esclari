@@ -78,3 +78,67 @@ Nenhum CRITICAL. As 5 tarefas passam. Nenhum teste deixou passar uma falha injet
 ## Veredito
 
 **PASS.** As 5 tarefas (1.1, 1.2, 2.1, 2.2, 3.1) têm prova que roda e passa; build com 0 erros e suíte completa com 1723 aprovados e exit 0; nenhuma asserção removida; escopo de 5 arquivos, sem migration. Das 11 injeções, 9 foram pegas pelo teste esperado (a1 a a3, b1 a b3, c1, c2 e d1), 1 pelo build (a5, CA1502) e 1 não foi pega por nenhum teste (a4, fora do que as tarefas reivindicam; ver W-1). Feito = todas as tarefas PASS. W-1, W-2 e W-3 não bloqueiam o archive; W-1 recomenda um teste e W-2 e W-3 pedem ajuste de redação no sync de `classificacao-do-pedido`.
+
+---
+
+## Reverificação da tarefa 1.3 (acréscimo pós-verificação)
+
+Verificador independente, novo, sem o contexto de quem construiu. Acréscimo ao relatório acima, que não foi reescrito. Tudo foi rodado por mim em 06/12/2026, na `main`, com a árvore limpa antes e depois de cada injeção. Docker (postgres, mailpit, minio) de pé. Sem IA real e sem e-mail real: o LLM é o `LlmFalso` da fábrica de testes.
+
+- Faixa verificada: `6d3ce09..HEAD` = um commit, `a2480b8` (`test(assistente): pin that a rejected answer keeps the suggestion and alternatives`). A prova é o estado do HEAD `a2480b8`.
+- Arquivos tocados (`git diff --stat 6d3ce09..HEAD`): `Esclari.Api.Tests/AlternativasDaIaTests.cs` (+23), `openspec/changes/ajustes-da-categoria-confirmada/specs/classificacao-do-pedido/spec.md` (+4) e `openspec/changes/ajustes-da-categoria-confirmada/tasks.md` (+1, a tarefa 1.3). 28 inserções, 0 remoções. `git diff --stat 6d3ce09..HEAD -- Esclari.Api` vazio: nenhum código de produção mudou. `git diff 6d3ce09..HEAD -- Esclari.Api.Tests | grep -E '^-[^-]'` vazio: nenhuma linha removida, logo nenhuma asserção enfraquecida ou apagada. Nenhuma migration, nenhum snapshot, nenhum `wwwroot/`, nenhum arquivo em `web/` (`git diff --name-only 6d3ce09..HEAD -- web` vazio).
+
+### Tarefa 1.3: PASS
+
+| Tarefa | Resultado | Prova rodada e saída |
+|---|---|---|
+| 1.3 Resposta recusada na conferência guarda sugestão e alternativas | PASS | `dotnet build Esclari.slnx -v q -nologo` -> `0 Erro(s)`. `dotnet test Esclari.Api.Tests --no-build --filter "FullyQualifiedName~AlternativasDaIaTests" -v q --nologo` -> `Aprovado!  – Com falha:     0, Aprovado:    13, Ignorado:     0, Total:    13`, exit 0 (eram 11 no HEAD anterior: os 2 casos da Theory nova). Com `--logger "console;verbosity=normal"`: `Aprovado ...Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas(motivo: "fonte_invalida", tipoFinal: "sem_base")` e `Aprovado ...Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas(motivo: "fora_do_escopo", tipoFinal: "fora_do_escopo")`. |
+
+O teste (`AlternativasDaIaTests.cs:108-129`) prova o que a tarefa afirma:
+
+- Caso `fonte_invalida`: o modelo devolve `tipo` "resposta" com `fonteIds` `[999999]` (fora das fontes buscadas), `categoriaId` de "Trancamento" e `alternativas` com "Dúvida". `ConferirResposta.Conferir` devolve `fonte_invalida` (`ConferirResposta.cs:39`, `citadas.Any(f => f is null)`), logo `tipoFinal` é `sem_base`. O teste confere que a resposta ao aluno é `sem_base` (`:123`).
+- Caso `fora_do_escopo`: o modelo devolve `tipo` "fora_do_escopo" com a mesma categoria e as mesmas alternativas. `Decidir` devolve `(ForaDoEscopo, "pedido_fora_do_escopo", [])` (`ConferirResposta.cs:28-29`), logo a resposta ao aluno é `fora_do_escopo` (`:123`).
+- Nos dois: `gravada.CategoriaIdSugerida == trancamento.Id` (`:126`), `gravada.CategoriasAlternativas == [t.Duvida.Id]` (`:127`) e `GET /destino` devolve 3 opções (`:128`: Trancamento, Dúvida e "Não classificado"). A mensagem é lida do banco por `SingleAsync` filtrando a conversa e o autor `ASSISTENTE`, sem depender de mensagem anterior (a conversa é nova, uma só mensagem do assistente). Isso evita a ambiguidade do W-2: as 3 opções só podem vir da própria mensagem.
+- Um teste que passasse com implementação errada: não encontrei. Se a implementação anulasse a categoria, as alternativas ou as duas, os asserts de `:126` e `:127` falham; se anulasse as duas, `:128` também falharia; se mudasse o `tipoFinal`, `:123` falha. O que o teste não afirma é a ordem nominal das 3 opções (só a contagem), o que o `Sem_base_do_modelo_guarda_sugestao_e_alternativas` já pina nos 2 primeiros ids (a 1.2, `:105`).
+
+### Falhas injetadas
+
+Ciclo de cada injeção: editei o arquivo, `dotnet build Esclari.slnx -v q -nologo` (`0 Erro(s)`), rodei o filtro `FullyQualifiedName~AlternativasDaIaTests`, reverti com `git checkout -- Esclari.Api/Assistente/Respostas/Assistente.cs` e conferi `git status --short` e `git diff --stat` vazios. Os números de linha são os do HEAD (sem o deslocamento do pragma da injeção 2).
+
+| Id | Área | Arquivo:linha | Injeção | Teste que falhou | Saída | Revertida |
+|---|---|---|---|---|---|---|
+| e1 | Limite "`sem_base` por conferência grava a sugestão" (a injeção que a tarefa descreve; equivale à a4 da verificação anterior) | `Assistente.cs:57` | `Sugestao(saida, motivoDoProvedor)` trocado por `Sugestao(saida, motivo)` | os 2 casos de `Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas`: `(motivo: "fonte_invalida", tipoFinal: "sem_base")` e `(motivo: "fora_do_escopo", tipoFinal: "fora_do_escopo")` | `Assert.Equal() Failure: Values differ / Expected: 40 / Actual: null` e `Expected: 37 / Actual: null`, os dois em `AlternativasDaIaTests.cs:126`; `Total de testes: 13, Aprovados: 11, Com falha: 2` | sim (`git status --short` e `git diff --stat` vazios; build limpo) |
+| e2 | Só as alternativas do `sem_base` por conferência | `Assistente.cs:57` | logo após a linha 57, `if (tipoFinal == Tipos.SemBase && motivo is not null) alternativas = null;`, com `#pragma warning disable CA1502` temporário na primeira linha do arquivo (sem ele o `Responder` passa de 10 e o build quebra, o mesmo padrão de b2 e b3 da verificação anterior). Isola a variação pedida: a sugestão continua gravada, só as alternativas somem, e só no ramo por conferência; o `sem_base` do próprio modelo (`motivo` nulo) e o `fora_do_escopo` não são tocados | `Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas(motivo: "fonte_invalida", tipoFinal: "sem_base")` | `Assert.Equal() Failure: Collections differ / Expected: List<long> [39] / Actual: null` em `AlternativasDaIaTests.cs:127`; `Total de testes: 13, Aprovados: 12, Com falha: 1` | sim (`git status --short` e `git diff --stat` vazios; `dotnet build --no-incremental` limpo) |
+
+Notas sobre as duas injeções:
+
+- A e1 derruba os 2 casos porque `Decidir` devolve motivo não nulo nos dois (`fonte_invalida` e `pedido_fora_do_escopo`): trocar a condição de `motivoDoProvedor` para `motivo` faz `Sugestao` devolver `(null, null)` em ambos.
+- A e2 derruba só o caso `fonte_invalida`, e isso é o esperado: ela condiciona em `tipoFinal == SemBase`, e no caso `fora_do_escopo` o `tipoFinal` é `fora_do_escopo`, fora do ramo injetado. Cumpre o critério da tarefa ("se alguma injeção NÃO for pega, é FAIL"): as duas foram pegas. A injeção alternativa que o pedido sugeria (forçar `AlternativasValidas` a devolver `null` quando `tipoFinal` for `sem_base`, sem distinguir quem disse `sem_base`) também derrubaria o `Sem_base_do_modelo_guarda_sugestao_e_alternativas` (a3 da verificação anterior); a e2 isola só o ramo por conferência, que é o que a 1.3 reivindica.
+- Depois de reverter, `dotnet build Esclari.slnx -nologo --no-incremental` -> `0 Erro(s)`, 20 avisos (os mesmos 20 de arquivos de teste fora da change; nenhum em `Assistente.cs`, `AlternativasDaIaTests` nem CA1502), e o filtro de novo `Aprovado: 13, Com falha: 0`.
+
+### Fechamento no HEAD `a2480b8` (reprova da 3.1)
+
+| Comando | Saída |
+|---|---|
+| `dotnet build Esclari.slnx -nologo --no-incremental` | `0 Erro(s)`, 20 avisos fora da change, sem CA1502 |
+| `cd web && npx tsc --noEmit` (o formato do `cctk.json`, como na verificação anterior) | exit 0, sem saída |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` (suíte completa) | `Aprovado!  – Com falha:     0, Aprovado:  1725, Ignorado:     0, Total:  1725, Duração: 4 m 20 s`, exit 0 |
+
+Confere com a linha de base informada: 1723 da verificação anterior + 2 casos da Theory nova = 1725. A web não foi tocada na faixa (`git diff --name-only 6d3ce09..HEAD -- web` vazio): Vitest e e2e não foram rodados, e o `tsc` foi rodado só por custo baixo.
+
+### Aderência do cenário novo da spec
+
+O cenário "Resposta recusada na conferência" (`specs/classificacao-do-pedido/spec.md:20-22`) diz: o modelo devolve `tipo` "resposta" com `fonteIds` fora das fontes buscadas, `categoriaId` 7 e `alternativas` [8], ambas ativas; o aluno recebe `sem_base`, a mensagem guarda 7 e [8], e o destino devolve as opções de assunto. O caso `fonte_invalida` do teste faz exatamente isso (`tipo` "resposta", `fonteIds` `[999999]`, sugestão e alternativas ativas, `sem_base`, categoria e alternativas gravadas, 3 opções), e a e1 e a e2 mostram que o teste cai se a regra estiver errada. O cenário não contradiz o requisito "Resposta rejeitada do provedor": o requisito trata de falha da chamada ou de `tipo` desconhecido; na recusa por conferência o provedor respondeu com `tipo` conhecido (`motivoDoProvedor` nulo), e o cenário é coerente com a frase final do requisito e com `proposal.md:36` ("`sem_base` por conferência da resposta ... a categoria continua gravada"). A leitura do código confere: `Assistente.cs:55` só zera o `motivoDoProvedor` quando o provedor falha, e `Sugestao` (`:80-81`) olha só ele.
+
+### Achados
+
+Nenhum CRITICAL e nenhum WARNING novo. O W-1 da verificação anterior está **fechado**: a injeção a4 (que passava a suíte inteira) é a e1 agora, e os 2 casos novos a derrubam.
+
+- **SUGGESTION S-4 (spec e tarefa não casam em largura).** O cenário novo cobre só `fonte_invalida`; a tarefa 1.3 e o teste cobrem também `fora_do_escopo`, que o texto do cenário não menciona (nem a linha "Fora de escopo" do `proposal.md:36`, que cita fonte inválida, pergunta inválida e texto longo). Não há contradição. Além disso, o corpo do requisito "Resposta rejeitada do provedor" não enuncia a regra da conferência; só o cenário a diz. No sync do archive, uma frase no corpo do requisito ("a recusa pela conferência da resposta não é rejeição do provedor e continua gravando a sugestão e as alternativas") evitaria que a regra viva só num cenário.
+- **SUGGESTION S-5 (cobertura por classe, não por motivo).** `pergunta_invalida`, `texto_longo`, `texto_vazio`, `trecho_invalido`, `link_invalido`, `numero_sem_fonte` e `codigo` passam pela mesma variável `motivo` que a e1 troca, então a e1 os cobre como classe. Uma regressão que tratasse só um desses motivos (por exemplo, anular a sugestão só em `pergunta_invalida`) não seria pega. Risco baixo: `Sugestao` não conhece o motivo, só se ele é do provedor (`Assistente.cs:80-81`).
+- **SUGGESTION S-6 (cosmético).** Na Theory nova, o parâmetro `motivo` do caso `fora_do_escopo` não é o motivo real devolvido por `Decidir` (`pedido_fora_do_escopo`); é só um rótulo do caso. A linha "Impact > Testes" do `proposal.md` ainda diz "um teste novo em cada" classe; agora `AlternativasDaIaTests` tem dois. Nenhum dos dois afeta a correção.
+- Restrições do `AGENTS.md` no código novo: sem comentários (`git diff 6d3ce09..HEAD | grep -E '^\+[^+]' | grep -E '//|/\*|<summary>'` vazio), nomes em português (`Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas`, `comum`, `gravada`), objetos anônimos só como corpo do LLM falso (padrão do repositório), nenhuma asserção removida ou enfraquecida, nenhum `Skip`.
+
+### Veredito atualizado (change inteira, 6 tarefas)
+
+**PASS.** As 6 tarefas (1.1, 1.2, 1.3, 2.1, 2.2, 3.1) têm prova que roda e passa no HEAD `a2480b8`: build com `0 Erro(s)`, `tsc` exit 0, suíte completa com 1725 aprovados, 0 falhas e exit 0, nenhuma asserção removida, sem código de produção tocado pelo acréscimo. As duas falhas injetadas da 1.3 (e1 e e2) foram pegas pelo teste novo e revertidas. O veredito final **não muda** em relação ao da verificação anterior (PASS); o que muda é o W-1, que passa de aberto a fechado. Os achados que seguem abertos da verificação anterior (W-2 e W-3, só de redação da spec) continuam sem bloquear o archive e pedem ajuste no sync de `classificacao-do-pedido`; S-4 pede uma frase no mesmo sync.
