@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Resposta rejeitada do provedor
-Quando a chamada ao provedor de IA falha (erro HTTP, tempo esgotado, conteúdo vazio, JSON inválido, provedor indisponível) ou devolve um `tipo` que o sistema não conhece, o sistema SHALL responder `sem_base` ao aluno e gravar a mensagem do assistente sem categoria sugerida e sem alternativas. Sem sugestão e sem alternativas, a conversa não tem dúvida a confirmar. Um `sem_base` dito pelo próprio modelo é uma saída válida e continua gravando a sugestão e as alternativas que ele devolveu.
+Quando a chamada ao provedor de IA falha (erro HTTP, tempo esgotado, conteúdo vazio, JSON inválido, provedor indisponível) ou devolve um `tipo` que o sistema não conhece, o sistema SHALL responder `sem_base` ao aluno e gravar a mensagem do assistente sem categoria sugerida e sem alternativas. Uma mensagem sem sugestão e sem alternativas não cria dúvida; as opções de assunto seguem calculadas como em "Opções de assunto", pela sugestão ativa mais recente da conversa. Um `sem_base` dito pelo próprio modelo é uma saída válida e continua gravando a sugestão e as alternativas que ele devolveu. O mesmo vale para uma resposta que o provedor devolveu com `tipo` conhecido e que o sistema recusa na conferência (fonte inválida, fora do escopo, texto longo, pergunta inválida): a sugestão e as alternativas ficam gravadas.
 
 #### Scenario: Tipo desconhecido com categoria e alternativas
 - **WHEN** o provedor devolve `tipo` "outro" com `categoriaId` 7 e `alternativas` [8], sendo 7 e 8 categorias ativas
@@ -22,7 +22,7 @@ Quando a chamada ao provedor de IA falha (erro HTTP, tempo esgotado, conteúdo v
 - **THEN** o aluno recebe a resposta `sem_base`, a mensagem guarda a categoria 7 e as alternativas [8], e o destino devolve as opções de assunto
 
 ### Requirement: Categoria desativada conserva a descrição e os exemplos
-Desativar uma categoria SHALL manter a descrição e os exemplos gravados. A categoria desativada sai do prompt e das opções de assunto, e volta a elas, com a descrição e os exemplos de antes, quando for reativada.
+Desativar uma categoria pelo cadastro, que reenvia a descrição e os exemplos, SHALL mantê-los gravados; um PUT que não traz os dois campos os limpa. A categoria desativada sai do prompt e das opções de assunto, e volta a elas, com a descrição e os exemplos de antes, quando for reativada.
 
 #### Scenario: Desativar e listar
 - **WHEN** o gestor salva "Trancamento" com `ativa` falso, a descrição "Pedidos para trancar ou destrancar o curso" e o exemplo "quero trancar o curso"
