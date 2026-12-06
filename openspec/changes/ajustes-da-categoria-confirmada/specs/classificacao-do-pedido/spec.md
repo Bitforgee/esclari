@@ -17,6 +17,10 @@ Quando a chamada ao provedor de IA falha (erro HTTP, tempo esgotado, conteúdo v
 - **WHEN** o modelo devolve `tipo` "sem_base" com `categoriaId` 7 e `alternativas` [8], sendo 7 e 8 categorias ativas
 - **THEN** a mensagem guarda a categoria 7 e as alternativas [8], e o destino devolve as opções de assunto
 
+#### Scenario: Resposta recusada na conferência
+- **WHEN** o modelo devolve `tipo` "resposta" com um `fonteIds` que não está entre as fontes buscadas, `categoriaId` 7 e `alternativas` [8], sendo 7 e 8 categorias ativas
+- **THEN** o aluno recebe a resposta `sem_base`, a mensagem guarda a categoria 7 e as alternativas [8], e o destino devolve as opções de assunto
+
 ### Requirement: Categoria desativada conserva a descrição e os exemplos
 Desativar uma categoria SHALL manter a descrição e os exemplos gravados. A categoria desativada sai do prompt e das opções de assunto, e volta a elas, com a descrição e os exemplos de antes, quando for reativada.
 

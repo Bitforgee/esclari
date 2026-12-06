@@ -105,6 +105,29 @@ public class AlternativasDaIaTests(EsclariFactory f) : IClassFixture<EsclariFact
         Assert.Equal([trancamento.Id, t.Duvida.Id], opcoes.Take(2));
     }
 
+    [Theory]
+    [InlineData("fonte_invalida", "sem_base")]
+    [InlineData("fora_do_escopo", "fora_do_escopo")]
+    public async Task Resposta_recusada_na_conferencia_guarda_sugestao_e_alternativas(string motivo, string tipoFinal)
+    {
+        var t = await Turma.Criar(f);
+        var trancamento = await f.Categoria(t.I, "Trancamento");
+        var comum = new { categoriaId = trancamento.Id, alternativas = new[] { t.Duvida.Id }, resumo = "Dúvida recusada." };
+        f.Llm.Devolver(motivo == "fonte_invalida"
+            ? new { tipo = "resposta", texto = "O boleto vence dia 10.", fonteIds = new long[] { 999999 }, comum.categoriaId, comum.alternativas, comum.resumo }
+            : new { tipo = "fora_do_escopo", texto = "x", fonteIds = Array.Empty<long>(), comum.categoriaId, comum.alternativas, comum.resumo });
+
+        var r = await t.ClienteAluno.PostAsJsonAsync("/api/conversas", new { mensagem = "preciso de ajuda" });
+
+        var corpo = await r.Json();
+        Assert.Equal(tipoFinal, corpo.GetProperty("resposta").GetProperty("tipo").GetString());
+        var conversa = corpo.GetProperty("conversaId").GetInt64();
+        var gravada = await f.Db(t.I.Id, db => db.MensagensConversa.Where(x => x.ConversaId == conversa && x.Autor == "ASSISTENTE").SingleAsync());
+        Assert.Equal(trancamento.Id, gravada.CategoriaIdSugerida);
+        Assert.Equal([t.Duvida.Id], gravada.CategoriasAlternativas);
+        Assert.Equal(3, (await t.Destino(conversa)).GetProperty("opcoes").GetArrayLength());
+    }
+
     [Fact]
     public async Task Log_da_chamada_conta_as_alternativas_guardadas()
     {
