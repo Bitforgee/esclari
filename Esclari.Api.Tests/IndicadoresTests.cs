@@ -259,4 +259,35 @@ public class IndicadoresTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.Equal([("Financeiro", 1)], Ranking(await Pedir(m.Admin, "de=2026-11-01&ate=2026-11-01"), "porChamados"));
         Assert.Empty(Ranking(await Pedir(m.Admin, "de=2026-11-02&ate=2026-11-02"), "porChamados"));
     }
+
+    [Fact]
+    public async Task Classificacao_na_abertura_respeita_o_filtro_de_setor()
+    {
+        var m = await Criar();
+        var aluno = await f.Usuario(m.I, [Papeis.Aluno]);
+        var outro = await f.Setor(m.I, "Secretaria");
+        async Task<Chamado> Em(Setor setor, bool reclassificar)
+        {
+            var ch = await Chamado(m, await Conversa(m, aluno, Base, Desfechos.Transferida, []), aluno, Base, m.CatFinanceiro, setor, Aberto, []);
+            if (reclassificar)
+                await f.Db(m.I.Id, async db =>
+                {
+                    (await db.Chamados.SingleAsync(x => x.Id == ch.Id)).Reclassificar(m.Atendente.Id, m.CatSecretaria.Id, "Financeiro", "Secretaria", Base.AddHours(1));
+                    await db.SaveChangesAsync();
+                });
+            return ch;
+        }
+        await Em(m.Financeiro, reclassificar: false);
+        await Em(outro, reclassificar: true);
+
+        var todos = (await Pedir(m.Admin)).GetProperty("classificacaoNaAbertura");
+        var doFinanceiro = (await Pedir(m.Admin, $"{Periodo}&setorId={m.Financeiro.Id}")).GetProperty("classificacaoNaAbertura");
+
+        Assert.Equal(0.5, Num(todos, "mantida"));
+        Assert.Equal(1.0, Num(doFinanceiro, "mantida"));
+        var ia = doFinanceiro.GetProperty("porOrigem")[0];
+        Assert.Equal(("IA", 1), (ia.GetProperty("origem").GetString(), ia.GetProperty("chamados").GetInt32()));
+        Assert.Empty(doFinanceiro.GetProperty("maisCorrigidas").EnumerateArray());
+        Assert.Equal(["Financeiro"], todos.GetProperty("maisCorrigidas").EnumerateArray().Select(x => x.GetProperty("categoria").GetString()));
+    }
 }

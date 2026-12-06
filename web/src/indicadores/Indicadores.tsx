@@ -14,6 +14,7 @@ import { BlocoVazio } from '../Tabela'
 import { useSessao } from '../sessao'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { BaseDeConhecimento } from './BaseDeConhecimento'
+import { CategoriaCerta, PorOrigem } from './Classificacao'
 import { comDesfecho, DesfechosDoAssistente } from './Desfechos'
 import { FilaPorEstado, TemposDeAtendimento } from './Fila'
 import { EsqueletoDosPrazos, PrazosDaEquipe } from './Prazos'
@@ -178,6 +179,15 @@ function Painel({ c }: { c: Contexto }) {
           <Taxa rotulo="Roteamento correto" c={c} />
           <Taxa rotulo="Reabertura" c={c} />
         </dl>
+        {dados.classificacaoNaAbertura && (
+          <>
+            <CategoriaCerta c={dados.classificacaoNaAbertura} />
+            <div className="grid grid-cols-1 gap-8 @4xl/main:grid-cols-2">
+              <PorOrigem c={dados.classificacaoNaAbertura} />
+              <Ranking titulo="Mais corrigidas" linhas={dados.classificacaoNaAbertura.maisCorrigidas} />
+            </div>
+          </>
+        )}
       </Secao>
       <Secao titulo="O que mais pesa">
         <div className="grid grid-cols-1 gap-8 @4xl/main:grid-cols-2">

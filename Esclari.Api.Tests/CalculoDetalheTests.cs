@@ -16,7 +16,7 @@ public class CalculoDetalheTests
         t.Select(x => new EventoChamado { Id = ++ultimoEvento, ChamadoId = chamado, Tipo = "TRANSICAO", De = x.de, Para = x.para, CriadoEm = criado.AddHours(x.h) });
 
     static ChamadoLido Chamado(long id, DateTime criado, string estado = Aberto, string? motivo = null) =>
-        new(id, criado, estado, motivo, 0, 0, 1, 10, 100 + id);
+        new(id, criado, estado, motivo, 0, 0, 1, 10, 100 + id, 1, "IA");
 
     static Massa Massa(List<ChamadoLido>? chamados = null, List<EventoChamado>? eventos = null, List<RespostaLida>? respostas = null, List<ConversaLida>? conversas = null) =>
         new(chamados ?? [], eventos ?? [], respostas ?? [], conversas, [], Categorias);

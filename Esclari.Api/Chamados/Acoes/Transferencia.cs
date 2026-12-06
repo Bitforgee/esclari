@@ -1,14 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Conhecimento;
 using Esclari.Api.Dados;
+using Esclari.Api.Dados.Chamados;
 
 namespace Esclari.Api.Chamados.Acoes;
 
 public static class Transferencia
 {
-    public const string OrigemIa = "IA";
-    public const string OrigemArtigo = "ARTIGO";
-    public const string OrigemPadrao = "PADRAO";
+    public const string OrigemIa = OrigensCategoria.Ia;
+    public const string OrigemArtigo = OrigensCategoria.Artigo;
+    public const string OrigemPadrao = OrigensCategoria.Padrao;
 
     public static async Task<Matricula?> Matricula(EsclariDb db, long alunoId, long? matriculaId)
     {

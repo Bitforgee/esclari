@@ -414,4 +414,18 @@ public class McpFerramentasTests(EsclariFactory f) : IClassFixture<EsclariFactor
         Assert.EndsWith("erro", daFerramenta[1].Mensagem);
         Assert.DoesNotContain(novas, l => l.Mensagem.Contains("marcador-unico-xyz") || l.Mensagem.Contains("Titulo-resultado-qwe"));
     }
+
+    [Fact]
+    public async Task Ver_indicadores_traz_a_classificacao_na_abertura()
+    {
+        var (b, token) = await Mundo();
+        await b.Chamado();
+
+        var r = await f.Chamar(b.Instituicao.Slug, token, "ver_indicadores", new { de = "2026-11-01", ate = "2026-11-30" });
+
+        Assert.False(r.Erro, r.Texto);
+        var c = r.Json().GetProperty("classificacaoNaAbertura");
+        Assert.Equal(["IA", "ALUNO", "ARTIGO", "PADRAO"], c.GetProperty("porOrigem").EnumerateArray().Select(o => o.GetProperty("origem").GetString()));
+        Assert.True(c.TryGetProperty("mantida", out _) && c.TryGetProperty("maisCorrigidas", out _));
+    }
 }

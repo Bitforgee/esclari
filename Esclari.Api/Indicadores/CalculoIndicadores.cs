@@ -3,7 +3,7 @@ using static Esclari.Api.Dados.Chamados.EstadosChamado;
 
 namespace Esclari.Api.Indicadores;
 
-public record ChamadoLido(long Id, DateTime CriadoEm, string Estado, string? MotivoFechamento, int Reaberturas, int Encaminhamentos, long CategoriaOriginalId, long SetorId, long SolicitanteId);
+public record ChamadoLido(long Id, DateTime CriadoEm, string Estado, string? MotivoFechamento, int Reaberturas, int Encaminhamentos, long CategoriaOriginalId, long SetorId, long SolicitanteId, long CategoriaId, string OrigemCategoria);
 public record RespostaLida(long ChamadoId, long? AutorId, DateTime CriadaEm);
 public record ConversaLida(long AlunoId, string? Desfecho, bool SemBase, DateTime CriadaEm = default);
 
@@ -16,7 +16,8 @@ public record PrincipaisCategorias(List<Ranking>? PorConversas, List<Ranking> Po
 public record Resultado(DateOnly De, DateOnly Ate, long? SetorId, bool SemDados, int? AlunosAtivos, int? Conversas,
     double? TaxaAutoatendimento, double? TaxaEscalonamento, double? TaxaAbandono, double? TaxaPerguntasSemArtigo,
     int ChamadosAbertos, int ChamadosResolvidos, double? TempoPrimeiraRespostaHoras, double? TempoResolucaoHoras,
-    double? RoteamentoCorreto, double? TaxaReabertura, PrincipaisCategorias PrincipaisCategorias, double? IndicadorPrincipal);
+    double? RoteamentoCorreto, double? TaxaReabertura, PrincipaisCategorias PrincipaisCategorias, double? IndicadorPrincipal,
+    ClassificacaoNaAbertura ClassificacaoNaAbertura);
 
 public static class CalculoIndicadores
 {
@@ -29,7 +30,7 @@ public static class CalculoIndicadores
         return chamados.Where(c => setores.Contains(c.SetorId) || porChamado[c.Id].Any(e => e.Tipo == TiposEvento.Encaminhamento && nomes.Contains(e.De!))).ToList();
     }
 
-    static double? Taxa(int parte, int todo) => todo == 0 ? null : Math.Round((double)parte / todo, 4);
+    internal static double? Taxa(int parte, int todo) => todo == 0 ? null : Math.Round((double)parte / todo, 4);
 
     static double? Media(IEnumerable<TimeSpan> tempos) => tempos.Any() ? Math.Round(tempos.Average(t => t.TotalHours), 2) : null;
 
@@ -49,7 +50,8 @@ public static class CalculoIndicadores
             Taxa(resolvidos.Count(x => x.Encaminhamentos == 0), resolvidos.Count),
             Taxa(resolvidos.Count(x => x.Reaberturas >= 1), resolvidos.Count),
             new PrincipaisCategorias(m.CategoriasDasConversas is { } citadas ? Ordenar(citadas, m.Categorias) : null, Ordenar(criados.Select(x => x.CategoriaOriginalId), m.Categorias)),
-            Taxa(conversas.Count(x => x.Desfecho == Desfechos.Resolvida) + criados.Count(ConfirmadoSemReabertura), conversas.Count(x => x.Desfecho != null)));
+            Taxa(conversas.Count(x => x.Desfecho == Desfechos.Resolvida) + criados.Count(ConfirmadoSemReabertura), conversas.Count(x => x.Desfecho != null)),
+            ClassificacaoNaAbertura.De(criados, m.Categorias));
     }
 
     record IndicadoresDeConversa(int? AlunosAtivos, int? Total, double? Autoatendimento, double? Escalonamento, double? Abandono, double? SemArtigo);
@@ -92,7 +94,7 @@ public static class CalculoIndicadores
         return criados.Where(c => primeira.ContainsKey(c.Id)).Select(c => primeira[c.Id] - c.CriadoEm).ToList();
     }
 
-    static List<Ranking> Ordenar(IEnumerable<long> categoriaIds, Dictionary<long, string> categorias) =>
+    internal static List<Ranking> Ordenar(IEnumerable<long> categoriaIds, Dictionary<long, string> categorias) =>
         categoriaIds.GroupBy(x => x).OrderByDescending(g => g.Count()).ThenBy(g => categorias[g.Key])
             .Take(5).Select(g => new Ranking(categorias[g.Key], g.Count())).ToList();
 }

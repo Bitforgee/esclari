@@ -36,7 +36,7 @@ public sealed class LeitorIndicadores(EsclariDb db)
     public async Task<Massa> Ler(List<long>? setores, (DateTime Inicio, DateTime Fim) periodo)
     {
         var todos = await db.Chamados.Where(c => c.MotivoFechamento != MotivosFechamento.Duplicado || c.MotivoFechamento == null)
-            .Select(c => new ChamadoLido(c.Id, c.CriadoEm, c.Estado, c.MotivoFechamento, c.Reaberturas, c.Encaminhamentos, c.CategoriaOriginalId, c.SetorId, c.SolicitanteId)).ToListAsync();
+            .Select(c => new ChamadoLido(c.Id, c.CriadoEm, c.Estado, c.MotivoFechamento, c.Reaberturas, c.Encaminhamentos, c.CategoriaOriginalId, c.SetorId, c.SolicitanteId, c.CategoriaId, c.OrigemCategoria)).ToListAsync();
         var eventos = await db.EventosChamado.Where(e => e.Tipo == TiposEvento.Transicao || e.Tipo == TiposEvento.Encaminhamento)
             .OrderBy(e => e.CriadoEm).ThenBy(e => e.Id).ToListAsync();
         if (setores is not null)

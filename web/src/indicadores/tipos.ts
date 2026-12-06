@@ -1,6 +1,12 @@
 export type Linha = { categoria: string; total: number }
 export type Ranking = Linha[] | null
 
+export type ClassificacaoNaAbertura = {
+  mantida: number | null
+  porOrigem: { origem: 'IA' | 'ALUNO' | 'ARTIGO' | 'PADRAO'; chamados: number; mantida: number | null }[]
+  maisCorrigidas: Linha[]
+}
+
 export type Indicadores = {
   semDados: boolean
   alunosAtivos: number | null
@@ -17,6 +23,7 @@ export type Indicadores = {
   taxaReabertura: number | null
   principaisCategorias: { porConversas: Ranking; porChamados: Ranking }
   indicadorPrincipal: number | null
+  classificacaoNaAbertura?: ClassificacaoNaAbertura
 }
 
 export type Ponto = { inicio: string; conversas: number | null; chamadosAbertos: number; chamadosResolvidos: number }
