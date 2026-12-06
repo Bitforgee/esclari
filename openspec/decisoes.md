@@ -143,3 +143,4 @@
 **Uncommitted**: nothing
 **Branch**: `main` (AD-043); `main` enviada para `origin` (https://github.com/Bitforgee/Esclari) em 11/11
 
+| AD-098 | `categoria-descrita-e-confirmada`: `categoria` ganha `descricao text null` (≤300) e `exemplos text[]` (≤5×120, sem repetição ignorando caixa e acento), enviados no prompt. A IA devolve `alternativas` (≤2). A dúvida é ter alternativa válida, não uma nota de confiança. Com dúvida, o aluno escolhe entre as opções que o servidor recalcula (sugerida, alternativas, "Não classificado" como "Outro assunto"). O chamado grava a origem nova `ALUNO`. O indicador "Categoria certa na abertura" compara `categoria_id` com `categoria_original_id` e se quebra por origem. Rejeitados: nota de confiança, tabela de exemplos, contagem de eventos de reclassificação | User decision 2026-12-05 (proposta aprovada no commit `d4bfa0a`) | active | 2026-12-05 |
