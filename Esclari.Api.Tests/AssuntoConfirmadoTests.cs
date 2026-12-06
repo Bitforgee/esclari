@@ -145,6 +145,27 @@ public class AssuntoConfirmadoTests(EsclariFactory f) : IClassFixture<EsclariFac
     }
 
     [Fact]
+    public async Task Segundo_post_com_outra_escolha_devolve_o_mesmo_chamado()
+    {
+        var m = await Montar();
+        var conversa = await EmDuvida(m, m.T.Duvida.Id);
+        var primeiro = await Transferir(m, conversa, new { categoriaId = m.T.Duvida.Id });
+        Assert.Equal(HttpStatusCode.Created, primeiro.StatusCode);
+        var numero = (await primeiro.Json()).GetProperty("numero").GetString()!;
+
+        foreach (var corpo in new object[] { new { }, new { categoriaId = m.Padrao }, new { categoriaId = 999999 } })
+        {
+            var (r, criados) = await TransferirContando(m, conversa, corpo);
+
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.Equal(numero, (await r.Json()).GetProperty("numero").GetString());
+            Assert.Equal(0, criados);
+        }
+        var chamado = await m.T.Ler(numero);
+        Assert.Equal((m.T.Duvida.Id, "ALUNO"), (chamado.CategoriaId, chamado.OrigemCategoria));
+    }
+
+    [Fact]
     public async Task Atendimento_direto_continua_padrao()
     {
         var m = await Montar();

@@ -54,7 +54,7 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
         var (saida, motivoDoProvedor, uso) = await ChamarProvedor.Chamar(http, relogio, log, config, corpo);
         var (tipoFinal, motivo, citacoes) = motivoDoProvedor is null ? ConferirResposta.Classificar(saida!, fontes, conversa) : (Tipos.SemBase, motivoDoProvedor, []);
 
-        var alternativas = await AlternativasValidas(saida);
+        var (sugerida, alternativas) = await Sugestao(saida, motivoDoProvedor);
         if (motivo is not null)
             log.LogWarning("Assistente respondeu {TipoFinal} por {Motivo} (instituição {InstituicaoId}, conversa {ConversaId}, provedor {Provedor})", tipoFinal, motivo, conversa.InstituicaoId, conversa.Id, config.Provedor);
         log.LogInformation(
@@ -68,7 +68,7 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
             TipoDevolvido = saida?.Tipo,
             TipoFinal = tipoFinal,
             Modelo = modelo,
-            CategoriaIdSugerida = saida?.CategoriaId,
+            CategoriaIdSugerida = sugerida,
             CategoriasAlternativas = alternativas,
             Resumo = saida?.Resumo,
             CriadaEm = relogio.GetUtcNow().UtcDateTime,
@@ -76,6 +76,9 @@ public class Assistente(IHttpClientFactory http, IConfiguration cfg, TimeProvide
             TrechosBuscados = fontes.Select(f => f.Id).ToList(),
         });
     }
+
+    async Task<(long?, List<long>?)> Sugestao(SaidaModelo? saida, string? motivoDoProvedor) =>
+        motivoDoProvedor is null ? (saida?.CategoriaId, await AlternativasValidas(saida)) : (null, null);
 
     async Task<List<long>?> AlternativasValidas(SaidaModelo? saida)
     {

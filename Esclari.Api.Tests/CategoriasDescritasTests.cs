@@ -80,6 +80,42 @@ public class CategoriasDescritasTests(EsclariFactory f) : IClassFixture<EsclariF
         Assert.Empty(Textos(lida));
     }
 
+    [Fact]
+    public async Task Desativar_mantem_descricao_e_exemplos()
+    {
+        var (_, admin) = await Admin.Criar(f);
+        var id = await CriarDescrita(admin);
+
+        var r = await admin.PutAsJsonAsync($"/api/admin/categorias/{id}", new { nome = "Trancamento", ativa = false, descricao = Descricao, exemplos = new[] { "quero trancar o curso" } });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var lida = await DaLista(admin, id);
+        Assert.False(lida.GetProperty("ativa").GetBoolean());
+        Assert.Equal(Descricao, lida.GetProperty("descricao").GetString());
+        Assert.Equal(["quero trancar o curso"], Textos(lida));
+    }
+
+    [Fact]
+    public async Task Categoria_desativada_sai_do_prompt_e_volta_com_a_descricao_ao_reativar()
+    {
+        var t = await Turma.Criar(f);
+        var admin = await f.Entrar(t.I, await f.Usuario(t.I, [Papeis.Administrador]));
+        var id = await CriarDescrita(admin, "Trancamento");
+        string Trancamento(bool ativa) => $"{{\"nome\":\"Trancamento\",\"ativa\":{(ativa ? "true" : "false")},\"descricao\":\"{Descricao}\",\"exemplos\":[\"quero trancar o curso\"]}}";
+        async Task<string> Prompt()
+        {
+            f.Llm.Corpos.Clear();
+            await t.ClienteAluno.PostAsJsonAsync("/api/conversas", new { mensagem = "quero trancar" });
+            return f.Llm.Corpos.Last();
+        }
+
+        Assert.Contains(Descricao, await Prompt());
+        await admin.PutAsync($"/api/admin/categorias/{id}", new StringContent(Trancamento(false), System.Text.Encoding.UTF8, "application/json"));
+        Assert.DoesNotContain(Descricao, await Prompt());
+        await admin.PutAsync($"/api/admin/categorias/{id}", new StringContent(Trancamento(true), System.Text.Encoding.UTF8, "application/json"));
+        Assert.Contains(Descricao, await Prompt());
+    }
+
     public static TheoryData<string, string[], string, string> Recusas => new()
     {
         { new string('a', 301), [], "descricao", "A descrição tem no máximo 300 caracteres." },

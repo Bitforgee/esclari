@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
@@ -60,6 +61,48 @@ public class AlternativasDaIaTests(EsclariFactory f) : IClassFixture<EsclariFact
 
         Assert.Equal(("pergunta", "Pode detalhar?"), (resposta.GetProperty("tipo").GetString(), resposta.GetProperty("texto").GetString()));
         Assert.True((await UltimasAlternativas(m)) is null or { Count: 0 });
+    }
+
+    [Theory]
+    [InlineData("tipo_desconhecido")]
+    [InlineData("http_500")]
+    public async Task Provedor_rejeitado_nao_guarda_sugestao_nem_alternativas(string falha)
+    {
+        var t = await Turma.Criar(f);
+        var trancamento = await f.Categoria(t.I, "Trancamento");
+        f.Llm.Responder = _ => Task.FromResult(falha == "http_500"
+            ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+            : LlmFalso.Conteudo(new { tipo = "outro", texto = "x", categoriaId = trancamento.Id, alternativas = new[] { t.Duvida.Id } }));
+
+        var r = await t.ClienteAluno.PostAsJsonAsync("/api/conversas", new { mensagem = "preciso de ajuda" });
+
+        var corpo = await r.Json();
+        Assert.Equal("sem_base", corpo.GetProperty("resposta").GetProperty("tipo").GetString());
+        var conversa = corpo.GetProperty("conversaId").GetInt64();
+        var gravada = await f.Db(t.I.Id, db => db.MensagensConversa.Where(x => x.ConversaId == conversa && x.Autor == "ASSISTENTE").SingleAsync());
+        Assert.Null(gravada.CategoriaIdSugerida);
+        Assert.Null(gravada.CategoriasAlternativas);
+        Assert.Empty((await t.Destino(conversa)).GetProperty("opcoes").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Sem_base_do_modelo_guarda_sugestao_e_alternativas()
+    {
+        var t = await Turma.Criar(f);
+        var trancamento = await f.Categoria(t.I, "Trancamento");
+        f.Llm.Devolver(new { tipo = "sem_base", texto = "", categoriaId = trancamento.Id, alternativas = new[] { t.Duvida.Id }, resumo = "Dúvida sem base." });
+
+        var r = await t.ClienteAluno.PostAsJsonAsync("/api/conversas", new { mensagem = "preciso de ajuda" });
+
+        var corpo = await r.Json();
+        Assert.Equal("sem_base", corpo.GetProperty("resposta").GetProperty("tipo").GetString());
+        var conversa = corpo.GetProperty("conversaId").GetInt64();
+        var gravada = await f.Db(t.I.Id, db => db.MensagensConversa.Where(x => x.ConversaId == conversa && x.Autor == "ASSISTENTE").SingleAsync());
+        Assert.Equal(trancamento.Id, gravada.CategoriaIdSugerida);
+        Assert.Equal([t.Duvida.Id], gravada.CategoriasAlternativas);
+        var opcoes = (await t.Destino(conversa)).GetProperty("opcoes").EnumerateArray().Select(o => o.GetProperty("id").GetInt64()).ToList();
+        Assert.Equal(3, opcoes.Count);
+        Assert.Equal([trancamento.Id, t.Duvida.Id], opcoes.Take(2));
     }
 
     [Fact]
