@@ -32,4 +32,8 @@ public sealed record FonteDoPrompt(
     [property: JsonPropertyName("texto")] string Texto,
     [property: JsonPropertyName("links")] List<string> Links);
 
-public sealed record CategoriaDoPrompt([property: JsonPropertyName("id")] long Id, [property: JsonPropertyName("nome")] string Nome);
+public sealed record CategoriaDoPrompt(
+    [property: JsonPropertyName("id")] long Id,
+    [property: JsonPropertyName("nome")] string Nome,
+    [property: JsonPropertyName("descricao"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Descricao = null,
+    [property: JsonPropertyName("exemplos"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Exemplos = null);

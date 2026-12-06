@@ -5,9 +5,9 @@ GET /api/instituicoes/{slug} anonimo 200 {"nome":"Univag","nomeCurto":null,"cor"
 GET /api/admin/setores admin 200 [{"id":0,"nome":"Triagem","ativo":true,"cursoId":null,"semestre":null}]
 POST /api/admin/setores admin 201 {"id":0,"nome":"Financeiro","ativo":true,"cursoId":null,"semestre":null}
 PUT /api/admin/setores/{id} admin 200 {"id":0,"nome":"Financeiro e Bolsas","ativo":true,"cursoId":null,"semestre":null}
-GET /api/admin/categorias admin 200 [{"id":0,"nome":"Não classificado","ativa":true,"padrao":true}]
-POST /api/admin/categorias admin 201 {"id":0,"nome":"Boleto","ativa":true,"padrao":false}
-PUT /api/admin/categorias/{id} admin 200 {"id":0,"nome":"Boletos","ativa":true,"padrao":false}
+GET /api/admin/categorias admin 200 [{"id":0,"nome":"Não classificado","ativa":true,"padrao":true,"descricao":null,"exemplos":[]}]
+POST /api/admin/categorias admin 201 {"id":0,"nome":"Boleto","ativa":true,"padrao":false,"descricao":null,"exemplos":[]}
+PUT /api/admin/categorias/{id} admin 200 {"id":0,"nome":"Boletos","ativa":true,"padrao":false,"descricao":null,"exemplos":[]}
 GET /api/admin/cursos admin 200 [{"id":0,"nome":"Análise e Desenvolvimento de Sistemas","setorCoordenacaoId":null}]
 POST /api/admin/cursos admin 201 {"id":0,"nome":"Direito","setorCoordenacaoId":0}
 PUT /api/admin/cursos/{id} admin 200 {"id":0,"nome":"Direito Noturno","setorCoordenacaoId":0}

@@ -1,7 +1,7 @@
 export type Id = { id: number }
 export type Setor = Id & { nome: string; ativo: boolean; cursoId?: number | null; semestre?: number | null }
 export const semLideranca = (s: Setor) => !s.cursoId
-export type Categoria = Id & { nome: string; ativa: boolean; padrao: boolean }
+export type Categoria = Id & { nome: string; ativa: boolean; padrao: boolean; descricao?: string | null; exemplos?: string[] }
 export type Curso = Id & { nome: string; setorCoordenacaoId: number | null }
 export type Destino = 'SETOR' | 'COORDENACAO_CURSO' | 'LIDERANCA_SEMESTRE'
 export type Etapa = { destino: Destino; setorId: number | null; prazoHoras: number | null }

@@ -31,4 +31,60 @@ public class CategoriaDominioTests
         Assert.Null(Categoria.Validar("Não classificado", true, padrao));
         Assert.Null(Categoria.Validar("Outro nome", false, Categoria.Criar("Boletos")));
     }
+
+    [Fact]
+    public void Descrever_apara_a_descricao_e_os_exemplos_e_descarta_vazios()
+    {
+        var c = Categoria.Criar("Trancamento");
+
+        c.Descrever("  Pedidos para trancar ou destrancar o curso ", ["quero trancar o curso", "  ", " como destranco minha matrícula "]);
+
+        Assert.Equal("Pedidos para trancar ou destrancar o curso", c.Descricao);
+        Assert.Equal(["quero trancar o curso", "como destranco minha matrícula"], c.Exemplos);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Descricao_vazia_vira_nula(string? descricao)
+    {
+        var c = Categoria.Criar("Trancamento");
+        c.Descrever("antes", ["um"]);
+
+        c.Descrever(descricao, null);
+
+        Assert.Null(c.Descricao);
+        Assert.Empty(c.Exemplos);
+    }
+
+    [Fact]
+    public void Descricao_aceita_300_depois_de_aparada_e_recusa_301()
+    {
+        Assert.Null(Categoria.ValidarDescricao("  " + new string('a', 300) + "  "));
+        Assert.Equal(new Invalido("A descrição tem no máximo 300 caracteres."), Categoria.ValidarDescricao(new string('a', 301)));
+        Assert.Null(Categoria.ValidarDescricao(null));
+    }
+
+    [Fact]
+    public void Exemplos_aceitam_5_de_120_e_recusam_6_ou_121()
+    {
+        var cinco = Enumerable.Range(1, 5).Select(n => n + new string('a', 119)).Cast<string?>().ToList();
+        var limite = new Invalido("Use até 5 exemplos de até 120 caracteres.");
+
+        Assert.Null(Categoria.ValidarExemplos(cinco));
+        Assert.Null(Categoria.ValidarExemplos([.. cinco, "   "]));
+        Assert.Equal(limite, Categoria.ValidarExemplos([.. cinco, "sexto"]));
+        Assert.Equal(limite, Categoria.ValidarExemplos([new string('a', 121)]));
+        Assert.Null(Categoria.ValidarExemplos(null));
+    }
+
+    [Theory]
+    [InlineData("Trancar curso", " trancar CURSO ")]
+    [InlineData("Trancar curso", " trancar  CURSO")]
+    [InlineData("matrícula", "matricula")]
+    public void Exemplo_repetido_ignorando_caixa_acento_e_espacos(string um, string outro)
+    {
+        Assert.Equal(new Invalido("Exemplo repetido."), Categoria.ValidarExemplos([um, outro]));
+    }
 }

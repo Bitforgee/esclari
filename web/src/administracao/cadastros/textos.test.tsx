@@ -24,7 +24,7 @@ const Cadastros = [
   'Situação', 'Todas', 'Publicados', 'Com rascunho', 'Sem versão', 'Ordenar', 'Categoria (A-Z)', 'Publicados por último primeiro',
   'Publicado v1', ...Titulos, ...Titulos.flatMap((t) => [`Novo: ${t}`, ...(t === 'Fluxos' ? [] : [`Editar: ${t}`])]),
   'Triagem', 'Inativo', 'Padrão', 'Inativa', 'Coordenação:', 'Setor', 'caminho', '1', ...Array.from({ length: 12 }, (_, i) => `${i + 1}º semestre`), 'Liderança do semestre', 'Coordenação do curso', '(48 h)', 'Nada cadastrado', 'Nenhum item cadastrado.', 'Nenhum fluxo', 'Sem fluxo, os chamados seguem o fluxo de Não classificado.',
-  'Nome', 'Ativo', 'Liderança de semestre', 'Ativa', 'Setor de coordenação', 'Sem coordenação (segue o fluxo de Não classificado)',
+  'Sem descrição', 'Nome', 'Ativo', 'Liderança de semestre', 'Ativa', 'Descrição (opcional)', '0/300', 'Exemplos de pedidos', 'Setor de coordenação', 'Sem coordenação (segue o fluxo de Não classificado)',
   'Categoria', 'Escolha a categoria', 'Escolha o setor', 'Título', 'Texto',
   'Etapa 1', 'Setor fixo', 'Adicionar etapa', 'Caminho', 'Para os demais alunos', 'Pulada se o setor estiver inativo', 'Fim do caminho', 'Adicionar caminho', 'Sem turno', 'Sem modalidade', 'Matutino', 'Vespertino', 'Noturno', 'Integral', 'Presencial', 'Semipresencial', 'EAD', 'Simular um aluno', 'Escolha o curso', 'Escolha o semestre', 'Simular', 'Publicar', 'Descartar rascunho', 'Salvar rascunho', 'Mais',
   'Cancelar', 'Salvar setor', 'Salvar categoria', 'Salvar fluxo', 'Salvar curso', 'Salvar resposta pronta', 'Cadastro salvo.', 'Voltar',

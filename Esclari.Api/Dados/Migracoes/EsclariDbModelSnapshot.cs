@@ -197,6 +197,17 @@ namespace Esclari.Api.Dados.Migracoes
                         .HasColumnType("boolean")
                         .HasColumnName("ativa");
 
+                    b.Property<string>("Descricao")
+                        .HasColumnType("text")
+                        .HasColumnName("descricao");
+
+                    b.PrimitiveCollection<List<string>>("Exemplos")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("exemplos")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<long>("InstituicaoId")
                         .HasColumnType("bigint")
                         .HasColumnName("instituicao_id");
@@ -861,6 +872,10 @@ namespace Esclari.Api.Dados.Migracoes
                     b.Property<long?>("CategoriaIdSugerida")
                         .HasColumnType("bigint")
                         .HasColumnName("categoria_id_sugerida");
+
+                    b.PrimitiveCollection<List<long>>("CategoriasAlternativas")
+                        .HasColumnType("bigint[]")
+                        .HasColumnName("categorias_alternativas");
 
                     b.Property<long>("ConversaId")
                         .HasColumnType("bigint")

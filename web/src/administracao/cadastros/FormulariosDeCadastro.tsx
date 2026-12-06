@@ -11,7 +11,7 @@ import type { Aba, Listas } from '../LinhasDosCadastros'
 
 export type Ficha = Record<string, any>
 export type Campos = { editando: Ficha; setEditando: Dispatch<SetStateAction<Ficha | undefined>>; dados?: Listas; erros: Record<string, string> }
-export const CamposComErro = ['nome', 'titulo', 'texto', 'setorId', 'categoriaId', 'setorCoordenacaoId', 'cursoId', 'semestre']
+export const CamposComErro = ['nome', 'descricao', 'exemplos', 'titulo', 'texto', 'setorId', 'categoriaId', 'setorCoordenacaoId', 'cursoId', 'semestre']
 
 const campo = ({ setEditando, editando, erros }: Campos, k: string, id: string) => ({
   value: editando[k],
@@ -90,7 +90,23 @@ const CamposDeSetor = (c: Campos) => (
   </>
 )
 
-const CamposDeCategoria = (c: Campos) => <NomeEMarcas c={c} marcas={[['cad-ativa', 'Ativa', 'ativa']]} />
+const MaximoDaDescricao = 300
+
+function CamposDeCategoria(c: Campos) {
+  const { descricao = '', exemplos = '' } = c.editando
+  return (
+    <>
+      <NomeEMarcas c={c} marcas={[['cad-ativa', 'Ativa', 'ativa']]} />
+      <Rotulado id="cad-descricao" rotulo="Descrição (opcional)" erro={c.erros.descricao}>
+        <Textarea id="cad-descricao" rows={3} maxLength={MaximoDaDescricao} {...campo(c, 'descricao', 'cad-descricao')} value={descricao} />
+        <span className="self-end text-xs text-muted-foreground tabular-nums">{`${descricao.length}/${MaximoDaDescricao}`}</span>
+      </Rotulado>
+      <Rotulado id="cad-exemplos" rotulo="Exemplos de pedidos" erro={c.erros.exemplos}>
+        <Textarea id="cad-exemplos" rows={4} placeholder="Um por linha, até 5" {...campo(c, 'exemplos', 'cad-exemplos')} value={exemplos} />
+      </Rotulado>
+    </>
+  )
+}
 
 function Escolha({ c, id, rotulo, chave, vazio, itens }: { c: Campos; id: string; rotulo: string; chave: string; vazio: string; itens?: { id: number; nome: string }[] }) {
   return (

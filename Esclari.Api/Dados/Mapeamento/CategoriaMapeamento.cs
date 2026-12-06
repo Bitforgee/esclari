@@ -8,5 +8,6 @@ public sealed class CategoriaMapeamento : IEntityTypeConfiguration<Categoria>
     public void Configure(EntityTypeBuilder<Categoria> e)
     {
         e.HasIndex(x => new { x.InstituicaoId, x.Nome }).IsUnique();
+        e.Property(x => x.Exemplos).HasDefaultValueSql("'{}'::text[]");
     }
 }

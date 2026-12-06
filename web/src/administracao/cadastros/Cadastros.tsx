@@ -19,17 +19,19 @@ const Salvares: Record<Aba, string> = { setores: 'Salvar setor', categorias: 'Sa
 const Rotas: Record<Aba, string> = { setores: 'setores', categorias: 'categorias', cursos: 'cursos', fluxos: 'fluxos', prontas: 'respostas-prontas' }
 const Novos: Record<Aba, Ficha> = {
   setores: { nome: '', ativo: true, lideranca: false, cursoId: '', semestre: '' },
-  categorias: { nome: '', ativa: true },
+  categorias: { nome: '', ativa: true, descricao: '', exemplos: '' },
   cursos: { nome: '', setorCoordenacaoId: '' },
   fluxos: { categoriaId: '' },
   prontas: { setorId: '', titulo: '', texto: '' },
 }
-const ficha = (x: object): Ficha => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v === null ? '' : v]))
+const valorNaFicha = (k: string, v: unknown) => (v === null ? '' : k === 'exemplos' && Array.isArray(v) ? v.join('\n') : v)
+const ficha = (x: object): Ficha => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, valorNaFicha(k, v)]))
+const linhasPreenchidas = (texto = '') => texto.split('\n').map((l) => l.trim()).filter(Boolean)
 const num = (v: string | number) => (v === '' ? null : Number(v))
 
 const Corpos: Record<Aba, (r: Ficha) => unknown> = {
   setores: (r) => ({ nome: r.nome, ativo: r.ativo, ...(r.lideranca ? { cursoId: num(r.cursoId), semestre: num(r.semestre) } : {}) }),
-  categorias: (r) => ({ nome: r.nome, ativa: r.ativa }),
+  categorias: (r) => ({ nome: r.nome, ativa: r.ativa, descricao: r.descricao || null, exemplos: linhasPreenchidas(r.exemplos) }),
   cursos: (r) => ({ nome: r.nome, setorCoordenacaoId: num(r.setorCoordenacaoId) }),
   fluxos: (r) => ({ categoriaId: num(r.categoriaId) }),
   prontas: (r) => ({ setorId: num(r.setorId), titulo: r.titulo, texto: r.texto }),

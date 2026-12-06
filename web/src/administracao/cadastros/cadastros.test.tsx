@@ -53,13 +53,54 @@ describe('cadastros', () => {
     await screen.findByRole('button', { name: 'Triagem' })
     expect(linhas('Setores')).toEqual([['Triagem'], ['Financeiro'], ['Antigo', 'Inativo']])
     await aba('Categorias')
-    expect(linhas('Categorias')).toEqual([['Notas'], ['Não classificado', 'Padrão'], ['Velha', 'Inativa']])
+    expect(linhas('Categorias')).toEqual([['Notas', 'Sem descrição'], ['Não classificado', 'PadrãoSem descrição'], ['Velha', 'Inativa']])
     await aba('Cursos')
     expect(linhas('Cursos')).toEqual([['ADS', 'Coordenação: Financeiro'], ['Direito', 'Coordenação: —']])
     await aba('Fluxos')
     expect(linhas('Fluxos')).toEqual([['Notas', '1 caminhoSetor FinanceiroPublicado v1'], ['Velha', '1 caminhoLiderança do semestreCoordenação do curso (48 h)Publicado v2']])
     await aba('Respostas prontas')
     expect(linhas('Respostas prontas')).toEqual([['Boleto', 'Financeiro']])
+  })
+
+  it('categoria ativa sem descrição tem o selo; a descrita e a inativa não têm', async () => {
+    const categorias = [
+      { id: 7, nome: 'Notas', ativa: true, padrao: false, descricao: null, exemplos: [] },
+      { id: 8, nome: 'Trancamento', ativa: true, padrao: false, descricao: 'Trancar o curso', exemplos: [] },
+      { id: 9, nome: 'Velha', ativa: false, padrao: false, descricao: null, exemplos: [] },
+    ]
+    cadastros({ 'GET /api/admin/categorias': () => [200, categorias] })
+    await aba('Categorias')
+    await screen.findByRole('button', { name: 'Notas' })
+    expect(linhas('Categorias')).toEqual([['Notas', 'Sem descrição'], ['Trancamento'], ['Velha', 'Inativa']])
+  })
+
+  it('editar categoria mostra a descrição e os exemplos e grava os dois', async () => {
+    const descrita = { id: 7, nome: 'Notas', ativa: true, padrao: false, descricao: 'Revisão de nota', exemplos: ['minha nota está errada', 'quero revisão de prova'] }
+    const chamadas = cadastros({ 'GET /api/admin/categorias': () => [200, [descrita]], 'PUT /api/admin/categorias/7': () => [200, descrita] })
+    await aba('Categorias')
+    await userEvent.click(await screen.findByRole('button', { name: 'Notas' }))
+    const d = within(await screen.findByRole('dialog'))
+    expect(d.getByLabelText('Descrição (opcional)')).toHaveValue('Revisão de nota')
+    expect(d.getByLabelText('Exemplos de pedidos')).toHaveValue('minha nota está errada\nquero revisão de prova')
+    await userEvent.click(d.getByRole('button', { name: 'Salvar categoria' }))
+    await waitFor(() =>
+      expect(gravadas(chamadas)).toEqual([
+        ['PUT', '/api/admin/categorias/7', { nome: 'Notas', ativa: true, descricao: 'Revisão de nota', exemplos: ['minha nota está errada', 'quero revisão de prova'] }],
+      ]),
+    )
+  })
+
+  it('erro da API em descrição e exemplos aparece no campo', async () => {
+    cadastros({
+      'POST /api/admin/categorias': () => [400, { errors: { exemplos: ['Exemplo repetido.'] } }],
+    })
+    await aba('Categorias')
+    await userEvent.click(screen.getByRole('button', { name: /^Nov[oa] / }))
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.type(d.getByLabelText('Nome'), 'Estágio')
+    await userEvent.click(d.getByRole('button', { name: 'Salvar categoria' }))
+    expect(await d.findByText('Exemplo repetido.')).toBeInTheDocument()
+    expect(d.getByLabelText('Exemplos de pedidos')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('editar setor grava nome e ativo', async () => {
@@ -95,7 +136,7 @@ describe('cadastros', () => {
     await waitFor(() =>
       expect(gravadas(chamadas)).toEqual([
         ['POST', '/api/admin/setores', { nome: 'Secretaria', ativo: true }],
-        ['POST', '/api/admin/categorias', { nome: 'Estágio', ativa: true }],
+        ['POST', '/api/admin/categorias', { nome: 'Estágio', ativa: true, descricao: null, exemplos: [] }],
       ]),
     )
   })

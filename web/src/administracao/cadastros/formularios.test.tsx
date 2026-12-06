@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { abrir, api, me } from '../../test/util'
 import type { Aba, Listas } from '../LinhasDosCadastros'
 import { CamposDaAba, type Ficha } from './FormulariosDeCadastro'
 
@@ -60,6 +61,40 @@ describe('formulários de cadastro, cada um sozinho', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Ativa' }))
 
     expect(ficha()).toEqual({ nome: 'Estágio', ativa: false })
+  })
+
+  it('categoria: a descrição tem contador até 300', async () => {
+    render(<Formulario aba="categorias" inicial={{ nome: '', ativa: true, descricao: '', exemplos: '' }} />)
+    const descricao = screen.getByLabelText('Descrição (opcional)')
+
+    expect(descricao.tagName).toBe('TEXTAREA')
+    expect(descricao).toHaveAttribute('maxlength', '300')
+    expect(screen.getByText('0/300')).toBeInTheDocument()
+    await userEvent.type(descricao, 'Boletos')
+    expect(screen.getByText('7/300')).toBeInTheDocument()
+    expect(screen.getByLabelText('Exemplos de pedidos').tagName).toBe('TEXTAREA')
+  })
+
+  it('categoria: 2 exemplos e uma linha em branco enviam exemplos com 2 itens', async () => {
+    const chamadas = api({
+      'GET /api/auth/me': () => [200, me({ papeis: ['ADMINISTRADOR'], matriculas: [] })],
+      ...Object.fromEntries(['setores', 'categorias', 'cursos', 'fluxos', 'respostas-prontas'].map((r) => [`GET /api/admin/${r}`, () => [200, []] as [number, unknown]])),
+      'POST /api/admin/categorias': () => [201, {}],
+    })
+    abrir('/univag/cadastros?aba=categorias')
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova categoria' }))
+    const d = within(await screen.findByRole('dialog'))
+
+    await userEvent.type(d.getByLabelText('Nome'), 'Trancamento')
+    await userEvent.type(d.getByLabelText('Descrição (opcional)'), 'Trancar o curso')
+    await userEvent.type(d.getByLabelText('Exemplos de pedidos'), 'quero trancar o curso{Enter}   {Enter}como destranco minha matrícula')
+    await userEvent.click(d.getByRole('button', { name: 'Salvar categoria' }))
+
+    await waitFor(() =>
+      expect(chamadas.filter((c) => c.metodo === 'POST').map((c) => c.corpo)).toEqual([
+        { nome: 'Trancamento', ativa: true, descricao: 'Trancar o curso', exemplos: ['quero trancar o curso', 'como destranco minha matrícula'] },
+      ]),
+    )
   })
 
   it('curso: setor de coordenação sem liderança e a opção "Sem coordenação"', () => {

@@ -71,10 +71,16 @@ function selosDoSetor(s: Setor, dados: Listas): [string, Variante][] {
   return [...lideranca, ...(s.ativo ? [] : ([['Inativo', 'secondary']] as [string, Variante][]))]
 }
 
+function selosDaCategoria(c: Categoria): [string, Variante][] {
+  const padrao: [string, Variante][] = c.padrao ? [['Padrão', 'outline']] : []
+  if (!c.ativa) return [...padrao, ['Inativa', 'secondary']]
+  return c.descricao ? padrao : [...padrao, ['Sem descrição', 'outline']]
+}
+
 export function linhas(dados: Listas): Record<Aba, (x: any) => Linha> {
   return {
     setores: (s: Setor) => [s.nome, <Selos itens={selosDoSetor(s, dados)} />],
-    categorias: (c: Categoria) => [c.nome, <Selos itens={[...(c.padrao ? ([['Padrão', 'outline']] as [string, Variante][]) : []), ...(c.ativa ? [] : ([['Inativa', 'secondary']] as [string, Variante][]))]} />],
+    categorias: (c: Categoria) => [c.nome, <Selos itens={selosDaCategoria(c)} />],
     cursos: (c: Curso) => [c.nome, `Coordenação: ${nomeDe(dados.setores, c.setorCoordenacaoId)}`],
     fluxos: (f: Fluxo) => [nomeDe(dados.categorias, f.categoriaId), <DetalheDoFluxo f={f} dados={dados} />],
     prontas: (p: Pronta) => [p.titulo, nomeDe(dados.setores, p.setorId)],

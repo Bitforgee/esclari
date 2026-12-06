@@ -16,6 +16,7 @@ public class MensagemConversa : IDaInstituicao
     public string? TipoFinal { get; private set; }
     public string? Modelo { get; private set; }
     public long? CategoriaIdSugerida { get; private set; }
+    public List<long>? CategoriasAlternativas { get; private set; }
     public string? Resumo { get; private set; }
     public DateTime CriadaEm { get; private set; }
     public List<CitacaoArtigo> Citacoes { get; private set; } = [];
