@@ -1,188 +1,225 @@
-# Verificação: editor-de-fluxos-minimalista (segunda passada)
+# Verificação: editor-de-fluxos-minimalista (terceira passada)
 
-Verificador independente (AGENTS.md, passo 4 do fluxo OpenSpec). Não escrevi o código. Tudo abaixo foi rodado por mim em 07/12/2026, na `main`, em `15797fe`. Este relatório substitui o da primeira passada (feita em `b141583`).
+Verificador independente (AGENTS.md, passo 4 do fluxo OpenSpec). Não escrevi o código. Tudo abaixo foi rodado por mim em 07/12/2026, na `main`, em `38cd11b`. Este relatório substitui o da segunda passada (feita em `15797fe`).
 
-- Faixa verificada: `b043ab1..HEAD`.
-- Plano depois da aprovação (`354c5ce`): em `tasks.md` só as caixas mudaram. O delta ganhou o cenário "Atalho com o painel aberto" e o `design.md` ganhou a D7 (aceite do usuário). `proposal.md` não mudou.
-- Docker: subi a api só com o override do modelo falso; `docker compose exec -T api sh -c 'echo $Llm__BaseUrl'` mostrou `http://host.docker.internal:8090` antes dos e2e. Ao final, `docker compose stop api docling`; ficaram `postgres`, `mailpit` e `minio`.
+- Faixa verificada: `b043ab1..HEAD` (16 commits).
+- Plano depois da aprovação (`354c5ce`): em `tasks.md` só as caixas mudaram. O delta ganhou os cenários "Atalho com o painel aberto" e "Fechar o diálogo durante o envio". O `design.md` ganhou D7 e D8. `proposal.md` não mudou.
+- Docker: subi a api só com o override do modelo falso; `docker compose exec -T api sh -c 'echo $Llm__BaseUrl'` mostrou `http://host.docker.internal:8090` antes dos e2e. Ao final, `docker compose stop api docling`; `docker compose ps` mostra só `mailpit`, `minio` e `postgres`.
 - Não mudei código. As falhas injetadas e as specs temporárias foram desfeitas.
 
 ## Resumo
 
 | Dimensão | Situação |
 |---|---|
-| Completeness | 19/19 caixas marcadas; **17 PASS e 2 FAIL** (4.2 e 6.3); os 4 requisitos do delta têm implementação |
-| Correctness | 24 cenários com teste; 1 defeito de layout no painel (N-1) e 1 de estado do teste (N-2) que nenhum teste pega |
-| Coherence | D1, D3 a D7 e Landing seguidos; D2 diverge num detalhe (N-4); 4 linhas de "Dimensões" sem requisito nem "n/a" |
+| Completeness | 19/19 caixas marcadas, **19 PASS**; os 4 requisitos do delta têm implementação |
+| Correctness | 25 cenários com teste; nenhum cenário violado no estresse de tela nem com respostas lentas; 1 corrida ao salvar, de causa anterior à change (W-B) |
+| Coherence | D1, D3 a D8 e Landing seguidos; D2 diverge num detalhe (N-4); 3 linhas de "Dimensões" sem requisito nem "n/a" (W-4) |
 
-**Veredito: FAIL.** O painel do caminho rola na horizontal quando há vários cursos marcados, ou um curso de nome longo (N-1). Não arquivar antes da correção, ou de um AD do dono do projeto aceitando o risco.
+**Veredito: PASS.** Nenhum CRITICAL. 2 WARNING e algumas SUGGESTION abertos, nenhum reprova tarefa ou requisito.
 
 ## Linha de base
 
 | Comando | Saída |
 |---|---|
-| `dotnet build Esclari.slnx -v q -nologo --no-incremental` | `0 Erro(s)`, exit 0 (20 avisos de analisadores); CA1502 não disparou |
-| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | `Aprovado!  – Com falha: 0, Aprovado: 1739, Ignorado: 0, Total: 1739, Duração: 4 m 23 s`, exit 0 |
+| `dotnet build Esclari.slnx -v q -nologo --no-incremental` | `20 Aviso(s)`, `0 Erro(s)`, exit 0; CA1502 não disparou |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | `Aprovado!  – Com falha: 0, Aprovado: 1739, Ignorado: 0, Total: 1739, Duração: 4 m 10 s`, exit 0 |
 | `npm --prefix web exec tsc -- --noEmit` (literal) | imprime a ajuda do `tsc 6.0.3` e sai **1**: o `npm exec` não muda para `web/` |
-| `cd web && npx tsc --noEmit` (usado no lugar, igual ao `.claude/cctk.json`) | sem saída, exit 0 |
-| `npm --prefix web test` | `Test Files 156 passed (156)`, `Tests 1424 passed (1424)`, exit 0, nenhum pulado |
-| `npm --prefix web run build` | exit 0 (`precache 25 entries`); `git status` limpo depois |
+| `cd web && npx tsc --noEmit` (usado no lugar) | sem saída, exit 0 |
+| `npm --prefix web test` | 156 arquivos, 1432 testes aprovados, exit 0, nenhum pulado |
+| `npm --prefix web run build` | exit 0 (`precache 25 entries`) |
 
 ## Resultado por tarefa
 
 | Tarefa | Resultado | Prova rodada e saída |
 |---|---|---|
-| 1.1 `AtributoQueFalha` | PASS | `--filter "FluxoRoteamentoTests"`: `Aprovado: 15, Total: 15`, exit 0. Os 5 casos pedidos têm teste. `Casa` é `AtributoQueFalha(...) is null`. |
-| 2.1 Mapeamento compartilhado | PASS | `--filter "FluxoAdminTests\|FluxoValidacaoDominioTests"`: `Aprovado: 70`, exit 0. Os dois arquivos não mudaram na faixa. |
-| 2.2 `EDICAO` não grava | PASS | `--filter "FluxoSimulacaoTests"`: `Aprovado: 13`, exit 0, com `Simular_edicao_nao_grava_nada`. |
-| 2.3 Recusas e `RASCUNHO` ignora o corpo | PASS | mesmo comando; os três testes pedidos existem com as mensagens e os campos literais. |
-| 2.4 `caminhos` na resposta | PASS | mesmo comando: `Aprovado: 13`, exit 0. |
-| 2.5 Build e suíte | PASS | build exit 0; 1739/1739, 0 ignorados. A faixa acrescenta 14 `[Fact]` e não remove nenhum. |
-| 3.1 `cadeiaDoCaminho` | PASS | `npm --prefix web test -- caminhos`: `Test Files 1 passed`, `Tests 30 passed`, exit 0. |
-| 3.2 Lista de linhas | PASS | `paginaDoFluxo.test.tsx` e `guidelinesFluxo.test.tsx` verdes na suíte; os 11 cenários do requisito têm teste com o nome do cenário. |
-| 3.3 Menu e adicionar | PASS | testes de mover, remover, adicionar e limite de 10 verdes. |
-| 4.1 Painel | PASS | testes do painel verdes; no navegador, painel em tela inteira em 360x780, 844x390 e 667x375, e 440 px à direita em 1440x900. |
-| 4.2 `EscolhaMultipla` | **FAIL** | a prova passa (`escolhaMultipla.test.tsx` verde), mas a afirmação "o gatilho mostra os valores separados por vírgula e a contagem" é falsa no navegador: com muitos valores a contagem sai da tela (N-1). Busca, teclado, Esc e `listbox` conferem. |
-| 4.3 Etapas e prazo | PASS | testes de prazo e de etapas verdes; no navegador, 36 vindo do servidor abre como "Personalizado (36 h)". |
-| 4.4 Salvar, publicar, sair | PASS | `barraDoEditor.test.tsx` e os testes de salvar e sair verdes, sem asserção enfraquecida. |
-| 5.1 Diálogo Testar | PASS | `guidelinesSimulador.test.tsx` confere o corpo em `EDICAO`, `RASCUNHO` e `VIGENTE`. |
-| 5.2 Resultado na lista | PASS, com N-2 | um teste por cenário de "Rascunho, publicação e simulação"; erro da API fica no diálogo. N-2: resposta atrasada reativa o teste depois de "Sair do teste". |
-| 6.1 Web inteiro | PASS, com desvio | `tsc` pelo comando equivalente (o literal sai 1, S-7); 1424/1424; build exit 0; `wc -l`: maior arquivo de produção `caminhos.ts` 183, maior componente `EdicaoDoFluxo.tsx` 165. |
-| 6.2 E2E | PASS, com desvio | no lugar de `docker compose up -d --build`, o comando com o override. `e2e:preparar`: `ja existe demo`, `ja existe e2e`, exit 0. `npm --prefix web run e2e -- editor-fluxo`: `18 passed (7.1s)`, exit 0. Extra, porque também mudaram na faixa: `fluxos.spec`, `fluxos-real` e `guidelines.spec`: `17 passed (1.2m)`, exit 0. |
-| 6.3 Navegador | **FAIL** | há rolagem horizontal no painel (N-1). Ver a seção abaixo. |
-| 6.4 Validação | PASS | `openspec validate editor-de-fluxos-minimalista`: `Change 'editor-de-fluxos-minimalista' is valid`, exit 0. |
+| 1.1 `AtributoQueFalha` | PASS | `--filter FluxoRoteamentoTests`: 15/15, exit 0; `Casa` é `AtributoQueFalha(...) is null` |
+| 2.1 Mapeamento compartilhado | PASS | `--filter "FluxoAdminTests\|FluxoValidacaoDominioTests"`: 70/70, exit 0; os dois arquivos não mudaram |
+| 2.2 `EDICAO` não grava | PASS | `--filter FluxoSimulacaoTests`: 13/13, exit 0, com `Simular_edicao_nao_grava_nada` |
+| 2.3 Recusas e `RASCUNHO` ignora o corpo | PASS | mesmo comando; mensagens e campos literais nos testes |
+| 2.4 `caminhos` na resposta | PASS | mesmo comando: 13/13 |
+| 2.5 Build e suíte | PASS | build exit 0; 1739/1739, 0 ignorados; 14 `[Fact]` novos, nenhum removido |
+| 3.1 `cadeiaDoCaminho` | PASS | `npm --prefix web test -- caminhos`: 30 aprovados, exit 0 |
+| 3.2 Lista de linhas | PASS | `paginaDoFluxo` 49 e `guidelinesFluxo` 5 aprovados; os 11 cenários têm teste com o nome do cenário; sem `fieldset` "Caminho N" (`paginaDoFluxo.test.tsx:396`) |
+| 3.3 Menu e adicionar | PASS | `paginaDoFluxo`: 49 aprovados (anúncio em `:422`, limite de 10 em `:456`) |
+| 4.1 Painel | PASS | `paginaDoFluxo` aprovado; no navegador, 440 px à direita em 1440x900 e tela inteira no toque |
+| 4.2 `EscolhaMultipla` | PASS | `npm --prefix web test -- escolhaMultipla`: 12 aprovados; com 12 cursos de nome longo a contagem continua visível (era N-1) |
+| 4.3 Etapas e prazo | PASS | `paginaDoFluxo` aprovado (`:636-645` textos de pulo, `:695` "Personalizado") |
+| 4.4 Salvar, publicar, sair | PASS | `barraDoEditor`: 10 aprovados; testes de salvar e sair verdes, sem asserção enfraquecida (ver W-B, anterior à change) |
+| 5.1 Diálogo Testar | PASS | `guidelinesSimulador`: 31 aprovados, com o corpo em `EDICAO`, `RASCUNHO` e `VIGENTE` |
+| 5.2 Resultado na lista | PASS | mesmo arquivo; 7 cenários nomeados nele. O 8º, "Atalho com o painel aberto", está em `paginaDoFluxo.test.tsx` |
+| 6.1 Web inteiro | PASS, com desvio | `tsc` pelo comando equivalente (o literal sai 1, S-7); 1432/1432; build exit 0; `wc -l`: maior arquivo de produção `caminhos.ts` 183, maior componente `EdicaoDoFluxo.tsx` 165 |
+| 6.2 E2E | PASS, com desvio | no lugar de `docker compose up -d --build`, o comando com o override. `e2e:preparar`: `ja existe demo`, `ja existe e2e`, exit 0. `npm --prefix web run e2e -- editor-fluxo`: 22 passed, exit 0. Extra: `fluxos.spec` e `guidelines.spec` 14 passed; `fluxos-real` 3 passed, com modelo falso |
+| 6.3 Navegador | PASS, com desvio | MCP `playwright` indisponível; usei o Playwright do projeto. Ver a seção abaixo |
+| 6.4 Validação | PASS | `openspec validate editor-de-fluxos-minimalista`: `Change 'editor-de-fluxos-minimalista' is valid`, exit 0 |
 
-## Tarefa 6.3
+## Tarefa 6.3 e estresse de tela
 
-O MCP `playwright` não existe nesta sessão; usei o Playwright do projeto com specs temporárias (apagadas), cadastros simulados com dados fictícios, contra o container em :8080. "Teclado aberto" foi aproximado reduzindo a altura do viewport; não é teclado virtual de verdade.
+Specs temporárias (apagadas), cadastros simulados com dados fictícios, contra o container em :8080: 10 caminhos, 5 etapas, 12 cursos de nome muito longo, 5 setores de nome longo, 4 etapas puladas, avisos e erros. Telas de toque com `hasTouch` e `isMobile`. "Teclado aberto" foi aproximado reduzindo a altura (360x390, 844x195, 667x188).
 
 | Item | 1440x900 | 360x780 | 844x390 | 667x375 |
 |---|---|---|---|---|
-| Página sem rolagem horizontal (lista e resultado) | sim | sim | sim | sim |
-| **Painel sem rolagem horizontal** | **não (N-1)** | **não (N-1)** | **não (N-1)** | **não (N-1)** |
-| "Concluir" visível no painel | sim | sim (87x44) | sim (y 330) | sim (y 315) |
+| Sem rolagem horizontal (lista, painel, popovers, menus, diálogos, resultado) | sim | sim | sim | sim |
+| "Concluir" e "Remover caminho" visíveis no painel | sim | sim | sim | sim |
 | Alvos >= 44x44, links incluídos | não se aplica (ponteiro fino) | nenhum menor | nenhum menor | nenhum menor |
-| Links da trilha | 66x44 e 44x44 | 66x44 e 44x44 | 66x44 e 44x44 | 66x44 e 44x44 |
-| Diálogo "Testar um aluno", com erro | cabe | cabe | 512x358, rola | 512x343, rola |
-| "Descartar as alterações", "Descartar rascunho?", "Sair sem salvar?" | cabem | cabem | cabem | cabem |
-| Menus de caminho e de etapa | cabem | cabem | cabem | cabem |
-| Busca de curso e prazo com o "teclado" | não se aplica | 360x400: visíveis na altura | 844x190: visíveis | 667x180: visíveis |
+| Links "Cadastros" e "Fluxos" | 66x44 e 44x44 nos de toque | idem | idem | idem |
+| Popovers de condição | cabem, rolam até o fim | cabem, rolam | cabem, rolam | cabem, rolam |
+| Diálogo "Testar um aluno" | cabe | cabe | rola até o botão | rola até o botão |
+| "Descartar as alterações", "Sair sem salvar?", "Descartar rascunho?" | cabem | cabem | cabem | cabem |
+| Menus de caminho, de etapa e "Mais" | cabem | cabem | cabem | cabem |
+| Busca de curso e prazo com o "teclado" | não se aplica | visíveis | visíveis | visíveis |
 
-Ctrl+S com o painel aberto, também com o foco na busca e na pergunta de descarte: evento cancelado (`defaultPrevented`) e nenhum `PUT`. Seis caminhos em 1440x900 terminam em y 758: lê sem rolar.
+A rolagem por toque foi conferida com eventos de toque crus no popover, no painel e no diálogo.
 
-Rolagem do conteúdo do painel (`scrollWidth/clientWidth`), um caminho só com condição de curso:
+Respostas lentas do teste (retidas pela spec): fechar e deixar chegar não muda nada; o diálogo reaberto continua aberto; fora de ordem vale o último pedido; resposta depois de "Sair do teste" é ignorada; erro antigo não aparece; erro atual aparece no diálogo e some ao reabrir; duplo clique manda 2 pedidos e só o último vale.
 
-| Cursos marcados | 1440x900 | 360x780 |
-|---|---|---|
-| 1 e 3 de nome curto | 439/439 | 360/360 |
-| 4 de nome curto ("Direito, Enfermagem, Farmácia, Fisioterapia") | 439/439 | **432/360** |
-| 6 de nome curto | **650/439** | **658/360** |
-| 1 de nome longo ("Superior de Tecnologia em Gestão de Recursos Humanos") | **509/439** | **517/360** |
-| 6 de nome curto, com `fieldset{min-width:0}` injetado na página | 439/439 | 360/360 |
+`EDICAO` da tela até a API real do container: `versao` enviada `EDICAO`, destaque na linha 1, "Alterações não salvas" mantido, fluxo igual no servidor, e a recusa "Só o último caminho fica sem condição." no diálogo, sem gravar.
 
-Com 5 cursos marcados, dois deles de nome longo, o gatilho mede 1081 px num painel de 440 ou 360 px, e a lista de opções abre com a mesma largura: no celular, para fora da tela; em 1440x900, muito além do painel. Em 844x390 e 667x375 medi o estouro com esse mesmo caminho.
+### Capturas da change
 
-Capturas de quem construiu, conferidas. Mostram o que dizem, mas nenhuma tem mais de 3 cursos curtos marcados, logo abaixo do ponto em que o defeito aparece:
+Foram feitas por quem construiu; as que abri correspondem à tela atual.
 
-- [lista 1440x900](capturas/lista-1440x900.png), [lista 360x780](capturas/lista-360x780.png), [lista 844x390](capturas/lista-844x390.png)
-- [painel 1440x900](capturas/painel-1440x900.png), [painel 360x780](capturas/painel-360x780.png), [painel 844x390](capturas/painel-844x390.png)
-- [diálogo 360x780](capturas/dialogo-360x780.png), [diálogo 844x390](capturas/dialogo-844x390.png)
-- [teste 1440x900](capturas/teste-1440x900.png), [teste 360x780](capturas/teste-360x780.png)
-- [busca com teclado 360x780](capturas/busca-teclado-360x780.png), [busca com teclado 844x390](capturas/busca-teclado-844x390.png)
+- Lista: [1440x900](capturas/lista-1440x900.png), [360x780](capturas/lista-360x780.png), [844x390](capturas/lista-844x390.png)
+- Painel: [1440x900](capturas/painel-1440x900.png), [360x780](capturas/painel-360x780.png), [844x390](capturas/painel-844x390.png)
+- Painel com nomes longos: [1440x900](capturas/painel-cheio-1440x900.png), [360x780](capturas/painel-cheio-360x780.png)
+- Diálogo: [360x780](capturas/dialogo-360x780.png), [844x390](capturas/dialogo-844x390.png)
+- Teste: [1440x900](capturas/teste-1440x900.png), [360x780](capturas/teste-360x780.png), [com nomes longos, 360x780](capturas/teste-cheio-360x780.png)
+- Busca com teclado: [360x780](capturas/busca-teclado-360x780.png), [844x390](capturas/busca-teclado-844x390.png)
 - [medidas.md](capturas/medidas.md)
-
-Minhas capturas ficaram em pasta temporária, fora do repositório (podem sumir): `C:/Users/ALFRED~1/AppData/Local/Temp/claude/s/678660832694/scratchpad/v2/capturas/`. O defeito está em `estouro-360x780-6-cursos.png`, `1440x900-painel.png`, `1440x900-popover.png` e `360x780-popover.png`.
 
 ## Falhas injetadas
 
-Cada uma: troca de um trecho, testes, `git checkout` do arquivo; `git status --short` vazio ao fim de cada lote. Depois das injeções .NET, reconstruí (`0 Erro(s)`) e rodei `FluxoRoteamentoTests|FluxoSimulacaoTests`: `Aprovado: 28`, exit 0.
+Cada uma: troca de um trecho, testes, `git checkout` do arquivo; `git status --short` vazio depois. Após as injeções .NET reconstruí (`0 Erro(s)`) e rodei `FluxoRoteamentoTests|FluxoSimulacaoTests`: 28/28, exit 0.
 
 | Id | Área | Injeção | Ficou vermelho |
 |---|---|---|---|
-| D1 | domínio | atributos avaliados na ordem inversa (`RoteamentoDeFluxo.cs`) | `Curso_e_turno_falhando_informa_o_curso`, `Semestre_falha_antes_de_turno_e_modalidade` |
-| A1 | API | `EDICAO` grava o rascunho | `Simular_edicao_nao_grava_nada` |
-| A2 | API | `RASCUNHO` e `VIGENTE` usam os caminhos do corpo | `Rascunho_ignora_os_caminhos_do_corpo`, `Vigente_ignora_os_caminhos_do_corpo` |
-| W1 | web | atalho salva com o painel aberto | `Atalho com o painel aberto` |
-| W2 | web | resposta atrasada não é descartada | `a resposta que chega depois de uma edição é descartada` |
-| W3 | web | foco não volta ao fechar o diálogo de teste | `fechar o diálogo devolve o foco a quem abriu` |
-| W4 | web | só o "Concluir" encerra o teste (mover, remover e adicionar caminho não) | só `textos Cadastros`, por acaso (N-3) |
-| P1 | web | bloqueio de saída ignora o painel alterado | `Voltar do navegador com só o painel alterado...` |
-| P2 | web | busca remove espaços internos | `a busca ignora só os espaços das pontas` |
-| P3 | web | prazo salvo fora da lista não abre como "Personalizado" | só 3 casos da função pura `prazoInvalido` (S-2) |
-| P5 | web | etapa pulada sem risco | `Etapa pulada no teste` |
-| P6 | web | "Concluir" sem mudança marca alteração | 2 testes |
+| D1 | domínio | ordem dos atributos vem das condições marcadas | `Curso_e_turno_falhando_informa_o_curso`, `Semestre_falha_antes_de_turno_e_modalidade` |
+| D2 | domínio | matrícula sem o dado passa a casar | 3 testes, incluindo `Aluno_sem_turno_falha_no_turno` |
+| A1 | API | `caminhos` para antes do que vale | `Quando_vale_o_padrao_o_ultimo_item_casa`, `Resposta_traz_o_resultado_de_cada_caminho_ate_o_que_vale` |
+| A2 | API | `EDICAO` grava o rascunho | `Simular_edicao_nao_grava_nada` |
+| A3 | API | `EDICAO` sem validação | `Edicao_com_onze_caminhos_e_recusada`, `Edicao_passa_pela_mesma_validacao_do_rascunho` |
+| A4 | API | `RASCUNHO` e `VIGENTE` usam os caminhos do corpo | `Rascunho_ignora_os_caminhos_do_corpo`, `Vigente_ignora_os_caminhos_do_corpo` |
+| W1 | web | resposta antiga fecha o diálogo | "a resposta antiga não fecha o diálogo reaberto" |
+| W2 | web | sem descarte de resposta antiga | 5 testes, incluindo "Fechar o diálogo durante o envio" |
+| W3 | web | atalho salva com o painel aberto | "Atalho com o painel aberto" |
+| W4 | web | com alterações testa `RASCUNHO` | "Testar sem salvar" e outro |
+| W5 | web | busca sem normalizar acento | busca com "FARMACIA" |
+| W6 | web | editar não encerra o teste | 4 testes, incluindo mover, remover e adicionar |
+| W7 | web | prazo aceita 721 | "Prazo fora do limite" e 1 caso unitário |
+| W8 | web | painel alterado fecha sem perguntar | "Concluir aplica, fechar pergunta" |
+| W9 | web | etapa pulada sem risco | "Etapa pulada no teste" |
+| W10 | web | busca aparece com 8 opções | "a busca só aparece com mais de 8 opções" |
+| W11 | web | sem `aria-multiselectable` | teste do `listbox` |
+| W12 | web | caminho padrão ganha "Remover caminho" | "o caminho padrão não tem condição nem Remover caminho" |
+| W13 | web (e2e) | `fieldset` sem `min-w-0` | 4 testes de `editor-fluxo-cheio.spec.ts` ("painel") |
+| W14 | web | prazo salvo fora da lista não vira "Personalizado" | "um prazo salvo fora da lista abre como Personalizado" |
+| W15 | web (e2e) | linha sem `min-h-16` | `editor-fluxo-celular.spec.ts:96` e `editor-fluxo.spec.ts:152` (o vitest segue verde) |
 
-## Requisitos e cenários do delta
+## Requisitos, cenários, Dimensões e Celular
 
-| Requisito | Implementação | Cobertura |
+| Requisito do delta | Implementação | Cobertura |
 |---|---|---|
-| Editor do fluxo em lista | `ListaDeCaminhos`, `LinhaDoCaminho`, `PainelDoCaminho`, `EditorDeCondicoes`, `EscolhaMultipla`, `ListaDeEtapas`, `PrazoDaEtapa` | 11/11 com teste nomeado. "Celular" passa com a implementação errada para o painel (N-1) |
-| Rascunho, publicação e simulação | `Simulador.tsx`, `resultadoDoTeste.ts`, `ResultadoNaLinha.tsx`, `EdicaoDoFluxo.tsx` | 7/7 com teste nomeado. A regra "a faixa fica até o gestor sair do teste" falha com resposta atrasada (N-2) |
-| Teste sobre a edição pela API | `SimularFluxo.cs`, `ValidacaoDeFluxo.cs` | 3/3 por integração; `RASCUNHO` e `VIGENTE` ignoram `caminhos`, cada um com teste |
+| Editor do fluxo em lista | `ListaDeCaminhos`, `LinhaDoCaminho`, `PainelDoCaminho`, `EditorDeCondicoes`, `EscolhaMultipla`, `ListaDeEtapas`, `PrazoDaEtapa` | 11/11 com teste nomeado; "Celular" também por e2e |
+| Rascunho, publicação e simulação | `Simulador.tsx`, `resultadoDoTeste.ts`, `ResultadoNaLinha.tsx`, `EdicaoDoFluxo.tsx` | 8/8 com teste nomeado; o 409 de publicar em `FluxoAdminTests` |
+| Teste sobre a edição pela API | `SimularFluxo.cs`, `ValidacaoDeFluxo.cs` | 3/3 por integração |
 | Resultado de cada caminho no teste | `AtributoQueFalha`, `SimularFluxo.Avaliados` | 3/3 |
 
-Também conferi `EDICAO` da tela até a API real do container: dois testes sem salvar (`versao` `EDICAO`), resultado certo na lista, fluxo igual no servidor, e a recusa "Escolha um setor ativo da instituição." aparecendo no diálogo.
+| `## Dimensões` | Requisito ou cenário |
+|---|---|
+| Validação e limites | "Edição inválida", "Prazo fora do limite", "Busca de curso sem acento" |
+| Falha parcial | **nenhum** (há teste pela tarefa 5.2) |
+| Duplicatas | "Caminho que nunca será usado" |
+| Autorização | **nenhum** |
+| Concorrência | **nenhum** para outro gestor salvando (só "não grava" está em "Edição válida") |
+| Ciclo de vida dos dados | "Edição válida", "Editar encerra o teste" |
+| Dependência externa | n/a com motivo |
+| Transições de estado | requisito "Rascunho, publicação e simulação" (rascunho, versão imutável, 409 e a faixa de teste) |
+| Observabilidade | n/a com motivo |
+| Pergunta em aberto | requisito "Rascunho, publicação e simulação" e tarefa 5.1 |
 
-**Casos de borda das "Dimensões".** Com teste: validação de `EDICAO`, prazo (0, 1, 720, 721, 1.5, vazio), busca (acento, caixa, espaços), falha do teste, duplicatas, `EDICAO` sem gravar, sair do teste, editar pelo painel limpa o destaque, escolha da versão testada. Sem teste direto: editar pelos menus limpa o destaque (N-3). Autorização é a mesma da rota de hoje. "Dependência externa" e "Observabilidade" têm "n/a" com motivo.
+| `## Celular` | Conferência |
+|---|---|
+| 360x780 | medido; `editor-fluxo-celular.spec.ts:74` e `:124`, `editor-fluxo-cheio.spec.ts` |
+| 844x390 | medido; mesmos testes |
+| Teclado aberto | medido para busca e prazo; automatizado só o prazo (`editor-fluxo-celular.spec.ts:141`) |
+| Toque | linhas >= 64 px (`:96`), alvos 44x44; nada depende de hover ou arrasto |
 
-**Testes existentes contra `b043ab1`.** Nenhum `skip`, `only`, `todo` ou `fixme`. As asserções de cartão viraram asserções de linha, painel e menu com os mesmos valores. `ArquiteturaTests` (50 para 51) e `estrutura.test.ts` (67 para 72) só atualizam o inventário. `textos.test.tsx` ampliou a lista de textos permitidos porque a tela mudou.
+**Testes existentes contra `b043ab1`.** Nenhum `skip`, `only`, `todo` ou `fixme`. Não vi asserção enfraquecida. `ArquiteturaTests` (50 para 51) e `estrutura.test.ts` (67 para 72) só atualizam o inventário. Cada nome que sumiu tem substituto:
 
-## Achados da primeira passada
+| Saiu | Substituto |
+|---|---|
+| `paginaDoFluxo`: cartões numerados | `paginaDoFluxo.test.tsx:387` e `:401` |
+| `paginaDoFluxo`: mover o caminho 2 para cima | `:414` |
+| `paginaDoFluxo`: adicionar caminho e limite de 10 | `:441` e `:451` |
+| `paginaDoFluxo`: mesmas condições | `:459` |
+| `paginaDoFluxo`: matrícula sem turno ou modalidade | `:476` |
+| `paginaDoFluxo`: adicionar condição | `:581` |
+| `guidelinesSimulador`: C29 região `aria-live` | `guidelinesSimulador.test.tsx:434` |
+| `guidelinesSimulador`: os dois C33 | `:92` e `:126` |
+| `guidelinesSimulador`: turno e modalidade opcionais | `:142` |
+| `barraDoEditor`: botões da barra e caminhos inválidos | `barraDoEditor.test.tsx:34` e `:46` |
+| `editor-fluxo-celular`: "barra fora da lista" | `editor-fluxo-celular.spec.ts:74` (barra do topo não fixa em `:82`, rodapé não cobre a lista em `:101`) |
+| `fluxos.spec`: mover pelo botão e arranjo da barra | `fluxos.spec.ts:57` e `:84` |
+
+`fluxos.spec.ts` tem um `expect` a menos porque a ausência de dois botões no caminho padrão virou a ausência de um menu.
+
+## Achados da segunda passada
 
 | Achado | Situação | Evidência |
 |---|---|---|
-| C-1 diálogo de teste cortado deitado | **Resolvido** | rola e cabe em 844x390 e 667x375; e2e afirma isso |
-| W-1 Ctrl+S com o painel aberto | **Resolvido** (D7) | teste, injeção W1 e navegador |
-| W-2 resposta atrasada marca linha errada | **Parcial** | resolvido para edição; sobram os casos de N-2 |
-| W-3 foco perdido ao fechar o diálogo de teste | **Resolvido** | teste, injeção W3; no navegador o foco volta a "Testar" |
-| W-4 "Dimensões" sem requisito nem "n/a" | **Aberto** | `proposal.md:46`, `:48`, `:49`, `:52` iguais. A parte dos espaços internos ganhou teste |
-| W-5 link "Fluxos" 43x44 | **Resolvido** | 44x44 nas quatro telas |
-| W-6 `VIGENTE` ignora `caminhos` sem teste | **Resolvido** | `Vigente_ignora_os_caminhos_do_corpo`; injeção A2 |
-| S-1 bloqueio só com o painel alterado sem teste | **Resolvido** | injeção P1 |
-| S-2 prazo salvo fora da lista sem teste de tela | **Aberto** | injeção P3 |
-| S-3 foco no `body` | **Aberto** | ver abaixo |
-| S-4 ordem dos valores faz o painel se achar alterado | **Aberto, agora reproduzido** | ver abaixo |
-| S-5 "Liderança da turma" x "liderança do semestre" | **Aberto** | `comum.tsx:8`, `Fluxo.cs:44` |
-| S-6 textos do `proposal.md` divergem da spec | **Aberto** | `proposal.md:13`, `:16` |
-| S-7 `tsc` literal não checa nada | **Aberto** (anterior à change) | exit 1 com a ajuda |
+| N-1 painel rola na horizontal | **Resolvido** | `min-w-0` no `fieldset`; injeção W13; sem estouro nas 4 telas; não vi problema novo |
+| N-2 resposta atrasada reativa o teste | **Resolvido** (D8) | W1, W2 e navegador; não vi problema novo |
+| N-3 menus encerram o teste sem prova | **Resolvido** | W6 |
+| N-4 D2 diz que semestre não tem busca | **Aberto** | `design.md:42`; semestre tem 12 opções e mostra a busca |
+| Pergunta ao dono (fechar durante o envio) | **Respondida** | D8 e o cenário novo |
+| W-4 "Dimensões" sem requisito nem "n/a" | **Aberto** em 3 linhas | `proposal.md` não mudou; a 4ª linha apontada antes (`:52`) eu considero coberta pelo requisito |
+| W-2 resposta atrasada (parcial) | **Resolvido** | mesma evidência de N-2 |
+| C-1, W-1, W-3, W-5 | **Continuam resolvidos** | diálogo rola deitado; W3; `guidelinesSimulador.test.tsx:326`; link 44x44 |
+| W-6 `VIGENTE` ignora `caminhos` | **Continua resolvido** | A4 |
+| S-1 bloqueio só com o painel alterado | **Continua resolvido** | `paginaDoFluxo.test.tsx:292` (não reinjetei) |
+| S-2 prazo salvo fora da lista sem teste | **Resolvido** | `paginaDoFluxo.test.tsx:695`; W14 |
+| S-3 foco no `body` | **Aberto** | reproduzido |
+| S-4 ordem dos valores conta como alteração | **Aberto** | reproduzido |
+| S-5 "turma" x "semestre" | **Aberto** | `comum.tsx:17`, `Fluxo.cs:44` |
+| S-6 textos do `proposal.md` | **Aberto** | `proposal.md:13`, `:16` |
+| S-7 `tsc` literal | **Aberto** (anterior à change) | exit 1 |
 
 ## Achados abertos
 
 ### CRITICAL
 
-- **N-1. O painel do caminho rola na horizontal com vários cursos ou um curso de nome longo.** `web/src/administracao/fluxos/PainelDoCaminho.tsx:15`: o `fieldset` "Quem entra" fica com o `min-width: min-content` padrão do navegador, e o texto sem quebra do gatilho (`EscolhaMultipla.tsx:82`) alarga o grupo inteiro. Os quatro gatilhos esticam, a contagem e o botão "Remover condição de ..." saem da tela (só se alcançam rolando o painel de lado) e a lista de opções, que copia a largura do gatilho (`EscolhaMultipla.tsx:87`), abre maior que a tela, com a busca cortada. Em 360x780 bastam 4 cursos curtos; em 1440x900, 6 curtos ou 1 longo. Viola a tarefa 6.3 ("sem rolagem horizontal"), a tarefa 4.2 (a contagem some), `proposal.md:58` ("não há rolagem horizontal") e o uso central do requisito "Editor do fluxo em lista" (marcar vários cursos). O e2e "nada passa da largura" (`web/e2e/editor-fluxo-celular.spec.ts:133`) passa porque a fixture só tem o curso "ADS" (`:30`). Correção sugerida: `min-w-0` no `fieldset` (a injeção do estilo na página devolveu 360/360) e um e2e com vários cursos de nome longo marcados, medindo a rolagem do painel e a lista de opções dentro da tela. O grupo "Etapas" (`:65`) não estourou com setor de nome longo.
+Nenhum.
 
 ### WARNING
 
-- **N-2. A resposta atrasada ainda reativa ou troca o teste.** A correção de W-2 (`web/src/administracao/fluxos/Simulador.tsx:38-41`) só compara os caminhos enviados com os da tela. Reproduzido em teste temporário (jsdom), com respostas retidas:
-  - "Alterar", enviar, Esc, "Sair do teste", a resposta chega: a faixa "Testando" e o destaque voltam. Viola "a faixa fica no topo até o gestor sair do teste ou editar algo" (requisito "Rascunho, publicação e simulação").
-  - Enviar, Esc, abrir "Testar" de novo, a resposta antiga chega: ela fecha o diálogo aberto, mostra o aluno antigo e o foco vai para o `body`.
-  - Dois envios com respostas fora de ordem: a antiga (Enfermagem) sobrescreve a nova (Direito).
-
-  Exige rede lenta e fechar o diálogo durante o envio. Sem teste. Correção sugerida: aceitar só a resposta do último pedido e invalidá-lo em "Sair do teste" e ao reabrir (`Simulador.tsx:49-57`).
-- **W-4 (aberto). Quatro linhas de "Dimensões" sem requisito nem "n/a".** `proposal.md:46` (Falha parcial: há teste, mas nenhum cenário), `:48` (Autorização), `:49` (Concorrência), `:52` (Transições de estado).
+- **W-4. Três linhas de "Dimensões" sem requisito nem "n/a".** `proposal.md:46` (Falha parcial), `:48` (Autorização), `:49` (Concorrência).
+  - Autorização: a rota fica no grupo `Funcoes.CadastrosGerenciar` (`AdministracaoExtensoes.cs:31` e `:49`), mas nenhum teste chama `/simular` sem essa função. A ausência é anterior à change e a rota não mudou.
+  - Concorrência (inferido pela leitura, não reproduzido): sem alteração local, o teste usa a versão gravada no servidor e a tela aplica o resultado por `ordem` sobre a lista carregada na abertura. Se outro gestor salvou ou publicou nesse intervalo, o destaque pode cair na linha errada.
+- **W-B. Edição feita enquanto "Salvar rascunho" está em andamento é marcada como salva** (causa anterior à change). `web/src/administracao/fluxos/EdicaoDoFluxo.tsx:121`: o `depois` faz `setAlterado(false)` sem olhar o que mudou durante o `PUT`; o mesmo código está em `b043ab1`. Reproduzido no navegador: a tela diz "Rascunho salvo", sair não pergunta e "Testar" envia `RASCUNHO` sem a edição, contra "com alterações não salvas, ele testa o que está na tela". Pela leitura, "Publicar" também fica habilitado e publicaria o rascunho sem essa edição. Exige rede lenta. Sugestão: change própria, marcando como salvo só o conteúdo que foi enviado.
 
 ### SUGGESTION
 
-- **S-2.** Nenhum teste de tela abre um prazo salvo fora da lista (D3; `caminhos.ts:94`). O comportamento está certo no navegador.
-- **S-3.** O foco vai para o `body` depois de "Sair do teste" (`Simulador.tsx:144`), de "Remover caminho" no painel e no menu da linha (`ListaDeCaminhos.tsx:45`) e de "Continuar editando" na pergunta de descarte (`PainelDoCaminho.tsx:81`; o Tab seguinte volta ao painel).
-- **S-4.** `PainelDoCaminho.tsx:45` compara também a ordem dos valores: com dois valores salvos, desmarcar e marcar um deles faz o painel perguntar se descarta, sem mudança real.
+- **N-4.** Alinhar `design.md:42` com a tarefa 4.2 e o código no archive.
+- **S-3.** Foco no `body` depois de "Sair do teste" (`Simulador.tsx:150`) e de "Remover caminho" no menu da linha (`ListaDeCaminhos.tsx:45`) ou no painel. Não medi de novo o caso de "Continuar editando".
+- **S-4.** `PainelDoCaminho.tsx:45` compara a ordem dos valores: desmarcar e marcar de novo faz perguntar se descarta.
 - **S-5, S-6, S-7.** Como na tabela acima.
-- **N-3.** Nenhum teste afirma que mover, remover ou adicionar caminho encerra o teste ativo (`EdicaoDoFluxo.tsx:108`). Na injeção W4 só `textos.test.tsx` falhou, porque "Não chega aqui" não está na lista de textos permitidos. O comportamento atual está certo.
-- **N-4.** D2 (`design.md:42`) diz que semestre usa o componente sem busca; com 12 opções a busca aparece (`EscolhaMultipla.tsx:7` e `:24`). A tarefa 4.2 ("mais de 8 opções") e o código concordam entre si; alinhar o texto do design no archive.
+- **S-8 (novo).** O aviso "Rascunho salvo." cobre por alguns segundos a parte de baixo de "Publicar" no rodapé novo em 667x375, e a borda em 360x780 (`BarraDoEditor.tsx:39`). O centro do botão continua clicável.
+- **S-9 (novo).** Com teclado físico em janela menor que 768 px (700x600), o foco por Tab nas linhas pode ficar parcialmente atrás do rodapé fixo (`BarraDoEditor.tsx:39`).
 
-## Pergunta para o dono do projeto
+## Depende do dono do projeto
 
-Fechar o diálogo "Testar um aluno" (Esc ou "Fechar") enquanto o teste está sendo enviado deve cancelar o resultado? Hoje ele aparece na lista assim mesmo. A spec não define.
+- Completar as três linhas de "Dimensões" (requisito ou "n/a" com motivo) antes do archive, ou aceitar como está.
+- Abrir change para a corrida de W-B.
+- Decidir se o teste sobre versão alterada por outro gestor merece tratamento.
 
 ## O que não foi verificado
 
-- Teclado virtual em aparelho; leitor de tela; navegadores que não o Chromium.
+- Teclado virtual em aparelho; leitor de tela; Safari no iOS e outros navegadores que não o Chromium.
+- MCP `playwright`.
 - A suíte e2e inteira: rodei `editor-fluxo`, `fluxos`, `fluxos-real` e `guidelines`.
-- Teste sobre `RASCUNHO` ou `VIGENTE` quando outro gestor salva ou publica com a tela aberta: pela leitura, o destaque usa a ordem do servidor sobre a lista local; não reproduzi.
+- O cenário de dois gestores ao mesmo tempo (ver W-4).
 
-Os e2e reais e a minha sonda de `EDICAO` deixaram dados fictícios na instituição `e2e` do banco local.
+Os e2e reais e a sonda de `EDICAO` deixaram dados fictícios na instituição `e2e` do banco local.
 
 ## Veredito
 
-**FAIL.** 17 tarefas PASS e 2 FAIL (4.2 e 6.3, ambas por N-1). 1 CRITICAL e 2 WARNING abertos. Domínio e API sem defeito encontrado.
+**PASS.** 19 tarefas PASS (6.1, 6.2 e 6.3 com os desvios registrados). 0 CRITICAL, 2 WARNING (W-4 e W-B) e SUGGESTION abertos.
