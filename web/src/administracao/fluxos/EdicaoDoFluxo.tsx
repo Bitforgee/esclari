@@ -91,6 +91,8 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
   const ignorarSaida = useRef(false)
   const naTela = useRef(caminhos)
   naTela.current = caminhos
+  const painelNaTela = useRef(painelAlterado)
+  painelNaTela.current = painelAlterado
   const bloqueio = useBlocker(({ currentLocation, nextLocation }) => deveBloquear(pendente, ignorarSaida.current, currentLocation.pathname, nextLocation.pathname))
   const acao = useGravacao(recarregar)
   const caminhoDaApi = `/api/admin/fluxos/${fluxo.id}`
@@ -128,8 +130,12 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
     }
     acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, paraApi(enviados), 'PUT'), aviso: 'Rascunho salvo.', depois: marcarSalvo })
   }
-  const publicar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/publicar`, {}), aviso: 'Fluxo publicado.', depois: () => sairDeVez(fluxos) })
-  const descartar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, undefined, 'DELETE'), aviso: 'Rascunho descartado.', depois: () => sairDeVez(fluxos) })
+  const publicar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/publicar`, {}), aviso: 'Fluxo publicado.', depois: () => navegar(fluxos) })
+  const descartar = () => {
+    const confirmados = caminhos
+    const sair = () => (naTela.current === confirmados && !painelNaTela.current ? sairDeVez(fluxos) : navegar(fluxos))
+    acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, undefined, 'DELETE'), aviso: 'Rascunho descartado.', depois: sair })
+  }
 
   const contexto = contextoDoFluxo(fluxo, categorias)
   const publicarBotao = <PublicarBotao salvo={salvo} valida={valida} pendente={acao.isPending} publicar={publicar} />

@@ -38,11 +38,13 @@ type Props = {
   fechar: () => void
 }
 
+const comparavel = (c: CaminhoEditavel) => JSON.stringify({ ...c, condicoes: c.condicoes.map((x) => ({ ...x, valores: [...x.valores].sort() })) })
+
 export function PainelDoCaminho({ n, caminho, caminhos, setores, cursos, origem, aoMudar, concluir, remover, fechar }: Props) {
   const celular = useConsulta(Celular)
   const [copia, setCopia] = useState(caminho)
   const [perguntando, setPerguntando] = useState(false)
-  const alterado = JSON.stringify(copia) !== JSON.stringify(caminho)
+  const alterado = comparavel(copia) !== comparavel(caminho)
   const padrao = n === caminhos.length
   useEffect(() => aoMudar(alterado), [alterado, aoMudar])
   const editar = (f: (cs: Caminhos) => Caminhos) => setCopia((c) => f([c])[0])

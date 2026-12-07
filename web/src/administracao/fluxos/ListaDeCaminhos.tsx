@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../ui/button'
 import type { Curso, Setor } from '../comum'
 import { acrescentarCaminho, avisoDeAtributoVazio, caminhosRepetidos, errosDoCaminho, fraseDoCaminho, MaximoDeCaminhos, moverCaminho, podeAcrescentarCaminho, removerCaminho, type Caminhos } from './caminhos'
@@ -15,8 +15,20 @@ type Props = {
   abrir: (id: string, origem: HTMLElement) => void
 }
 
+function useFocoAposRemover(caminhos: Caminhos) {
+  const lista = useRef<HTMLUListElement>(null)
+  const antes = useRef(caminhos)
+  useEffect(() => {
+    const removido = antes.current.findIndex((c) => caminhos.every((atual) => atual.id !== c.id))
+    antes.current = caminhos
+    if (removido >= 0) lista.current?.children[removido]?.querySelector('button')?.focus()
+  }, [caminhos])
+  return lista
+}
+
 export function ListaDeCaminhos({ caminhos, setores, cursos, teste, editar, abrir }: Props) {
   const [anuncio, setAnuncio] = useState('')
+  const lista = useFocoAposRemover(caminhos)
   const repetidos = caminhosRepetidos(caminhos)
   const cheio = !podeAcrescentarCaminho(caminhos)
   return (
@@ -25,7 +37,7 @@ export function ListaDeCaminhos({ caminhos, setores, cursos, teste, editar, abri
         Caminhos
       </h2>
       <p className="m-0 text-sm text-muted-foreground">Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo.</p>
-      <ul aria-labelledby="titulo-dos-caminhos" className="m-0 list-none overflow-hidden rounded-lg border bg-card p-0">
+      <ul ref={lista} aria-labelledby="titulo-dos-caminhos" className="m-0 list-none overflow-hidden rounded-lg border bg-card p-0">
         {caminhos.map((c, i) => (
           <LinhaDoCaminho
             key={c.id}

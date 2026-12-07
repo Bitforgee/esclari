@@ -31,6 +31,7 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [teste, setTeste] = useState<Teste>()
   const vale = useRef(0)
   const origem = useRef<HTMLElement>(null)
+  const botao = useRef<HTMLButtonElement>(null)
   const versao = versaoParaTestar(fluxo, alterado, salvo)
   const simular = useMutation({
     mutationFn: ({ aluno }: Pedido) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(caminhos) : {}) }),
@@ -59,8 +60,12 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
     vale.current++
     setTeste(undefined)
   }
+  const encerrar = () => {
+    sair()
+    botao.current?.focus()
+  }
   return {
-    cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade,
+    botao, encerrar, cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade,
     versao, aberto, abrir, fechar, voltarFoco: () => origem.current?.focus(), pedir, teste, sair,
     dica: faltou && !escolhido, pendente: simular.isPending, erro: simular.error,
   }
@@ -70,7 +75,7 @@ export type EstadoDoSimulador = ReturnType<typeof useSimulador>
 
 export function BotaoTestar({ s }: { s: EstadoDoSimulador }) {
   return (
-    <Button type="button" variant="outline" disabled={!s.versao} onClick={(e) => s.abrir(e.currentTarget)}>
+    <Button ref={s.botao} type="button" variant="outline" disabled={!s.versao} onClick={(e) => s.abrir(e.currentTarget)}>
       <FlaskConical aria-hidden="true" />
       Testar
     </Button>
@@ -147,7 +152,7 @@ export function FaixaDoTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Curs
           <Button type="button" variant="outline" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={(e) => s.abrir(e.currentTarget)}>
             Alterar
           </Button>
-          <Button type="button" variant="ghost" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.sair}>
+          <Button type="button" variant="ghost" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.encerrar}>
             Sair do teste
           </Button>
           <span className="sr-only">{`Vale o caminho ${s.teste.resultado.caminho.ordem}. O chamado abre em ${s.teste.resultado.inicial}.`}</span>

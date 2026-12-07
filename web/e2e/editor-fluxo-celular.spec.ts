@@ -158,6 +158,17 @@ for (const [largura, altura] of [
   })
 }
 
+test('sair do editor desfaz o espaço reservado para o rodapé', async ({ page }) => {
+  const editor = await abrir(page, 360, 780)
+  const reservado = () => page.evaluate(() => ['--base-ocupada', 'scroll-padding-bottom'].map((p) => document.documentElement.style.getPropertyValue(p) !== ''))
+  expect(await reservado()).toEqual([true, true])
+
+  await editor.getByRole('button', { name: 'Voltar' }).tap()
+  await expect(editor).toHaveCount(0)
+
+  expect(await reservado()).toEqual([false, false])
+})
+
 test('teclado aberto 360x400: o campo de prazo fica visível e nenhum rodapé fixo o cobre', async ({ page }) => {
   const editor = await abrir(page, 360, 780)
   await page.setViewportSize({ width: 360, height: 400 })

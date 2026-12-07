@@ -188,7 +188,7 @@ describe('diálogo Testar', () => {
 
   it('um erro da API aparece no diálogo e não muda a lista', async () => {
     let tentativa = 0
-    const { editor } = await tela(() => (++tentativa === 1 ? [200, noPrimeiro] : [400, { status: 400, detail: 'Escolha um setor ativo da instituição.' }]))
+    const { editor, chamadas } = await tela(() => (++tentativa === 1 ? [200, noPrimeiro] : [400, { status: 400, detail: 'Escolha um setor ativo da instituição.' }]))
     await testar(editor)
     const antes = editor.getByRole('list', { name: 'Caminhos' }).textContent
     await userEvent.click(editor.getByRole('button', { name: 'Alterar' }))
@@ -200,6 +200,16 @@ describe('diálogo Testar', () => {
     await userEvent.keyboard('{Escape}')
     await semDialogo()
     expect(editor.getByRole('list', { name: 'Caminhos' }).textContent).toBe(antes)
+    expect(chamadas.filter((c) => c.metodo !== 'GET').map((c) => c.metodo)).toEqual(['POST', 'POST'])
+  })
+
+  it('Sair do teste devolve o foco ao botão Testar', async () => {
+    const { editor } = await tela()
+    await testar(editor)
+
+    await userEvent.click(editor.getByRole('button', { name: 'Sair do teste' }))
+
+    expect(botao(editor)).toHaveFocus()
   })
 })
 

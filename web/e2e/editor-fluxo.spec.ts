@@ -226,6 +226,24 @@ test.describe('editor de fluxo na casca', () => {
     await expect(editor(page).getByText('Alterações não salvas')).toBeVisible()
     await editor(page).getByRole('button', { name: 'Sair do teste' }).click()
     await expect(editor(page).getByText('Este aluno entra aqui')).toHaveCount(0)
+    await expect(editor(page).getByRole('button', { name: 'Testar' })).toBeFocused()
+  })
+
+  test('remover um caminho, pelo menu ou pelo painel, leva o foco à linha que ocupa o lugar', async ({ page }) => {
+    await abrirEditor(page, 1440)
+    const adicionar = editor(page).getByRole('button', { name: 'Adicionar caminho' })
+
+    await adicionar.click()
+    await editor(page).getByRole('button', { name: 'Ações do caminho 1' }).click()
+    await page.getByRole('menuitem', { name: 'Remover caminho' }).click()
+    await expect(linha(page, 1)).toBeFocused()
+
+    await adicionar.click()
+    const painel = await abrirPainel(page)
+    await painel.getByRole('button', { name: 'Remover caminho' }).click()
+    await expect(painel).toHaveCount(0)
+    await assentar(page)
+    await expect(linha(page, 1)).toBeFocused()
   })
 })
 

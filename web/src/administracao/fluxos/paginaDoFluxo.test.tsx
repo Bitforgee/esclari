@@ -341,6 +341,35 @@ describe('editor de fluxo na casca', () => {
     expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['publica', 'conclui um caminho'],
+    ['publica', 'altera o painel'],
+    ['descarta', 'conclui um caminho'],
+    ['descarta', 'altera o painel'],
+  ])('enquanto %s, quem %s é perguntado antes de sair', async (acao, edicao) => {
+    let solta: () => void = () => undefined
+    const adiada: Rota = () => new Promise((r) => (solta = () => r([200, {}])))
+    montar({ 'POST /api/admin/fluxos/6/publicar': adiada, 'DELETE /api/admin/fluxos/6/rascunho': adiada }, admin, { fluxos: comRascunho })
+    abrir('/univag/cadastros/fluxos/6')
+    const e = await editor()
+    if (acao === 'publica') await userEvent.click(e.getByRole('button', { name: 'Publicar' }))
+    else {
+      await noMenu(e, 'Mais', 'Descartar rascunho')
+      await userEvent.click(await screen.findByRole('button', { name: 'Descartar rascunho' }))
+      await semDialogo()
+    }
+    if (edicao === 'conclui um caminho') await comMaisUmaEtapa(e)
+    else await userEvent.click((await abrirPainel(e)).getByRole('button', { name: 'Adicionar etapa' }))
+
+    await act(async () => solta())
+
+    const pergunta = within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' }))
+    await userEvent.click(pergunta.getByRole('button', { name: 'Continuar editando' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sair sem salvar?' })).not.toBeInTheDocument())
+    if (edicao === 'conclui um caminho') expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
+    else expect(screen.getByRole('dialog', { name: 'Caminho 1' })).toBeInTheDocument()
+  })
+
   it('outras teclas não salvam', async () => {
     const chamadas = montar({ 'PUT /api/admin/fluxos/7/rascunho': () => [200, versao(3, [])] })
     abrir('/univag/cadastros/fluxos/7')
@@ -590,6 +619,35 @@ describe('painel do caminho', () => {
     await concluir(await abrirPainel(e, 1))
 
     expect(e.getByText('Rascunho salvo')).toBeInTheDocument()
+    expect(e.queryByText('Alterações não salvas')).not.toBeInTheDocument()
+  })
+
+  it('remover pelo menu da linha leva o foco à linha que ocupa o lugar', async () => {
+    const { e } = await abrirOito()
+
+    await noMenu(e, 'Ações do caminho 1', 'Remover caminho')
+
+    await waitFor(() => expect(botaoDaLinha(e, 1)).toHaveFocus())
+  })
+
+  it('remover pelo painel leva o foco à linha que ocupa o lugar', async () => {
+    const { e } = await abrirOito()
+
+    await userEvent.click((await abrirPainel(e, 2)).getByRole('button', { name: 'Remover caminho' }))
+    await semDialogo()
+
+    await waitFor(() => expect(botaoDaLinha(e, 2)).toHaveFocus())
+  })
+
+  it('desmarcar e marcar de novo o mesmo valor não conta como alteração', async () => {
+    const { e } = await abrirOito()
+    const painel = await abrirPainel(e, 2)
+    await escolher(painel, 'Semestre', '3º semestre')
+    await escolher(painel, 'Semestre', '3º semestre')
+
+    await userEvent.click(painel.getByRole('button', { name: 'Fechar' }))
+
+    await semDialogo()
     expect(e.queryByText('Alterações não salvas')).not.toBeInTheDocument()
   })
 
