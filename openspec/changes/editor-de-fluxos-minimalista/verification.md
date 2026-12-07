@@ -1,3 +1,199 @@
+# Verificação: editor-de-fluxos-minimalista (quarta passada)
+
+Verificador independente (AGENTS.md, passo 4 do fluxo OpenSpec). Não escrevi o código. Tudo nesta seção foi rodado por mim em 07/12/2026, na `main`, em `c6f5a02`. A terceira passada (em `38cd11b`) fica abaixo, sem alteração, como histórico.
+
+- Faixa verificada: `b043ab1..c6f5a02` (19 commits). Exploração e falhas concentradas em `38cd11b..c6f5a02`: salvar com edição no meio, espaço do rodapé fixo (`BarraDoEditor.tsx`, `App.tsx`) e `design.md` (D2 e D9).
+- Plano: `tasks.md` é igual ao aprovado em `354c5ce`, fora as caixas; `proposal.md` não mudou; `specs/` não mudou desde `38cd11b`.
+- API: `git diff --stat 84dd590 HEAD -- Esclari.Api Esclari.Api.Tests` sai vazio.
+- Docker: subi a api só com o override do modelo falso; `docker compose exec -T api sh -c 'echo $Llm__BaseUrl'` mostrou `http://host.docker.internal:8090` antes de cada e2e real. `configuracao_ia` não tem nenhuma linha (nenhuma instituição com provedor próprio).
+- Não mudei código. Falhas injetadas e specs temporárias desfeitas.
+
+## Resumo
+
+| Dimensão | Situação |
+|---|---|
+| Completeness | 19/19 caixas marcadas, **19 PASS**; os 4 requisitos do delta têm implementação |
+| Correctness | as duas correções funcionam e têm teste que falha sem elas; nenhum defeito novo encontrado; a limpeza ao sair do editor não tem teste (W-C) |
+| Coherence | D1 a D9 seguidos; D2 agora confere com o código; 3 linhas de "Dimensões" sem requisito nem "n/a" (W-4) |
+
+**Veredito: PASS.** Nenhum CRITICAL. 2 WARNING (W-4 e W-C) e algumas SUGGESTION abertos, nenhum reprova tarefa ou requisito.
+
+Requisitos, cenários, "Dimensões" e "Celular": `specs/` e `proposal.md` não mudaram, então vale o mapeamento da terceira passada (abaixo). Os testes citados lá continuam verdes; os números de linha de `paginaDoFluxo.test.tsx` depois da linha 308 andaram 36.
+
+## Linha de base
+
+| Comando | Saída |
+|---|---|
+| `dotnet build Esclari.slnx -v q -nologo --no-incremental` | `20 Aviso(s)`, `0 Erro(s)`, exit 0 |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | `Aprovado!  – Com falha: 0, Aprovado: 1739, Ignorado: 0, Total: 1739, Duração: 4 m 27 s`, exit 0 |
+| `npm --prefix web exec tsc -- --noEmit` (literal) | imprime a ajuda do `tsc 6.0.3` e sai **1**: o `npm exec` não muda para `web/` |
+| `cd web && npx tsc --noEmit` (usado no lugar) | sem saída, exit 0 |
+| `npm --prefix web test` | `Test Files 156 passed (156)`, `Tests 1433 passed (1433)`, exit 0, nenhum pulado (ver S-11) |
+| `npm --prefix web run build` | `precache 25 entries`, `files generated`, exit 0 |
+| `openspec validate editor-de-fluxos-minimalista` | `Change 'editor-de-fluxos-minimalista' is valid`, exit 0 |
+
+## Resultado por tarefa
+
+| Tarefa | Resultado | Prova rodada e saída |
+|---|---|---|
+| 1.1 `AtributoQueFalha` | PASS | `--filter FluxoRoteamentoTests`: 15/15, exit 0 |
+| 2.1 Mapeamento compartilhado | PASS | `--filter "FluxoAdminTests\|FluxoValidacaoDominioTests"`: 70/70, exit 0 |
+| 2.2 `EDICAO` não grava | PASS | `--filter FluxoSimulacaoTests`: 13/13, exit 0 |
+| 2.3 Recusas e `RASCUNHO` ignora o corpo | PASS | mesmo comando: 13/13 |
+| 2.4 `caminhos` na resposta | PASS | mesmo comando: 13/13 |
+| 2.5 Build e suíte | PASS | build exit 0; 1739/1739, 0 ignorados |
+| 3.1 `cadeiaDoCaminho` | PASS | `npm --prefix web test -- caminhos`: 30 aprovados, exit 0 |
+| 3.2 Lista de linhas | PASS | `-- paginaDoFluxo`: 50 aprovados; `-- guidelinesFluxo`: 5 aprovados |
+| 3.3 Menu e adicionar | PASS | `-- paginaDoFluxo`: 50 aprovados |
+| 4.1 Painel | PASS | `-- paginaDoFluxo`: 50 aprovados; e2e do painel (440 px à direita e tela inteira) |
+| 4.2 `EscolhaMultipla` | PASS | `-- escolhaMultipla`: 12 aprovados |
+| 4.3 Etapas e prazo | PASS | `-- paginaDoFluxo`: 50 aprovados |
+| 4.4 Salvar, publicar, sair | PASS | `-- barraDoEditor`: 10 aprovados; testes de salvar e sair verdes; nenhum `expect` removido em `38cd11b..HEAD` |
+| 5.1 Diálogo Testar | PASS | `-- guidelinesSimulador`: 31 aprovados |
+| 5.2 Resultado na lista | PASS | mesmo arquivo: 31 aprovados |
+| 6.1 Web inteiro | PASS, com desvio | `tsc` pelo comando equivalente (o literal sai 1, S-7); 1433/1433; build exit 0; `wc -l`: maior arquivo de produção `caminhos.ts` 183, maior componente `EdicaoDoFluxo.tsx` 174 |
+| 6.2 E2E | PASS, com desvio | no lugar de `docker compose up -d --build`, `docker compose -f docker-compose.yml -f <override do modelo falso> up -d --build api`. `e2e:preparar`: `ja existe demo`, `ja existe e2e`, exit 0. `npm --prefix web run e2e -- editor-fluxo`: `25 passed`, exit 0. Extra: `fluxos.spec` e `guidelines.spec` 14 passed; `fluxos-real` 3 passed |
+| 6.3 Navegador | PASS, com desvio | MCP `playwright` indisponível; usei o Playwright do projeto (os 25 e2e acima e specs temporárias). Capturas existentes abaixo; não fiz capturas novas |
+| 6.4 Validação | PASS | `openspec validate`: válida, exit 0 |
+
+Capturas da change (feitas por quem construiu, ligadas desde as passadas anteriores):
+
+- Lista: [1440x900](capturas/lista-1440x900.png), [360x780](capturas/lista-360x780.png), [844x390](capturas/lista-844x390.png)
+- Painel: [1440x900](capturas/painel-1440x900.png), [360x780](capturas/painel-360x780.png), [844x390](capturas/painel-844x390.png)
+- Painel com nomes longos: [1440x900](capturas/painel-cheio-1440x900.png), [360x780](capturas/painel-cheio-360x780.png)
+- Diálogo: [360x780](capturas/dialogo-360x780.png), [844x390](capturas/dialogo-844x390.png)
+- Teste: [1440x900](capturas/teste-1440x900.png), [360x780](capturas/teste-360x780.png), [com nomes longos, 360x780](capturas/teste-cheio-360x780.png)
+- Busca com teclado: [360x780](capturas/busca-teclado-360x780.png), [844x390](capturas/busca-teclado-844x390.png)
+- [medidas.md](capturas/medidas.md)
+
+## Falhas injetadas nesta passada
+
+Cada uma: troca de um trecho, testes, `git checkout` do arquivo. `git status --short` vazio depois. As de rodapé rodaram contra o servidor do Vite (mesmo código-fonte), com uma rodada de controle verde antes.
+
+| Id | Injeção | Ficou vermelho |
+|---|---|---|
+| S1 | `marcarSalvo` sem a guarda | "uma edição feita enquanto salva continua não salva" |
+| S2 | `setSalvo(true)` antes da guarda | o mesmo teste |
+| S3 | `setAlterado(false)` antes da guarda | o mesmo teste |
+| S4 | a guarda nunca marca como salvo | "salvar fica no editor", "sair sem alterações" |
+| F1 | sem `--base-ocupada` | os 2 testes do aviso (360x780 e 667x375) e o do foco |
+| F2 | sem `scroll-padding-bottom` | o teste do foco |
+| F3 | `App.tsx` sem `mobileOffset` | aviso em 360x780 |
+| F4 | `App.tsx` sem `offset` | aviso em 667x375 |
+| F5 | reserva sem a altura da barra de abas | os 3 testes |
+| F6 | **sem a limpeza ao sair** (`BarraDoEditor.tsx:47-50`) | **nada**: `editor-fluxo` 25 passed; vitest de `administracao` e `guidelines` 583 passed (W-C). Só a minha sonda temporária pegou |
+| D3 e A5 | `FirstOrDefault` vira `LastOrDefault`; `EDICAO` sem validação (juntas) | 5 de 28: `Curso_e_turno_falhando_informa_o_curso`, `Semestre_falha_antes_de_turno_e_modalidade`, `Quando_vale_o_padrao_o_ultimo_item_casa`, `Edicao_com_onze_caminhos_e_recusada`, `Edicao_passa_pela_mesma_validacao_do_rascunho`. Restaurado: 28/28 |
+
+No servidor do Vite houve dois estouros de 30 s que não se repetiram: um teste do celular na primeira rodada de F6 (repetida a mesma injeção, `editor-fluxo` deu 25 passed) e o C72 de `guidelines.spec` numa rodada sem falha injetada (no container, 14 passed).
+
+## Exploração de `38cd11b..HEAD`
+
+Specs temporárias (apagadas), respostas retidas, dados fictícios, no servidor do Vite e depois no container em :8080 (15 passed).
+
+| Cenário com rede lenta | Resultado |
+|---|---|
+| Editar durante o salvar | continua "Alterações não salvas", "Publicar" desligado; o Ctrl+S seguinte envia o conteúdo novo e só então liga "Publicar" |
+| Ctrl+S com o botão já em "Salvando…" | não envia outro pedido |
+| Ctrl+S no mesmo instante do clique, antes de o botão virar "Salvando…" | vai um segundo `PUT` com o mesmo conteúdo; inofensivo e anterior à change (o atalho lê o `isPending` do último desenho) |
+| "Descartar rascunho" com `PUT` em andamento | desligado no menu |
+| Erro no salvar com edição no meio | erro na tela, continua não salvo |
+| "Voltar" durante o salvar | pergunta "Sair sem salvar?"; saindo, o aviso chega na outra tela na posição padrão, sem erro de página |
+| Resposta chega com o painel aberto e alterado | aviso acima de "Concluir"; ao concluir, "Alterações não salvas" |
+| Editar durante "Publicar" ou "Descartar rascunho" | a tela sai sem perguntar e a edição some (anterior à change, S-10) |
+
+| Rodapé | `--base-ocupada` | Aviso no editor | Ao sair |
+|---|---|---|---|
+| 320x568, 360x780 | 118 px = barra 57 + rodapé 61 | 134 px do fundo, acima do rodapé | variável e `scroll-padding` removidos; aviso a 16 px |
+| 667x375, 844x390 | 110 px | 134 px do fundo, acima do rodapé | removidos; aviso a 24 px |
+| 700x600 | 118 px | 142 px do fundo | removidos; aviso a 24 px |
+| 1440x900 | não existe | 24 px (padrão) | nada muda |
+
+- Redimensionar no editor de 360 para 1440 e de volta desliga e religa a reserva.
+- "Solicitações" aberta direto e depois de passar pelo editor: mesmo `scroll-padding-bottom` (73, 65 ou 16 px) e nenhuma sobra no `style` da raiz.
+- `sonner` 2.0.8: lado omitido em `offset`/`mobileOffset` recebe o padrão (24 ou 16 px), então os outros lados e as outras telas não mudam. Nelas o aviso continua sobre a barra de abas, como antes.
+- Tab e Shift+Tab em 700x600 e 360x780 com 10 caminhos: nenhum dos 24 alvos do editor atrás do rodapé.
+
+## Falhas da suíte e2e inteira de quem construiu
+
+Nenhuma tem relação com a change. `web/src/indicadores`, `web/src/acesso`, `Esclari.Api/Acesso`, `simulada.ts`, `arranjo.spec.ts`, `ux.spec.ts`, `anexos.spec.ts`, `casca-real.spec.ts` e `classificacao-real.spec.ts` não mudaram na faixa. Para o commit base, construí o `web/` de `b043ab1` fora do repositório (`git archive`) e servi na 5174 (a API não entrou nessa comparação: só specs com API simulada).
+
+| Falha | O que vi | Causa |
+|---|---|---|
+| `arranjo` "arranjo Indicadores" | falha em HEAD **e no base**, com a mesma mensagem | o teste procura o texto exato "Chamados abertos agora"; a tela mostra "Chamados abertos agora: 321" (`Fila.tsx:34`, igual no base) |
+| `arranjo` "painel › sem rolagem horizontal" | falha em HEAD (5 min, esperando "Sua instituição") | a preparação "Raiz" (`simulada.ts:221-227`) termina em `/univag`, com a instituição lembrada de novo; sonda igual em HEAD **e no base** |
+| `ux` "alvos de 44 px abaixo de 768 em todas as telas" | não repeti os 4 min; usa a mesma preparação "Raiz" | a mesma sonda; o percurso irmão de 1024 px (abaixo) para no mesmo ponto em HEAD e no base. As telas depois de "Raiz" ficam sem medida; o editor de fluxo não está na lista |
+| `anexos` (429) | falha também isolado | o limite `auth` é 5 por minuto; o primeiro teste faz 6 chamadas e o `vaga()` não conta os dois `definir-senha` |
+| `casca-real` | 1ª rodada isolada falhou em `casca-real.spec.ts:53`; a 2ª, depois da janela, **passou** | pela leitura (o teste não mostra o status): `definir-senha` fica fora do `limitado` e, quando a senha do administrador precisa ser recriada, a 6ª chamada passa do limite |
+| `classificacao-real` (apareceu no log, fora da lista pedida) | isolado: 2 passed, 1 failed | a tela mostrou "Aluno 5" e o teste esperava 3, a contagem da API de ontem a amanhã. Pela leitura, a tela usa outro período e o banco local tem dados acumulados |
+
+### Outros e2e que rodei, porque o `Toaster` é global
+
+`npm --prefix web run e2e -- ux.spec rodape-do-chat --grep-invert "em todas as telas|campos de 16 px"`: `53 passed`, `4 failed` (4,6 min). As 4 falham **igual no build de `b043ab1`**, com a mesma mensagem:
+
+| Falha em `ux.spec.ts` | Mensagem |
+|---|---|
+| `:115` "alvos de 44 px com ponteiro grosso a 1024" | espera "Sua instituição" (`simulada.ts:226`, a preparação "Raiz") |
+| `:975` diálogo "Usuários Novo" | "o corpo rola": esperado > 609, veio 609 |
+| `:1067` "Baixar modelo" | o CSV agora tem `;turno;modalidade` |
+| `:1202` "no máximo 4 tamanhos de texto" | `h1` de Instituições com 28 px |
+
+"campos de 16 px", que falhou no log de quem construiu, usa o mesmo percurso e não foi repetido. Os e2e fora do editor que medem avisos ou `scroll-padding` passam: `ux.spec.ts:490` (aviso), `rodape-do-chat` C3 (aviso acima do rodapé do chat) e o C6 de `guidelines.spec.ts:113` (`scroll-padding` com a barra de abas).
+
+## Achados anteriores
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| W-B edição durante o salvar marcada como salva | **Resolvido** | `EdicaoDoFluxo.tsx:122-130`; teste em `paginaDoFluxo.test.tsx:308`; S1 a S4 |
+| N-4 D2 sobre a busca do semestre | **Resolvido** | `design.md:42` |
+| S-8 aviso cobre "Publicar" | **Resolvido** (D9) | tabela do rodapé; F1, F3, F4 |
+| S-9 foco atrás do rodapé | **Resolvido** (D9) | `editor-fluxo.spec.ts:167`; F2 |
+| W-4 "Dimensões" sem requisito nem "n/a" | **Aberto** | `proposal.md` não mudou |
+| S-3, S-4, S-5, S-6 | **Abertos**, não medidos de novo | os arquivos citados não mudaram em `38cd11b..HEAD` |
+| S-7 `tsc` literal | **Aberto** (anterior à change) | exit 1 |
+
+## Achados abertos
+
+### CRITICAL
+
+Nenhum.
+
+### WARNING
+
+- **W-4. Três linhas de "Dimensões" sem requisito nem "n/a".** `proposal.md:46` (Falha parcial), `:48` (Autorização), `:49` (Concorrência). Detalhes na terceira passada, abaixo.
+- **W-C (novo). Nada testa que sair do editor desfaz a reserva global.** `web/src/administracao/fluxos/BarraDoEditor.tsx:47-50`; D9 diz "Fora dessa tela a variável não existe e nada muda". Sem a limpeza (F6), todos os testes seguem verdes, e todas as telas seguintes herdariam o `scroll-padding` e a posição dos avisos do editor. O código atual está correto. Recomendação: no teste do rodapé, navegar para fora do editor e conferir que o `style` da raiz não tem `--base-ocupada` nem `scroll-padding-bottom`.
+
+### SUGGESTION
+
+- **S-10 (anterior à change). Edição feita enquanto "Publicar" ou "Descartar rascunho" está em andamento some sem perguntar.** `EdicaoDoFluxo.tsx:131-132` (iguais em `b043ab1`). Reproduzido. Exige rede lenta. A correção desta passada cobre só o salvar.
+- **S-11. "textos Cadastros" perto do limite de 5 s.** `web/src/administracao/cadastros/textos.test.tsx:173`, teste que a change aumentou. Leva 3,6 s sozinho; estourou o limite uma vez quando rodei a suíte web com a suíte .NET em paralelo (condição que eu criei). Sozinha, a suíte passou.
+- **S-3.** Foco no `body` depois de "Sair do teste" e de "Remover caminho".
+- **S-4.** O painel compara a ordem dos valores: desmarcar e marcar de novo faz perguntar se descarta.
+- **S-5.** "turma" x "semestre" no nome da liderança (`comum.tsx:17`).
+- **S-6.** Textos do `proposal.md` (`:13`, `:16`).
+- **S-7.** O comando `tsc` literal sai 1.
+
+## Depende do dono do projeto
+
+- Completar as três linhas de "Dimensões" antes do archive, ou aceitar como está.
+- Decidir se W-C ganha teste antes do archive.
+- Os e2e quebrados fora desta change (tabela acima) pedem ajuste próprio.
+
+## O que não foi verificado
+
+- Teclado virtual em aparelho, área segura de iPhone (`env(safe-area-inset-bottom)`), leitor de tela, Safari no iOS e outros navegadores que não o Chromium.
+- MCP `playwright`.
+- A suíte e2e inteira: rodei os arquivos citados nesta seção.
+- As telas que os percursos de `ux.spec.ts` e `arranjo.spec.ts` não alcançam, porque param em "Raiz" (acima).
+- Dois gestores ao mesmo tempo (ver W-4).
+
+Os e2e reais deixaram dados fictícios nas instituições `demo` e `e2e` do banco local.
+
+## Veredito
+
+**PASS.** 19 tarefas PASS (6.1, 6.2 e 6.3 com os desvios registrados). 0 CRITICAL, 2 WARNING (W-4 e W-C) e SUGGESTION abertos.
+
+---
+
 # Verificação: editor-de-fluxos-minimalista (terceira passada)
 
 Verificador independente (AGENTS.md, passo 4 do fluxo OpenSpec). Não escrevi o código. Tudo abaixo foi rodado por mim em 07/12/2026, na `main`, em `38cd11b`. Este relatório substitui o da segunda passada (feita em `15797fe`).
