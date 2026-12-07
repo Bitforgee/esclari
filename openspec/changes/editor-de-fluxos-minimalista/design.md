@@ -39,7 +39,7 @@ Alternativas rejeitadas:
 ### D2. Escolha múltipla pesquisável sem `cmdk`
 É um componente `EscolhaMultipla` na fatia, feito com `Popover`: um gatilho que mostra os valores escolhidos separados por vírgula e a contagem, e por dentro um `input type="search"` e uma lista `role="listbox" aria-multiselectable="true"` de `role="option"` com `aria-selected`. Setas movem o foco, Enter e espaço marcam, Esc fecha.
 
-A busca normaliza acentos e caixa (`normalize('NFD')` sem marcas, `toLocaleLowerCase('pt-BR')`). Semestre, turno e modalidade usam o mesmo componente sem a busca, que só aparece com mais de 8 opções.
+A busca normaliza acentos e caixa (`normalize('NFD')` sem marcas, `toLocaleLowerCase('pt-BR')`). O mesmo componente serve a semestre, turno e modalidade. A busca só aparece com mais de 8 opções: semestre, com 12, tem busca; turno e modalidade não.
 
 Alternativa rejeitada: **adicionar `cmdk` + shadcn `command`.** É dependência nova para um único uso, e a regra de `web/src/ui/` (só ele importa bibliotecas de UI) obrigaria a passar o componente por lá.
 
@@ -74,6 +74,9 @@ Alternativas rejeitadas:
 Cada envio do teste recebe um número. Fechar o diálogo, sair do teste ou editar um caminho avança o número, e a resposta com número antigo é descartada. Assim uma resposta atrasada não reativa o teste, não fecha o diálogo reaberto nem troca o resultado novo (decisão tomada em 07/12/2026 pela opção recomendada, a pedido do usuário, depois do achado N-2 da verificação).
 
 Alternativa rejeitada: mostrar o resultado mesmo com o diálogo fechado. O gestor fechou para desistir, e a faixa apareceria sozinha mais tarde.
+
+### D9. O rodapé fixo reserva o próprio espaço
+Enquanto o rodapé com "Salvar rascunho" e "Publicar" está fixo, a raiz do documento guarda em `--base-ocupada` a altura da barra de abas somada à do rodapé. Os avisos (`Toaster`) sobem essa altura e o `scroll-padding-bottom` a considera, para o foco do teclado não parar atrás do rodapé. Fora dessa tela a variável não existe e nada muda.
 
 ## Landing
 
