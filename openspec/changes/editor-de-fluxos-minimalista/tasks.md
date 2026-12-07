@@ -41,7 +41,7 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
 ## 4. Web: painel do caminho
 
 - [x] 4.1 Tocar na linha 2 abre um `dialog` de nome "Caminho 2", com os grupos "Quem entra" e "Etapas" e os botões "Concluir" e "Remover caminho". Abaixo de 768 px, o painel ocupa a tela inteira. "Concluir" aplica as alterações e deixa o estado "Alterações não salvas". Fechar com alterações pergunta "Descartar as alterações deste caminho?": confirmar mantém a linha como estava, cancelar volta ao painel. Prova: testes novos em `paginaDoFluxo.test.tsx` passam.
-- [x] 4.2 `EscolhaMultipla`:
+- [ ] 4.2 `EscolhaMultipla`:
   - o gatilho mostra os valores separados por vírgula e a contagem;
   - a busca acha "Farmácia" com "farm" e com "FARMACIA";
   - setas, Enter e espaço marcam, e Esc fecha devolvendo o foco ao gatilho;
@@ -82,7 +82,7 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
   - `npm --prefix web run build` sai 0;
   - nenhum componente de `web/src/administracao/fluxos/` passa de 200 linhas (AD-086). Prova: `wc -l` na pasta.
 - [x] 6.2 E2E: `editor-fluxo.spec.ts` e `editor-fluxo-celular.spec.ts`, atualizados para linha, painel e Testar, passam contra :8080 (`docker compose up -d --build`, `npm --prefix web run e2e:preparar`, `npm --prefix web run e2e -- editor-fluxo`).
-- [x] 6.3 Conferência no navegador (MCP `playwright`) em 1440×900, 360×780 e 844×390:
+- [ ] 6.3 Conferência no navegador (MCP `playwright`) em 1440×900, 360×780 e 844×390:
   - sem rolagem horizontal;
   - "Concluir" visível no painel em tela inteira;
   - campo com foco visível com o teclado aberto;
