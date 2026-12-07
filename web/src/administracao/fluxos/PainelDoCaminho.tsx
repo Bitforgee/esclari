@@ -12,7 +12,7 @@ type PropsDoGrupo = { caminho: CaminhoEditavel; erros: string[]; padrao: boolean
 
 function QuemEntra({ caminho, erros, padrao, cursos, editar }: PropsDoGrupo) {
   return (
-    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
       <legend className="p-0 text-sm font-semibold">Quem entra</legend>
       <p className="m-0 text-xs text-muted-foreground">{padrao ? 'Quem não entrar em nenhum caminho acima.' : 'O aluno precisa combinar com todas as condições.'}</p>
       {erros.map((e) => (
@@ -62,7 +62,7 @@ export function PainelDoCaminho({ n, caminho, caminhos, setores, cursos, origem,
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4">
           <QuemEntra caminho={copia} erros={errosDoCaminho(caminhos, copia)} padrao={padrao} cursos={cursos} editar={editar} />
-          <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
             <legend className="p-0 text-sm font-semibold">Etapas</legend>
             <p className="m-0 text-xs text-muted-foreground">Sem resposta no prazo, o chamado passa para a etapa seguinte.</p>
             <ListaDeEtapas caminho={copia} setores={setores} editar={editar} />

@@ -692,6 +692,15 @@ describe('painel do caminho', () => {
     expect(painel.getByLabelText('Prazo da etapa 1 (horas)')).toHaveValue(36)
   })
 
+  it('um prazo salvo fora da lista abre como Personalizado', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('TURNO', 'NOTURNO')], [etapa('SETOR', 2, 36), etapa('COORDENACAO_CURSO')]), demais]))
+
+    const painel = await abrirPainel(e, 1)
+
+    expect(within(painel.getByLabelText('Prazo da etapa 1')).getByRole('option', { selected: true })).toHaveTextContent('Personalizado (36 h)')
+    expect(painel.getByLabelText('Prazo da etapa 1 (horas)')).toHaveValue(36)
+  })
+
   it('Prazo fora do limite', async () => {
     const { e } = await abrirOito()
     const painel = await abrirPainel(e, 1)

@@ -19,7 +19,7 @@ function versaoParaTestar(fluxo: Fluxo, alterado: boolean, salvo: boolean) {
 }
 
 type Entrada = { fluxo: Fluxo; caminhos: Caminhos; alterado: boolean; salvo: boolean }
-type Pedido = { aluno: AlunoTestado; enviados: Caminhos }
+type Pedido = { aluno: AlunoTestado; numero: number }
 
 export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [cursoId, setCursoId] = useState('')
@@ -29,14 +29,13 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [faltou, setFaltou] = useState(false)
   const [aberto, setAberto] = useState(false)
   const [teste, setTeste] = useState<Teste>()
-  const atuais = useRef(caminhos)
-  atuais.current = caminhos
+  const vale = useRef(0)
   const origem = useRef<HTMLElement>(null)
   const versao = versaoParaTestar(fluxo, alterado, salvo)
   const simular = useMutation({
-    mutationFn: ({ aluno, enviados }: Pedido) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(enviados) : {}) }),
-    onSuccess: (resultado, { aluno, enviados }) => {
-      if (enviados !== atuais.current) return
+    mutationFn: ({ aluno }: Pedido) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(caminhos) : {}) }),
+    onSuccess: (resultado, { aluno, numero }) => {
+      if (numero !== vale.current) return
       setTeste({ aluno, resultado })
       setAberto(false)
     },
@@ -44,7 +43,7 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const escolhido = !!cursoId && !!semestre
   const pedir = () => {
     if (!escolhido) return setFaltou(true)
-    simular.mutate({ enviados: caminhos, aluno: { cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null } })
+    simular.mutate({ numero: ++vale.current, aluno: { cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null } })
   }
   const abrir = (de: HTMLElement) => {
     origem.current = de
@@ -52,9 +51,17 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
     setFaltou(false)
     setAberto(true)
   }
+  const fechar = () => {
+    vale.current++
+    setAberto(false)
+  }
+  const sair = () => {
+    vale.current++
+    setTeste(undefined)
+  }
   return {
     cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade,
-    versao, aberto, abrir, fechar: () => setAberto(false), voltarFoco: () => origem.current?.focus(), pedir, teste, sair: () => setTeste(undefined),
+    versao, aberto, abrir, fechar, voltarFoco: () => origem.current?.focus(), pedir, teste, sair,
     dica: faltou && !escolhido, pendente: simular.isPending, erro: simular.error,
   }
 }

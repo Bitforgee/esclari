@@ -13,7 +13,7 @@ export function PrazoDaEtapa({ n, etapa, alterar }: Props) {
   const escolher = (valor: string) => alterar(valor === Personalizado ? { personalizado: true } : { prazoHoras: valor, personalizado: undefined })
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex gap-2 [&>[data-slot=native-select-wrapper]]:flex-1">
+      <div className="flex flex-wrap gap-2 [&>[data-slot=native-select-wrapper]]:flex-1 [&>[data-slot=native-select-wrapper]]:basis-52">
         <NativeSelect aria-label={`Prazo da etapa ${n}`} className="w-full" value={personalizado ? Personalizado : etapa.prazoHoras} onChange={(e) => escolher(e.target.value)}>
           <option value="">Sem prazo</option>
           {PrazosFixos.map((horas) => (

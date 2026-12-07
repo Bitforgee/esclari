@@ -225,6 +225,104 @@ describe('resultado do teste na lista', () => {
     expect(editor.queryByText('Este aluno entra aqui')).not.toBeInTheDocument()
   })
 
+  const retidas = async (...respostas: unknown[]) => {
+    const responder: (() => void)[] = []
+    let n = 0
+    const montada = await tela(() => {
+      const resposta = respostas[n++]
+      return new Promise((r) => responder.push(() => r([200, resposta])))
+    })
+    return { ...montada, responder }
+  }
+  const chegar = (responder: () => void) =>
+    act(async () => {
+      responder()
+      await new Promise((r) => setTimeout(r, 50))
+    })
+  const enviar = async (editor: Editor, a: Aluno = aluno) => {
+    await userEvent.click(botao(editor))
+    const d = await dialogo()
+    await preencher(d, a)
+    await userEvent.click(d.getByRole('button', { name: 'Testar' }))
+  }
+  const fechar = async () => {
+    await userEvent.keyboard('{Escape}')
+    await semDialogo()
+  }
+  const outro: Aluno = { curso: 'Direito', semestre: '3º semestre' }
+
+  it('Fechar o diálogo durante o envio', async () => {
+    const { editor, responder } = await retidas(noPrimeiro)
+    await enviar(editor)
+    await fechar()
+
+    await chegar(responder[0])
+
+    expect(editor.queryByText(/^Testando:/)).not.toBeInTheDocument()
+    expect(editor.queryByText('Este aluno entra aqui')).not.toBeInTheDocument()
+  })
+
+  it('depois de Sair do teste a resposta atrasada não traz a faixa de volta', async () => {
+    const { editor, responder } = await retidas(noPrimeiro, noPrimeiro)
+    await enviar(editor)
+    await chegar(responder[0])
+    await userEvent.click(editor.getByRole('button', { name: 'Alterar' }))
+    await userEvent.click((await dialogo()).getByRole('button', { name: 'Testar' }))
+    await fechar()
+    await userEvent.click(editor.getByRole('button', { name: 'Sair do teste' }))
+
+    await chegar(responder[1])
+
+    expect(editor.queryByText(/^Testando:/)).not.toBeInTheDocument()
+  })
+
+  it('a resposta antiga não fecha o diálogo reaberto', async () => {
+    const { editor, responder } = await retidas(noPrimeiro)
+    await enviar(editor)
+    await fechar()
+    await userEvent.click(botao(editor))
+    await dialogo()
+
+    await chegar(responder[0])
+
+    expect(screen.getByRole('dialog', { name: 'Testar um aluno' })).toBeInTheDocument()
+    expect(editor.queryByText(/^Testando:/)).not.toBeInTheDocument()
+  })
+
+  it('com respostas fora de ordem vale o pedido mais novo', async () => {
+    const { editor, responder } = await retidas(noTerceiro, noPrimeiro)
+    await enviar(editor)
+    await fechar()
+    await enviar(editor, outro)
+
+    await chegar(responder[1])
+    await chegar(responder[0])
+
+    expect(editor.getByText(/^Testando: Direito, 3º semestre/)).toBeInTheDocument()
+    expect(editor.queryByText(/^Testando: Enfermagem/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['mover', async (editor: Editor) => {
+      await userEvent.click(editor.getByRole('button', { name: 'Ações do caminho 2' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Mover para cima' }))
+    }],
+    ['remover', async (editor: Editor) => {
+      await userEvent.click(editor.getByRole('button', { name: 'Ações do caminho 2' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Remover caminho' }))
+    }],
+    ['adicionar', async (editor: Editor) => userEvent.click(editor.getByRole('button', { name: 'Adicionar caminho' }))],
+  ])('%s um caminho encerra o teste', async (_, mexer) => {
+    const { editor } = await tela(() => [200, noTerceiro], 8)
+    await testar(editor)
+    expect(editor.getByText(/^Testando:/)).toBeInTheDocument()
+
+    await mexer(editor)
+
+    await waitFor(() => expect(editor.queryByText(/^Testando:/)).not.toBeInTheDocument())
+    expect(editor.queryByText('Este aluno entra aqui')).not.toBeInTheDocument()
+  })
+
   it('fechar o diálogo devolve o foco a quem abriu', async () => {
     const { editor } = await tela()
     await userEvent.click(botao(editor))
