@@ -1,3 +1,124 @@
+# Verificação: editor-de-fluxos-minimalista (sexta passada)
+
+Verificador independente (AGENTS.md, passo 4). Não escrevi o código. Tudo nesta seção foi rodado por mim em 07/12/2026, na `main`, em `5981077`. A quinta passada (em `ed89170`) e as anteriores ficam abaixo, sem alteração, como histórico.
+
+- Faixa verificada: `b043ab1..5981077`. Falhas e exploração concentradas nas correções de `8e52a50..5981077` (W-D e W-E).
+- API: `git diff --stat c6f5a02 HEAD -- Esclari.Api Esclari.Api.Tests` sai vazio.
+- Docker: subi a `api` só com o override do modelo falso; `docker compose exec -T api sh -c 'echo $Llm__BaseUrl'` mostrou `http://host.docker.internal:8090` antes dos e2e (nas duas vezes). Ao final, `docker compose stop api docling`.
+- Sem mudança de código nem commit. Falhas restauradas e specs temporárias apagadas; `git status --short` saiu vazio antes de gravar este relatório.
+
+## Veredito
+
+**PASS.** 19 tarefas PASS (6.1, 6.2 e 6.3 com os desvios registrados). 0 CRITICAL, 0 WARNING, 6 SUGGESTION (S-5 e S-12 a S-16). **W-D resolvido. W-E resolvido.**
+
+## W-D e W-E
+
+**W-D: resolvido** (`web/src/administracao/fluxos/EdicaoDoFluxo.tsx:133-149`). Depois de "Continuar editando", a tela não diz mais "Rascunho salvo" nem liga "Publicar". Teste: `paginaDoFluxo.test.tsx:344-397`, que fica vermelho com I1 a I4.
+
+| Depois de "Continuar editando" | Publicar | Descartar |
+|---|---|---|
+| Painel alterado e depois descartado | "Publicado v2", "Publicar" desligado, "Testar" envia `VIGENTE`, "Voltar" sai direto | "Alterações não salvas", "Publicar" desligado, "Testar" envia `EDICAO`, "Voltar" pergunta |
+| Painel concluído | "Alterações não salvas", `EDICAO`, "Voltar" pergunta | igual |
+| "Salvar rascunho" e "Publicar" de novo | funciona | funciona |
+| Fluxo sem versão publicada | "Publicado v1", `VIGENTE` | "Alterações não salvas", `EDICAO` |
+
+- "Descartar rascunho" do menu fica desligado depois da releitura dos fluxos.
+- Sem edição, os dois saem direto. Com erro (409), não perguntam, o estado continua "Rascunho salvo", `RASCUNHO`, "Publicar" ligado.
+- Com a confirmação "Descartar as alterações deste caminho?" já aberta quando a resposta chega, a pergunta abre por cima e tudo continua utilizável.
+- Como conferi: sonda temporária no Vitest (14 cenários), Chromium em 1440x900, 360x780 e 844x390 com respostas simuladas (12 cenários) e Chromium contra a **API real** (2 cenários: `POST /publicar 201 | POST /simular VIGENTE 200 | PUT /rascunho 200 | POST /publicar 201` e `DELETE /rascunho 204 | POST /simular EDICAO 200 | PUT /rascunho 200 | POST /publicar 201`).
+
+**W-E: resolvido** (`ListaDeCaminhos.tsx:25`). Teste: `web/e2e/editor-fluxo.spec.ts:232`, que fica vermelho com E1 e E3.
+
+| Tela | Depois de cada uma das 9 adições |
+|---|---|
+| 1440x900, mouse | botão visível; só rola a partir da 7ª, quando ele sairia da janela |
+| 700x600, mouse e teclado | botão em 422-466, rodapé em 482 |
+| 360x780, toque | botão em 602-646, rodapé em 662 |
+| 844x390, toque, rodapé fixo | botão em 226-270, rodapé em 280; o caminho novo aparece acima |
+
+Nenhum outro elemento rolou além do documento. Mover, concluir e remover não mexem na rolagem (em 844x390: `scroll antes=134 depois=134`) nem no foco esperado.
+
+## Achados abertos
+
+CRITICAL: nenhum. WARNING: nenhum.
+
+- **S-13 (novo; da change).** Logo depois de adicionar o 10º caminho, os últimos 4 px de "O fluxo já tem 10 caminhos, o máximo permitido." (`ListaDeCaminhos.tsx:69`) ficam atrás do rodapé (700x600: texto 470-486, rodapé 482; 360x780: 650-666 e 662; 844x390: 268-284 e 280) ou fora da janela (1440x900: 888-904 em 900). A rolagem de `:25` mira só o botão. Rolando até o fim, o texto fica inteiro à vista (700x600: 447-463; 360x780: 627-643; 844x390: 254-270; 1440x900: 860-876). O rodapé fixo veio com a change; a correção do W-E reduziu o problema, não o criou.
+- **S-14 (anterior à change).** Com teclado, ao adicionar o 10º caminho o botão se desliga e o foco vai para o `body` (`ListaDeCaminhos.tsx:65`). Em `b043ab1` o botão já usava `disabled={cheio}`. Shift+Tab volta à linha "Caminho 10".
+- **S-12 (da change; deixado de fora de propósito).** "Remover condição" (`EditorDeCondicoes.tsx:34`) e "Remover etapa" (`ListaDeEtapas.tsx:83`) deixam o foco no diálogo. Não conferi de novo; esses arquivos não mudaram desde a quinta passada.
+- **S-5 (da change; deixado de fora de propósito).** `web/src/administracao/comum.tsx:17` e `Esclari.Api/Dados/Fluxos/Fluxo.cs:44` dizem "liderança do semestre"; o editor diz "Liderança da turma" (`caminhos.ts:14`). Os dois primeiros textos já existiam; a diferença nasceu com a change.
+- **S-15 (novo; criado por estas correções).** A correção do W-E só tem cobertura e2e (o jsdom não tem `scrollIntoView`, e `npm test` continua verde sem a linha), e nenhum teste falha se a rolagem passar a acontecer em qualquer mudança da lista (E2). O código atual está certo: rola só ao adicionar (`ListaDeCaminhos.tsx:25`).
+- **S-16 (novo; criado por estas correções).** `design.md:84` diz que, depois de publicar, "Testar" usa a versão vigente. Isso vale sem alteração na tela; com caminho concluído, vai `EDICAO`, como pede `spec.md:59` e como o teste exige. Recomendação: acrescentar "sem alteração na tela" à frase do D10.
+
+## Linha de base
+
+| Comando | Saída |
+|---|---|
+| `dotnet build Esclari.slnx -v q -nologo` | `0 Aviso(s)`, `0 Erro(s)`, exit 0 (incremental) |
+| o mesmo com `--no-incremental` | `20 Aviso(s)`, `0 Erro(s)`, exit 0; CA1502 não disparou |
+| `dotnet test Esclari.Api.Tests --no-build -v q --nologo` | `Aprovado!  – Com falha: 0, Aprovado: 1739, Ignorado: 0, Total: 1739, Duração: 4 m 22 s`, exit 0 |
+| `npm --prefix web exec tsc -- --noEmit` (literal de `tasks.md`) | imprime a ajuda do `tsc 6.0.3` e sai **1** |
+| `cd web && npx tsc --noEmit` (usado no lugar; é o de `AGENTS.md`) | sem saída, exit 0 |
+| `npm --prefix web test` | `Test Files 156 passed (156)`, `Tests 1441 passed (1441)`, exit 0, nenhum pulado |
+| `npm --prefix web run build` | `precache 25 entries`, `files generated`, exit 0 |
+| `openspec validate editor-de-fluxos-minimalista` | `Change 'editor-de-fluxos-minimalista' is valid`, exit 0 |
+
+## Resultado por tarefa
+
+| Tarefa | Resultado | Prova rodada e saída |
+|---|---|---|
+| 1.1 `AtributoQueFalha` | PASS | `--filter FluxoRoteamentoTests`: 15/15, exit 0 |
+| 2.1 Mapeamento compartilhado | PASS | `--filter "FluxoAdminTests\|FluxoValidacaoDominioTests"`: 70/70, exit 0 |
+| 2.2 `EDICAO` não grava | PASS | `--filter FluxoSimulacaoTests`: 13/13, exit 0 |
+| 2.3 Recusas e `RASCUNHO` ignora o corpo | PASS | mesmo comando: 13/13 |
+| 2.4 `caminhos` na resposta | PASS | mesmo comando: 13/13 |
+| 2.5 Build e suíte | PASS | build exit 0; 1739/1739, 0 ignorados |
+| 3.1 `cadeiaDoCaminho` | PASS | `npm --prefix web test -- caminhos`: 30 aprovados, exit 0 |
+| 3.2 Lista de linhas | PASS | `-- paginaDoFluxo`: 57; `-- guidelinesFluxo`: 5 |
+| 3.3 Menu e adicionar | PASS | `-- paginaDoFluxo`: 57 |
+| 4.1 Painel | PASS | `-- paginaDoFluxo`: 57 |
+| 4.2 `EscolhaMultipla` | PASS | `-- escolhaMultipla`: 12 |
+| 4.3 Etapas e prazo | PASS | `-- paginaDoFluxo`: 57 |
+| 4.4 Salvar, publicar, sair | PASS | `-- barraDoEditor`: 10; `-- paginaDoFluxo`: 57; nenhuma asserção enfraquecida em `8e52a50..HEAD` |
+| 5.1 Diálogo Testar | PASS | `-- guidelinesSimulador`: 32, com os três casos de `versao` |
+| 5.2 Resultado na lista | PASS | mesmo arquivo: 32 |
+| 6.1 Web inteiro | PASS, com desvio | `tsc` pelo comando equivalente; 1441/1441; build exit 0; `wc -l`: maior componente `EdicaoDoFluxo.tsx` com 191 linhas |
+| 6.2 E2E | PASS, com desvio | no lugar de `docker compose up -d --build`, o `up -d --build api` com o override do modelo falso. `e2e:preparar`: `ja existe demo`, `ja existe e2e`, exit 0. `npm --prefix web run e2e -- editor-fluxo`: `28 passed`, exit 0. Extra: `fluxos.spec` e `fluxos-real`: `9 passed` |
+| 6.3 Navegador | PASS, com desvio | MCP `playwright` indisponível; usei o Playwright do projeto (e2e e sondas temporárias). Sem capturas novas; valem as de [capturas/](capturas/) |
+| 6.4 Validação | PASS | `openspec validate`: válida, exit 0 |
+
+## Falhas injetadas
+
+Cada uma: troca de um trecho, testes, `git checkout` do arquivo, `git status --short` vazio.
+
+| Id | Injeção | Resultado |
+|---|---|---|
+| I1 | `publicar` sem `setSalvo(false)` | vermelho: "enquanto publica, quem altera o painel…" ("Rascunho salvo" na tela) |
+| I2 | `descartar` sem `setAlterado(true)` | vermelho: "enquanto descarta, quem altera o painel…" (`expected 'VIGENTE' to be 'EDICAO'`) |
+| I3 | `descartar` sem `setSalvo(false)` | vermelho: o mesmo caso |
+| I4 | `publicar` marcando também `setAlterado(true)` | vermelho: "enquanto publica, quem altera o painel…" (`expected 'EDICAO' to be 'VIGENTE'`) |
+| E1 | sem o `scrollIntoView` | vermelho no e2e (`adição 2: botão acima do rodapé`, `<= 482.5`, recebido 525); `paginaDoFluxo` verde, 57/57 |
+| E3 | rola a lista em vez do botão | vermelho no e2e (recebido 518) |
+| E2 | rola em qualquer mudança da lista, não só ao adicionar | **nada fica vermelho** (28 e2e e 57 testes verdes); ver S-15 |
+
+E1 a E3 rodaram no servidor do Vite, com rodada de controle verde antes (`14 passed`) e depois de restaurar. Domínio e API não mudaram desde a quinta passada, que injetou falha nas duas áreas (D1 e A1); não repeti.
+
+## Spec, plano e "Dimensões"
+
+- Os cenários do delta continuam com teste, e as suítes passaram. Não houve mudança em `proposal.md`, `tasks.md` nem no delta desde `8e52a50`, então vale a conferência de "Dimensões" e dos casos de borda da quinta passada.
+- `design.md` ganhou uma frase em D10. O comportamento descrito confere com o código (com a ressalva do S-16) e tem teste; o delta não tem cenário próprio para o que vem depois de "Continuar editando", que decorre de `spec.md:59`.
+
+## O que não foi verificado
+
+- Teclado virtual em aparelho, área segura de iPhone, leitor de tela, Safari no iOS e outros navegadores que não o Chromium.
+- MCP `playwright`.
+- A suíte e2e inteira e os e2e que já falhavam fora da change.
+- Releitura dos fluxos falhando logo depois de publicar ou descartar (a tela ficaria com os dados antigos).
+- Dois gestores ao mesmo tempo (limitação aceita no AD-100).
+
+Os e2e e a sonda contra a API real deixaram dados fictícios na instituição `e2e` do banco local.
+
+---
+
 # Verificação: editor-de-fluxos-minimalista (quinta passada)
 
 Verificador independente (AGENTS.md, passo 4 do fluxo OpenSpec). Não escrevi o código. Tudo nesta seção foi rodado por mim em 07/12/2026, na `main`, em `ed89170`. A quarta passada (em `c6f5a02`) e as anteriores ficam abaixo, sem alteração, como histórico.
