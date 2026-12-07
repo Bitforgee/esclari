@@ -26,8 +26,13 @@ public static class RoteamentoDeFluxo
     public static CaminhoFluxo Caminho(VersaoFluxo versao, Aluno aluno) =>
         versao.Caminhos.OrderBy(c => c.Ordem).FirstOrDefault(c => !c.Padrao && Casa(c, aluno)) ?? versao.CaminhoPadrao;
 
-    public static bool Casa(CaminhoFluxo caminho, Aluno aluno) =>
-        caminho.ValoresPorAtributo().All(g => ValorDoAluno(g.Key, aluno) is { } valor && g.Contains(valor));
+    public static bool Casa(CaminhoFluxo caminho, Aluno aluno) => AtributoQueFalha(caminho, aluno) is null;
+
+    public static string? AtributoQueFalha(CaminhoFluxo caminho, Aluno aluno)
+    {
+        var marcados = caminho.ValoresPorAtributo().ToDictionary(g => g.Key);
+        return CondicaoCaminho.Atributos.FirstOrDefault(a => marcados.TryGetValue(a, out var valores) && !(ValorDoAluno(a, aluno) is { } valor && valores.Contains(valor)));
+    }
 
     static string? ValorDoAluno(string atributo, Aluno aluno) => atributo switch
     {

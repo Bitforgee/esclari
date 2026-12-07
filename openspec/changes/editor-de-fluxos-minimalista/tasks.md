@@ -4,7 +4,7 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
 
 ## 1. Domínio: atributo que falha
 
-- [ ] 1.1 `RoteamentoDeFluxo.AtributoQueFalha` devolve o primeiro atributo que não casa, na ordem curso, semestre, turno e modalidade. Devolve `null` quando o caminho casa. `Casa` passa a ser `AtributoQueFalha(...) is null`. Testes unitários em `FluxoRoteamentoTests` cobrem:
+- [x] 1.1 `RoteamentoDeFluxo.AtributoQueFalha` devolve o primeiro atributo que não casa, na ordem curso, semestre, turno e modalidade. Devolve `null` quando o caminho casa. `Casa` passa a ser `AtributoQueFalha(...) is null`. Testes unitários em `FluxoRoteamentoTests` cobrem:
   - curso de outro valor → `"CURSO"`;
   - curso e turno falhando → `"CURSO"`;
   - aluno sem turno com condição de turno → `"TURNO"`;

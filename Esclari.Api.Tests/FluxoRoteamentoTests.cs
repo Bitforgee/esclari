@@ -57,6 +57,55 @@ public class FluxoRoteamentoTests(EsclariFactory f) : IClassFixture<EsclariFacto
             Caminho([], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)));
     }
 
+    static CaminhoFluxo PrimeiroCaminho(params CondicaoCaminho.Dados[] condicoes)
+    {
+        var fluxo = Dados.Fluxos.Fluxo.Criar(1);
+        var etapas = new[] { new EtapaFluxo.Dados(DestinosEtapa.CoordenacaoCurso, null, null) };
+        fluxo.SalvarRascunho([new CaminhoFluxo.Dados(condicoes, etapas), Dados.Fluxos.Fluxo.CaminhoPadrao(etapas)]);
+        return fluxo.Rascunho!.Caminhos[0];
+    }
+
+    static CondicaoCaminho.Dados Condicao(string atributo, params string[] valores) => new(atributo, valores);
+
+    static readonly RoteamentoDeFluxo.Aluno DeEnfermagem = new(7, 2, "MATUTINO", "PRESENCIAL");
+
+    [Fact]
+    public void Curso_de_outro_valor_falha_no_curso() =>
+        Assert.Equal("CURSO", RoteamentoDeFluxo.AtributoQueFalha(PrimeiroCaminho(Condicao(CondicaoCaminho.Curso, "8")), DeEnfermagem));
+
+    [Fact]
+    public void Curso_e_turno_falhando_informa_o_curso()
+    {
+        var caminho = PrimeiroCaminho(Condicao(CondicaoCaminho.Turno, "NOTURNO"), Condicao(CondicaoCaminho.Curso, "8"));
+
+        Assert.Equal("CURSO", RoteamentoDeFluxo.AtributoQueFalha(caminho, DeEnfermagem));
+    }
+
+    [Fact]
+    public void Semestre_falha_antes_de_turno_e_modalidade()
+    {
+        var caminho = PrimeiroCaminho(Condicao(CondicaoCaminho.Modalidade, "EAD"), Condicao(CondicaoCaminho.Turno, "NOTURNO"), Condicao(CondicaoCaminho.Semestre, "5"), Condicao(CondicaoCaminho.Curso, "7"));
+
+        Assert.Equal("SEMESTRE", RoteamentoDeFluxo.AtributoQueFalha(caminho, DeEnfermagem));
+    }
+
+    [Fact]
+    public void Aluno_sem_turno_falha_no_turno() =>
+        Assert.Equal("TURNO", RoteamentoDeFluxo.AtributoQueFalha(PrimeiroCaminho(Condicao(CondicaoCaminho.Turno, "NOTURNO")), DeEnfermagem with { Turno = null }));
+
+    [Fact]
+    public void Modalidade_fora_dos_marcados_falha_na_modalidade() =>
+        Assert.Equal("MODALIDADE", RoteamentoDeFluxo.AtributoQueFalha(PrimeiroCaminho(Condicao(CondicaoCaminho.Modalidade, "EAD", "SEMIPRESENCIAL")), DeEnfermagem));
+
+    [Fact]
+    public void Todas_as_condicoes_casando_nao_ha_atributo_que_falha()
+    {
+        var caminho = PrimeiroCaminho(Condicao(CondicaoCaminho.Curso, "7", "9"), Condicao(CondicaoCaminho.Semestre, "2"), Condicao(CondicaoCaminho.Turno, "MATUTINO"), Condicao(CondicaoCaminho.Modalidade, "PRESENCIAL"));
+
+        Assert.Null(RoteamentoDeFluxo.AtributoQueFalha(caminho, DeEnfermagem));
+        Assert.True(RoteamentoDeFluxo.Casa(caminho, DeEnfermagem));
+    }
+
     [Fact]
     public async Task Primeiro_caminho_que_casa_vence_e_senao_o_padrao()
     {
