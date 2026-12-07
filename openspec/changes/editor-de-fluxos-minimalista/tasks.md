@@ -16,15 +16,15 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
 ## 2. API: `/simular` com `EDICAO` e resultado por caminho
 
 - [x] 2.1 O mapeamento do corpo de `PUT /rascunho` para os dados do caminho vira um método compartilhado, usado por `SalvarRascunho` e por `SimularFluxo` (segundo uso). Prova: `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter "FluxoAdminTests|FluxoValidacaoDominioTests"` sai 0, sem mudar nenhuma asserção.
-- [ ] 2.2 `POST /simular` com `versao` `EDICAO` e dois caminhos válidos responde 200 com `caminho.ordem` correto. Depois disso, `GET /api/admin/fluxos` devolve o mesmo rascunho e o mesmo número de versões de antes. Prova: teste de integração novo em `FluxoSimulacaoTests` (`Simular_edicao_nao_grava_nada`) passa.
-- [ ] 2.3 `EDICAO` com 11 caminhos → 400, "Um fluxo tem até 10 caminhos.", campo `caminhos`. `versao` `PUBLICADA` → 400, "A versão deve ser RASCUNHO, VIGENTE ou EDICAO.", campo `versao`. `RASCUNHO` com `caminhos` no corpo ignora os caminhos e simula o rascunho salvo. Prova: três testes novos em `FluxoSimulacaoTests` passam.
-- [ ] 2.4 A resposta traz `caminhos`, com um item por caminho até o que vale, inclusive. Valores esperados:
+- [x] 2.2 `POST /simular` com `versao` `EDICAO` e dois caminhos válidos responde 200 com `caminho.ordem` correto. Depois disso, `GET /api/admin/fluxos` devolve o mesmo rascunho e o mesmo número de versões de antes. Prova: teste de integração novo em `FluxoSimulacaoTests` (`Simular_edicao_nao_grava_nada`) passa.
+- [x] 2.3 `EDICAO` com 11 caminhos → 400, "Um fluxo tem até 10 caminhos.", campo `caminhos`. `versao` `PUBLICADA` → 400, "A versão deve ser RASCUNHO, VIGENTE ou EDICAO.", campo `versao`. `RASCUNHO` com `caminhos` no corpo ignora os caminhos e simula o rascunho salvo. Prova: três testes novos em `FluxoSimulacaoTests` passam.
+- [x] 2.4 A resposta traz `caminhos`, com um item por caminho até o que vale, inclusive. Valores esperados:
   - aluno de Enfermagem, presencial, em fluxo "curso Direito" / "modalidade EAD" / caminho que casa → `[{1,false,"CURSO"},{2,false,"MODALIDADE"},{3,true,null}]`;
   - quando vale o padrão, o último item tem `casa` verdadeiro e `caminho.padrao` é verdadeiro;
   - `etapas`, `inicial` e `caminho` continuam iguais nos testes de simulação que já existem.
 
   Prova: `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter FluxoSimulacaoTests` sai 0.
-- [ ] 2.5 Build e suíte da API inteiros: `dotnet build Esclari.slnx -v q -nologo` sai 0 (CA1502 incluído) e `dotnet test Esclari.Api.Tests --no-build -v q --nologo` sai 0, com o mesmo total de antes mais os testes novos e nenhum pulado.
+- [x] 2.5 Build e suíte da API inteiros: `dotnet build Esclari.slnx -v q -nologo` sai 0 (CA1502 incluído) e `dotnet test Esclari.Api.Tests --no-build -v q --nologo` sai 0, com o mesmo total de antes mais os testes novos e nenhum pulado.
 
 ## 3. Web: lista de linhas
 

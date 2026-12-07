@@ -397,11 +397,11 @@ public class ArquiteturaTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             ["Setores"] = ["CriarSetor", "AlterarSetor", "ListarSetores", "SetorResposta", "ValidacaoDeSetor"],
             ["Usuarios"] = ["CriarUsuario", "AlterarUsuario", "DesativarUsuario", "ListarUsuarios", "UsuarioResposta", "ValidacaoDeUsuario", "CriarTipo", "AlterarTipo", "ApagarTipo", "ListarTipos", "TipoResposta", "ValidacaoDeTipo"],
             ["RespostasProntas"] = ["CriarRespostaPronta", "AlterarRespostaPronta", "ListarRespostasProntas", "RespostaProntaResposta"],
-            ["Fluxos"] = ["CriarFluxo", "SalvarRascunho", "DescartarRascunho", "PublicarFluxo", "SimularFluxo", "ListarFluxos", "FluxoResposta"],
+            ["Fluxos"] = ["CriarFluxo", "SalvarRascunho", "DescartarRascunho", "PublicarFluxo", "SimularFluxo", "ListarFluxos", "FluxoResposta", "ValidacaoDeFluxo"],
             ["Matriculas"] = ["ImportarMatriculas", "CsvMatriculas"],
             ["Integracoes"] = ["VerMoodle", "AlterarMoodle", "MoodleDados", "VerMcp", "CriarTokenMcp", "RevogarTokenMcp", "VerIa", "AlterarIa", "IaDados"],
             [""] = ["AdministracaoExtensoes", "ErrosDeAdmin"],
-        }, 50);
+        }, 51);
 
     [Fact]
     public void Mapa_de_Assistente() =>

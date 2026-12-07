@@ -34,6 +34,130 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
     async Task<int[]> Contagens(Mundo m) => await f.Db(m.I.Id, async db =>
         new[] { await db.Chamados.CountAsync(), await db.Fluxos.CountAsync(), await db.VersoesFluxo.CountAsync(), await db.CaminhosFluxo.CountAsync(), await db.EtapasFluxo.CountAsync() });
 
+    static object E(string destino, long? setorId = null, int? prazoHoras = null) => new { destino, setorId, prazoHoras };
+
+    static object C(object[] condicoes, params object[] etapas) => new { condicoes, etapas };
+
+    static object Quando(string atributo, params object[] valores) => new { atributo, valores = valores.Select(v => v.ToString()).ToArray() };
+
+    static Task<HttpResponseMessage> SimularCom(HttpClient admin, long fluxo, string versao, object[]? caminhos, long cursoId, int semestre = 2, string? turno = null, string? modalidade = null) =>
+        admin.PostAsJsonAsync($"/api/admin/fluxos/{fluxo}/simular", new { versao, cursoId, semestre, turno, modalidade, caminhos });
+
+    static async Task<string> Listado(HttpClient admin, long fluxo)
+    {
+        var lista = await (await admin.GetAsync("/api/admin/fluxos")).Json();
+        return lista.EnumerateArray().Single(x => x.GetProperty("id").GetInt64() == fluxo).GetRawText();
+    }
+
+    static async Task Recusa(HttpResponseMessage r, string campo, string mensagem)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var erros = (await r.Json()).GetProperty("errors");
+        Assert.True(erros.TryGetProperty(campo, out var doCampo), erros.GetRawText());
+        Assert.Equal(mensagem, doCampo[0].GetString());
+    }
+
+    static (int, bool, string?)[] Avaliados(JsonElement j) =>
+        [.. j.GetProperty("caminhos").EnumerateArray().Select(c => (c.GetProperty("ordem").GetInt32(), c.GetProperty("casa").GetBoolean(), c.GetProperty("falhou").GetString()))];
+
+    static (int, bool) Vale(JsonElement j) => (j.GetProperty("caminho").GetProperty("ordem").GetInt32(), j.GetProperty("caminho").GetProperty("padrao").GetBoolean());
+
+    [Fact]
+    public async Task Simular_edicao_nao_grava_nada()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+        var salvo = await m.Admin.PutAsJsonAsync($"/api/admin/fluxos/{fluxo.Id}/rascunho", new { caminhos = new[] { C([], E("COORDENACAO_CURSO")) } });
+        Assert.Equal(HttpStatusCode.OK, salvo.StatusCode);
+        var (antes, contagens) = (await Listado(m.Admin, fluxo.Id), await Contagens(m));
+        object[] edicao = [C([Quando("CURSO", m.Ads.Id)], E("SETOR", m.Financeiro.Id, 48), E("COORDENACAO_CURSO")), C([], E("SETOR", m.Biblioteca.Id))];
+
+        var daAds = await SimularCom(m.Admin, fluxo.Id, "EDICAO", edicao, m.Ads.Id);
+        var doDireito = await SimularCom(m.Admin, fluxo.Id, "EDICAO", edicao, m.Direito.Id);
+
+        Assert.Equal(HttpStatusCode.OK, daAds.StatusCode);
+        var (ads, direito) = (await daAds.Json(), await doDireito.Json());
+        Assert.Equal((1, false), Vale(ads));
+        Assert.Equal("Financeiro", ads.GetProperty("inicial").GetString());
+        Assert.Equal(["Financeiro", "Coordenação ADS"], ads.GetProperty("etapas").EnumerateArray().Select(e => e.GetProperty("setor").GetString()));
+        Assert.Equal((2, true), Vale(direito));
+        Assert.Equal("Biblioteca", direito.GetProperty("inicial").GetString());
+        Assert.Equal(antes, await Listado(m.Admin, fluxo.Id));
+        Assert.Equal(contagens, await Contagens(m));
+    }
+
+    [Fact]
+    public async Task Edicao_com_onze_caminhos_e_recusada()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+        object[] onze = [.. Enumerable.Range(1, 10).Select(n => C([Quando("SEMESTRE", n)], E("SETOR", m.Biblioteca.Id))), C([], E("SETOR", m.Biblioteca.Id))];
+
+        await Recusa(await SimularCom(m.Admin, fluxo.Id, "EDICAO", onze, m.Ads.Id), "caminhos", "Um fluxo tem até 10 caminhos.");
+    }
+
+    [Fact]
+    public async Task Edicao_passa_pela_mesma_validacao_do_rascunho()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+
+        await Recusa(await SimularCom(m.Admin, fluxo.Id, "EDICAO", null, m.Ads.Id), "caminhos", "O fluxo precisa de ao menos um caminho.");
+        await Recusa(await SimularCom(m.Admin, fluxo.Id, "EDICAO", [C([], E("SETOR"))], m.Ads.Id), "caminhos", "Escolha um setor ativo da instituição.");
+    }
+
+    [Fact]
+    public async Task Versao_desconhecida_e_recusada()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+
+        await Recusa(await SimularCom(m.Admin, fluxo.Id, "PUBLICADA", null, m.Ads.Id), "versao", "A versão deve ser RASCUNHO, VIGENTE ou EDICAO.");
+    }
+
+    [Fact]
+    public async Task Rascunho_ignora_os_caminhos_do_corpo()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, false, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+
+        var r = await SimularCom(m.Admin, fluxo.Id, "RASCUNHO", [C([], E("SETOR", m.Financeiro.Id))], m.Ads.Id);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Biblioteca", (await r.Json()).GetProperty("inicial").GetString());
+    }
+
+    [Fact]
+    public async Task Resposta_traz_o_resultado_de_cada_caminho_ate_o_que_vale()
+    {
+        var m = await Montar();
+        var fluxo = await f.Caminhos(m.I, m.Duvida, true,
+            Caminho([Se(CondicaoCaminho.Curso, m.Direito.Id)], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)),
+            Caminho([Se(CondicaoCaminho.Modalidade, "EAD")], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)),
+            Caminho([Se(CondicaoCaminho.Semestre, 2)], Etapa(DestinosEtapa.Setor, m.Biblioteca.Id)),
+            Caminho([], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)));
+
+        var j = await (await Simular(m.Admin, fluxo.Id, "VIGENTE", m.Ads.Id, 2, modalidade: "PRESENCIAL")).Json();
+
+        Assert.Equal([(1, false, "CURSO"), (2, false, "MODALIDADE"), (3, true, null)], Avaliados(j));
+        Assert.Equal((3, false), Vale(j));
+    }
+
+    [Fact]
+    public async Task Quando_vale_o_padrao_o_ultimo_item_casa()
+    {
+        var m = await Montar();
+        var fluxo = await f.Caminhos(m.I, m.Duvida, true,
+            Caminho([Se(CondicaoCaminho.Turno, "NOTURNO"), Se(CondicaoCaminho.Curso, m.Direito.Id)], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)),
+            Caminho([Se(CondicaoCaminho.Turno, "NOTURNO")], Etapa(DestinosEtapa.Setor, m.Financeiro.Id)),
+            Caminho([], Etapa(DestinosEtapa.Setor, m.Biblioteca.Id)));
+
+        var j = await (await Simular(m.Admin, fluxo.Id, "VIGENTE", m.Ads.Id, 2, turno: "MATUTINO")).Json();
+
+        Assert.Equal([(1, false, "CURSO"), (2, false, "TURNO"), (3, true, null)], Avaliados(j));
+        Assert.Equal((3, true), Vale(j));
+    }
+
     [Fact]
     public async Task Simula_sem_gravar()
     {
