@@ -15,7 +15,7 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
 
 ## 2. API: `/simular` com `EDICAO` e resultado por caminho
 
-- [ ] 2.1 O mapeamento do corpo de `PUT /rascunho` para os dados do caminho vira um método compartilhado, usado por `SalvarRascunho` e por `SimularFluxo` (segundo uso). Prova: `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter "FluxoAdminTests|FluxoValidacaoDominioTests"` sai 0, sem mudar nenhuma asserção.
+- [x] 2.1 O mapeamento do corpo de `PUT /rascunho` para os dados do caminho vira um método compartilhado, usado por `SalvarRascunho` e por `SimularFluxo` (segundo uso). Prova: `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter "FluxoAdminTests|FluxoValidacaoDominioTests"` sai 0, sem mudar nenhuma asserção.
 - [ ] 2.2 `POST /simular` com `versao` `EDICAO` e dois caminhos válidos responde 200 com `caminho.ordem` correto. Depois disso, `GET /api/admin/fluxos` devolve o mesmo rascunho e o mesmo número de versões de antes. Prova: teste de integração novo em `FluxoSimulacaoTests` (`Simular_edicao_nao_grava_nada`) passa.
 - [ ] 2.3 `EDICAO` com 11 caminhos → 400, "Um fluxo tem até 10 caminhos.", campo `caminhos`. `versao` `PUBLICADA` → 400, "A versão deve ser RASCUNHO, VIGENTE ou EDICAO.", campo `versao`. `RASCUNHO` com `caminhos` no corpo ignora os caminhos e simula o rascunho salvo. Prova: três testes novos em `FluxoSimulacaoTests` passam.
 - [ ] 2.4 A resposta traz `caminhos`, com um item por caminho até o que vale, inclusive. Valores esperados:
