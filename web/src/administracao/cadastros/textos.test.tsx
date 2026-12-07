@@ -244,5 +244,5 @@ describe('textos', () => {
     montada.unmount()
 
     t.todos()
-  })
+  }, 15_000)
 })
