@@ -81,6 +81,8 @@ Enquanto o rodapé com "Salvar rascunho" e "Publicar" está fixo, a raiz do docu
 ### D10. Publicar e descartar não somem com edição feita durante o envio
 Quando a resposta chega e há algo editado depois do clique (caminho concluído ou painel alterado), a volta à lista passa pelo "Sair sem salvar?" de sempre. Sem edição, sai direto, como antes (a pedido do usuário, em 07/12/2026, depois do achado S-10 da verificação).
 
+Se o gestor escolhe "Continuar editando", o editor já não conta com rascunho no servidor: depois de publicar, "Testar" usa a versão vigente; depois de descartar, o que está na tela fica como alteração não salva.
+
 Alternativa rejeitada: travar o editor durante o envio. Muda a tela por um caso que só aparece com rede lenta.
 
 ## Landing
