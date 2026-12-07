@@ -20,6 +20,10 @@ const quarenta = (el: HTMLElement) => {
   expect(classes(el)).toMatch(/max-md:size-11/)
   expect(classes(el)).toMatch(/pointer-coarse:size-11/)
 }
+const itemDeToque = (el: HTMLElement) => {
+  expect(classes(el)).toMatch(/max-md:min-h-11/)
+  expect(classes(el)).toMatch(/pointer-coarse:min-h-11/)
+}
 const foco = (el: HTMLElement) => {
   expect(classes(el)).toMatch(/focus-visible:ring-2/)
   expect(classes(el)).toMatch(/ring-ring/)
@@ -69,7 +73,7 @@ describe('alvos de toque de 44 px', () => {
     const acoes = painel.getByRole('button', { name: 'Ações da etapa 1' })
     quarenta(acoes)
     await userEvent.click(acoes)
-    for (const nome of ['Mover etapa para cima', 'Mover etapa para baixo', 'Remover etapa']) expect(classes(await screen.findByRole('menuitem', { name: nome }))).toMatch(/max-md:min-h-11/)
+    for (const nome of ['Mover etapa para cima', 'Mover etapa para baixo', 'Remover etapa']) itemDeToque(await screen.findByRole('menuitem', { name: nome }))
   })
 
   it('C22 caminhos: mover e remover caminho usam o alvo de 44 px e Adicionar caminho tem a altura de toque', async () => {
@@ -81,7 +85,7 @@ describe('alvos de toque de 44 px', () => {
     const acoes = regiao.getByRole('button', { name: 'Ações do caminho 1' })
     quarenta(acoes)
     await userEvent.click(acoes)
-    for (const nome of ['Mover para cima', 'Mover para baixo', 'Remover caminho']) expect(classes(await screen.findByRole('menuitem', { name: nome }))).toMatch(/max-md:min-h-11/)
+    for (const nome of ['Mover para cima', 'Mover para baixo', 'Remover caminho']) itemDeToque(await screen.findByRole('menuitem', { name: nome }))
   })
 
   it('C22 o X do anexo usa o alvo de 44 px', async () => {

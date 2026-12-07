@@ -90,7 +90,11 @@ test.describe('C22 celular 360x780', () => {
 
     await page.unrouteAll()
     await abrir(page, 360, 780, '/univag/cadastros/fluxos/8', ['ADMINISTRADOR'])
-    for (const nome of ['Mover etapa 1 para cima', 'Mover etapa 1 para baixo', 'Remover etapa 1']) expect(await medida(page.getByRole('button', { name: nome })), nome).toEqual([44, 44])
+    await page.getByRole('button', { name: /^Caminho 1:/ }).tap()
+    const acoes = page.getByRole('dialog', { name: 'Caminho 1' }).getByRole('button', { name: 'Ações da etapa 1' })
+    expect(await medida(acoes)).toEqual([44, 44])
+    await acoes.tap()
+    for (const nome of ['Mover etapa para cima', 'Mover etapa para baixo', 'Remover etapa']) expect((await medida(page.getByRole('menuitem', { name: nome })))[1], nome).toBeGreaterThanOrEqual(44)
   })
 })
 
@@ -98,7 +102,8 @@ test.describe('C22 desktop com ponteiro fino', () => {
   test('C22 os tamanhos de hoje continuam', async ({ page }) => {
     await abrir(page, 1280, 800, '/univag/cadastros/fluxos/8', ['ADMINISTRADOR'])
     expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true)
-    expect(await medida(page.getByRole('button', { name: 'Remover etapa 1' }))).toEqual([36, 36])
+    await page.getByRole('button', { name: /^Caminho 1:/ }).click()
+    expect(await medida(page.getByRole('dialog', { name: 'Caminho 1' }).getByRole('button', { name: 'Ações da etapa 1' }))).toEqual([36, 36])
   })
 })
 
