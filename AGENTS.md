@@ -25,7 +25,7 @@ os chamados (protocolo ESC-NNNNNN), mantém a base de conhecimento e acompanha o
 | Prova real do Google | `docker compose up -d postgres`, depois, com `GEMINI_CHAVE` definida no ambiente (PowerShell: `$env:GEMINI_CHAVE`; bash: `export GEMINI_CHAVE`), `dotnet run --project Esclari.Api -- ia provar-google` (manual, nunca no CI) |
 | Rodar API | `dotnet run --project Esclari.Api` → http://localhost:5226 (aplica as migrations na subida) |
 | Web: dev | `npm --prefix web run dev` (proxy de `/api` e do hub para a 5226) |
-| Web: tipos | `npm --prefix web exec tsc -- --noEmit` |
+| Web: tipos | `cd web && npx tsc --noEmit` |
 | Web: build | `npm --prefix web run build` (gera `Esclari.Api/wwwroot`) |
 | Web: testes | `npm --prefix web test` (Vitest + Testing Library) |
 | Web: cobertura | `npm --prefix web run coverage` |
