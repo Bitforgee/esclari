@@ -63,6 +63,13 @@ Alternativas rejeitadas:
 
 A resposta ganha a lista `caminhos`, com um item por caminho até o que vale, inclusive. A frase ("o curso é Enfermagem", "a matrícula não tem turno") é montada no web a partir do atributo e do aluno testado, que o web já conhece. Assim a API não carrega texto de interface.
 
+### D7. Ctrl/⌘+S não salva com o painel aberto
+O painel edita uma cópia que só entra na lista no "Concluir". Salvar com ele aberto gravaria a lista sem o que está na tela e diria "Rascunho salvo.". O atalho não faz nada até o painel fechar (decisão aceita pelo usuário em 07/12/2026, depois do achado W-1 da verificação).
+
+Alternativas rejeitadas:
+- **Aplicar o painel e salvar.** Grava sem o "Concluir".
+- **Avisar para concluir antes.** Pede texto novo na tela para um caso raro.
+
 ## Landing
 
 Contrato de `POST /api/admin/fluxos/{id}/simular`.

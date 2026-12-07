@@ -87,6 +87,10 @@ Uma faixa "Testando: …", com "Alterar" e "Sair do teste", fica no topo até o 
 - **WHEN** o teste está ativo e o gestor conclui uma alteração num caminho
 - **THEN** a faixa "Testando" e os destaques somem
 
+#### Scenario: Atalho com o painel aberto
+- **WHEN** o painel de um caminho está aberto e o gestor aperta Ctrl+S ou ⌘+S
+- **THEN** nada é gravado e a janela de salvar do navegador não abre
+
 ## ADDED Requirements
 
 ### Requirement: Teste sobre a edição pela API
