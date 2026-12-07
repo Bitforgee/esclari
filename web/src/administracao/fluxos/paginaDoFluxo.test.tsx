@@ -348,8 +348,18 @@ describe('editor de fluxo na casca', () => {
     ['descarta', 'altera o painel'],
   ])('enquanto %s, quem %s é perguntado antes de sair', async (acao, edicao) => {
     let solta: () => void = () => undefined
-    const adiada: Rota = () => new Promise((r) => (solta = () => r([200, {}])))
-    montar({ 'POST /api/admin/fluxos/6/publicar': adiada, 'DELETE /api/admin/fluxos/6/rascunho': adiada }, admin, { fluxos: comRascunho })
+    let doServidor: unknown[] = comRascunho
+    const depoisDe = { publica: { ...(listas.fluxos[0] as object), vigente: versao(2, [etapa('COORDENACAO_CURSO')]) }, descarta: listas.fluxos[0] }
+    const adiada: Rota = () => new Promise((r) => (solta = () => {
+      doServidor = [depoisDe[acao as keyof typeof depoisDe]]
+      r([200, {}])
+    }))
+    const chamadas = montar({
+      'GET /api/admin/fluxos': () => [200, doServidor],
+      'POST /api/admin/fluxos/6/publicar': adiada,
+      'DELETE /api/admin/fluxos/6/rascunho': adiada,
+      'POST /api/admin/fluxos/6/simular': () => [400, { title: 'Recusado no teste' }],
+    })
     abrir('/univag/cadastros/fluxos/6')
     const e = await editor()
     if (acao === 'publica') await userEvent.click(e.getByRole('button', { name: 'Publicar' }))
@@ -367,7 +377,23 @@ describe('editor de fluxo na casca', () => {
     await userEvent.click(pergunta.getByRole('button', { name: 'Continuar editando' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sair sem salvar?' })).not.toBeInTheDocument())
     if (edicao === 'conclui um caminho') expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
-    else expect(screen.getByRole('dialog', { name: 'Caminho 1' })).toBeInTheDocument()
+    else {
+      expect(screen.getByRole('dialog', { name: 'Caminho 1' })).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click((await dialogoDeDescarte()).getByRole('button', { name: 'Descartar' }))
+      await semDialogo()
+    }
+
+    expect(e.queryByText('Rascunho salvo')).not.toBeInTheDocument()
+    expect(e.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    await userEvent.click(e.getByRole('button', { name: 'Testar' }))
+    const teste = within(await screen.findByRole('dialog', { name: 'Testar um aluno' }))
+    await userEvent.selectOptions(teste.getByLabelText('Curso do aluno'), 'ADS')
+    await userEvent.selectOptions(teste.getByLabelText('Semestre do aluno'), '2º semestre')
+    await userEvent.click(teste.getByRole('button', { name: 'Testar' }))
+    const versaoTestada = () => chamadas.find((c) => c.url.endsWith('/simular'))?.corpo.versao
+    const esperada = acao === 'publica' && edicao === 'altera o painel' ? 'VIGENTE' : 'EDICAO'
+    await waitFor(() => expect(versaoTestada()).toBe(esperada))
   })
 
   it('outras teclas não salvam', async () => {

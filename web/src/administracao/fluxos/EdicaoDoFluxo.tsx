@@ -130,11 +130,22 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
     }
     acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, paraApi(enviados), 'PUT'), aviso: 'Rascunho salvo.', depois: marcarSalvo })
   }
-  const publicar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/publicar`, {}), aviso: 'Fluxo publicado.', depois: () => navegar(fluxos) })
+  const publicar = () => {
+    const depois = () => {
+      setSalvo(false)
+      navegar(fluxos)
+    }
+    acao.mutate({ chamar: () => api(`${caminhoDaApi}/publicar`, {}), aviso: 'Fluxo publicado.', depois })
+  }
   const descartar = () => {
     const confirmados = caminhos
-    const sair = () => (naTela.current === confirmados && !painelNaTela.current ? sairDeVez(fluxos) : navegar(fluxos))
-    acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, undefined, 'DELETE'), aviso: 'Rascunho descartado.', depois: sair })
+    const depois = () => {
+      if (naTela.current === confirmados && !painelNaTela.current) return sairDeVez(fluxos)
+      setSalvo(false)
+      setAlterado(true)
+      navegar(fluxos)
+    }
+    acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, undefined, 'DELETE'), aviso: 'Rascunho descartado.', depois })
   }
 
   const contexto = contextoDoFluxo(fluxo, categorias)

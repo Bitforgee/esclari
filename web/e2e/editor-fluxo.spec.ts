@@ -229,6 +229,23 @@ test.describe('editor de fluxo na casca', () => {
     await expect(editor(page).getByRole('button', { name: 'Testar' })).toBeFocused()
   })
 
+  test('em janela estreita, adicionar caminho pelo teclado não deixa o botão atrás do rodapé', async ({ page }) => {
+    await abrirEditor(page, 700, 600)
+    const adicionar = editor(page).getByRole('button', { name: 'Adicionar caminho' })
+    const rodape = editor(page).getByRole('button', { name: 'Salvar rascunho' }).locator('xpath=..')
+    await adicionar.focus()
+
+    for (let i = 1; i <= 4; i++) {
+      await page.keyboard.press('Enter')
+      await expect(linha(page, i + 1)).toHaveCount(1)
+      await assentar(page)
+      const [botao, fixo] = [await caixa(adicionar), await caixa(rodape)]
+      expect(botao.y, `adição ${i}: botão na janela`).toBeGreaterThanOrEqual(0)
+      expect(botao.y + botao.height, `adição ${i}: botão acima do rodapé`).toBeLessThanOrEqual(fixo.y + 0.5)
+      await expect(adicionar).toBeFocused()
+    }
+  })
+
   test('remover um caminho, pelo menu ou pelo painel, leva o foco à linha que ocupa o lugar', async ({ page }) => {
     await abrirEditor(page, 1440)
     const adicionar = editor(page).getByRole('button', { name: 'Adicionar caminho' })

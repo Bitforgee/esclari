@@ -15,20 +15,23 @@ type Props = {
   abrir: (id: string, origem: HTMLElement) => void
 }
 
-function useFocoAposRemover(caminhos: Caminhos) {
+function useAcompanharALista(caminhos: Caminhos) {
   const lista = useRef<HTMLUListElement>(null)
+  const adicionar = useRef<HTMLButtonElement>(null)
   const antes = useRef(caminhos)
   useEffect(() => {
-    const removido = antes.current.findIndex((c) => caminhos.every((atual) => atual.id !== c.id))
+    const anteriores = antes.current
     antes.current = caminhos
+    if (caminhos.length > anteriores.length) adicionar.current?.scrollIntoView?.({ block: 'nearest' })
+    const removido = anteriores.findIndex((c) => caminhos.every((atual) => atual.id !== c.id))
     if (removido >= 0) lista.current?.children[removido]?.querySelector('button')?.focus()
   }, [caminhos])
-  return lista
+  return { lista, adicionar }
 }
 
 export function ListaDeCaminhos({ caminhos, setores, cursos, teste, editar, abrir }: Props) {
   const [anuncio, setAnuncio] = useState('')
-  const lista = useFocoAposRemover(caminhos)
+  const { lista, adicionar } = useAcompanharALista(caminhos)
   const repetidos = caminhosRepetidos(caminhos)
   const cheio = !podeAcrescentarCaminho(caminhos)
   return (
@@ -59,7 +62,7 @@ export function ListaDeCaminhos({ caminhos, setores, cursos, teste, editar, abri
         ))}
       </ul>
       <div className="flex flex-col items-start gap-1">
-        <Button type="button" variant="ghost" disabled={cheio} onClick={() => editar(acrescentarCaminho)}>
+        <Button ref={adicionar} type="button" variant="ghost" disabled={cheio} onClick={() => editar(acrescentarCaminho)}>
           <Plus aria-hidden="true" />
           Adicionar caminho
         </Button>
