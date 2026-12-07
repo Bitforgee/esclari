@@ -70,6 +70,11 @@ Alternativas rejeitadas:
 - **Aplicar o painel e salvar.** Grava sem o "Concluir".
 - **Avisar para concluir antes.** Pede texto novo na tela para um caso raro.
 
+### D8. Só vale a resposta do último pedido de um diálogo ainda aberto
+Cada envio do teste recebe um número. Fechar o diálogo, sair do teste ou editar um caminho avança o número, e a resposta com número antigo é descartada. Assim uma resposta atrasada não reativa o teste, não fecha o diálogo reaberto nem troca o resultado novo (decisão tomada em 07/12/2026 pela opção recomendada, a pedido do usuário, depois do achado N-2 da verificação).
+
+Alternativa rejeitada: mostrar o resultado mesmo com o diálogo fechado. O gestor fechou para desistir, e a faixa apareceria sozinha mais tarde.
+
 ## Landing
 
 Contrato de `POST /api/admin/fluxos/{id}/simular`.
