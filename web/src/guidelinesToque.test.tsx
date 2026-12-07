@@ -64,7 +64,12 @@ describe('alvos de toque de 44 px', () => {
   it('C22 ListaDeEtapas: subir, descer e remover usam o alvo de 44 px', async () => {
     fluxos()
     const regiao = await abrirFluxo()
-    for (const nome of ['Mover etapa 1 para cima', 'Mover etapa 1 para baixo', 'Remover etapa 1']) quarenta(regiao.getByRole('button', { name: nome }))
+    await userEvent.click(regiao.getByRole('button', { name: /^Caminho 1:/ }))
+    const painel = within(await screen.findByRole('dialog', { name: 'Caminho 1' }))
+    const acoes = painel.getByRole('button', { name: 'Ações da etapa 1' })
+    quarenta(acoes)
+    await userEvent.click(acoes)
+    for (const nome of ['Mover etapa para cima', 'Mover etapa para baixo', 'Remover etapa']) expect(classes(await screen.findByRole('menuitem', { name: nome }))).toMatch(/max-md:min-h-11/)
   })
 
   it('C22 caminhos: mover e remover caminho usam o alvo de 44 px e Adicionar caminho tem a altura de toque', async () => {
@@ -73,7 +78,10 @@ describe('alvos de toque de 44 px', () => {
     const regiao = await abrirFluxo()
     await userEvent.click(regiao.getByRole('button', { name: 'Adicionar caminho' }))
     expect(classes(regiao.getByRole('button', { name: 'Adicionar caminho' }))).toMatch(/max-md:h-11/)
-    for (const nome of ['Mover caminho 1 para cima', 'Mover caminho 1 para baixo', 'Remover caminho 1']) quarenta(regiao.getByRole('button', { name: nome }))
+    const acoes = regiao.getByRole('button', { name: 'Ações do caminho 1' })
+    quarenta(acoes)
+    await userEvent.click(acoes)
+    for (const nome of ['Mover para cima', 'Mover para baixo', 'Remover caminho']) expect(classes(await screen.findByRole('menuitem', { name: nome }))).toMatch(/max-md:min-h-11/)
   })
 
   it('C22 o X do anexo usa o alvo de 44 px', async () => {

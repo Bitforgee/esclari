@@ -1,12 +1,20 @@
-import { Modalidades, Turnos, type Atributo, type Curso, type Destino, type Etapa, type VersaoDoFluxo } from '../comum'
+import { Modalidades, Turnos, type Atributo, type Curso, type Destino, type Etapa, type Setor, type VersaoDoFluxo } from '../comum'
 
 export const MaximoDeCaminhos = 10
 export const MaximoDeEtapas = 5
 export const Atributos: Atributo[] = ['CURSO', 'SEMESTRE', 'TURNO', 'MODALIDADE']
 export const RotulosDosAtributos: Record<Atributo, string> = { CURSO: 'Curso', SEMESTRE: 'Semestre', TURNO: 'Turno', MODALIDADE: 'Modalidade' }
 export const PadraoDoFluxo = 'Para os demais alunos'
+export const SemSetor = 'Escolha o setor'
+export const PrazosFixos = ['24', '48', '72']
+export const AvisoDoPrazo = 'O prazo vai de 1 a 720 horas.'
+export const RotulosDosDestinos: [Destino, string][] = [
+  ['SETOR', 'Setor fixo'],
+  ['COORDENACAO_CURSO', 'Coordenação do curso'],
+  ['LIDERANCA_SEMESTRE', 'Liderança da turma'],
+]
 
-export type EtapaEditavel = { id: string; destino: Destino; setorId: string; prazoHoras: string }
+export type EtapaEditavel = { id: string; destino: Destino; setorId: string; prazoHoras: string; personalizado?: boolean }
 export type CondicaoEditavel = { id: string; atributo: Atributo; valores: string[] }
 export type CaminhoEditavel = { id: string; condicoes: CondicaoEditavel[]; etapas: EtapaEditavel[] }
 export type Caminhos = CaminhoEditavel[]
@@ -81,7 +89,30 @@ export function moverEtapa(cs: Caminhos, id: string, etapaId: string, delta: num
 export const removerEtapa = (cs: Caminhos, id: string, etapaId: string): Caminhos =>
   trocar(cs, id, (c) => (c.etapas.length <= 1 ? c : { ...c, etapas: c.etapas.filter((e) => e.id !== etapaId) }))
 
-const nomeDoValor = (atributo: Atributo, valor: string, cursos: Curso[]) => {
+export const nomeDoDestino = (destino: Destino) => RotulosDosDestinos.find(([d]) => d === destino)![1]
+
+export const ehPersonalizado = (e: EtapaEditavel) => !!e.personalizado || (e.prazoHoras !== '' && !PrazosFixos.includes(e.prazoHoras))
+
+export function prazoInvalido(e: EtapaEditavel) {
+  const horas = Number(e.prazoHoras)
+  return ehPersonalizado(e) && !(Number.isInteger(horas) && horas >= 1 && horas <= 720)
+}
+
+export const prazosValidos = (c: CaminhoEditavel) => !c.etapas.slice(0, -1).some(prazoInvalido)
+
+export const etapasDaCadeia = (c: CaminhoEditavel, setores: Setor[]) =>
+  c.etapas.map((e, i) => ({
+    id: e.id,
+    nome: e.destino === 'SETOR' ? (setores.find((s) => String(s.id) === e.setorId)?.nome ?? SemSetor) : nomeDoDestino(e.destino),
+    prazo: i < c.etapas.length - 1 && e.prazoHoras !== '' ? ` · ${e.prazoHoras} h` : '',
+  }))
+
+export const cadeiaDoCaminho = (c: CaminhoEditavel, setores: Setor[]) =>
+  etapasDaCadeia(c, setores)
+    .map((e) => e.nome + e.prazo)
+    .join(' → ')
+
+export const nomeDoValor = (atributo: Atributo, valor: string, cursos: Curso[]) => {
   if (atributo === 'CURSO') return cursos.find((c) => String(c.id) === valor)?.nome ?? '—'
   if (atributo === 'SEMESTRE') return `${valor}º`
   return (atributo === 'TURNO' ? Turnos : Modalidades).find(([v]) => v === valor)?.[1] ?? valor

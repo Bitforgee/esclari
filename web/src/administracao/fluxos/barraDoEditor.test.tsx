@@ -5,7 +5,7 @@ import { BarraDoEditor, PublicarBotao } from './BarraDoEditor'
 import { SairSemSalvar } from './SairSemSalvar'
 import type { EstadoDoSimulador } from './Simulador'
 
-const simulador = { simular: { isPending: false }, versao: 'RASCUNHO', pedir: vi.fn() } as unknown as EstadoDoSimulador
+const simulador = { versao: 'RASCUNHO', abrir: vi.fn() } as unknown as EstadoDoSimulador
 
 function barra(parcial: Partial<Parameters<typeof BarraDoEditor>[0]> = {}) {
   const props = {
@@ -31,11 +31,11 @@ function barra(parcial: Partial<Parameters<typeof BarraDoEditor>[0]> = {}) {
 describe('barra do editor, sozinha', () => {
   afterEach(() => cleanup())
 
-  it('mostra Voltar, o estado, Simular, Salvar rascunho, o botão de publicar e Mais', async () => {
+  it('mostra Voltar, o estado, Testar, Salvar rascunho, o botão de publicar e Mais', async () => {
     const p = barra()
 
     expect(screen.getByText('Rascunho salvo')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Simular' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Testar' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Salvar rascunho' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Publicar' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Voltar' }))
@@ -43,11 +43,11 @@ describe('barra do editor, sozinha', () => {
     expect(p.voltar).toHaveBeenCalledTimes(1)
   })
 
-  it('caminhos inválidos desabilitam Salvar rascunho e sem versão desabilita Simular', () => {
+  it('caminhos inválidos desabilitam Salvar rascunho e sem versão desabilita Testar', () => {
     barra({ valida: false, simulador: { ...simulador, versao: null } as unknown as EstadoDoSimulador })
 
     expect(screen.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Simular' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Testar' })).toBeDisabled()
   })
 
   it('não tem alternador Lista/Canvas nem aviso de canvas, e "Mais" descarta o rascunho', async () => {

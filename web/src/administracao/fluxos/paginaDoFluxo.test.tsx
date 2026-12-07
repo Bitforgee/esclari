@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { abrir, api, me, type Rota, rotasDaFila } from '../../test/util'
 
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
@@ -36,6 +36,38 @@ const gravadas = (chamadas: { metodo: string; url: string; corpo: any }[]) => ch
 const trilha = () => within(screen.getByRole('navigation', { name: 'Trilha' }))
 const comRascunho = [{ ...(listas.fluxos[0] as object), rascunho: versao(2, [etapa('COORDENACAO_CURSO')]) }]
 
+type Editor = Awaited<ReturnType<typeof editor>>
+const linhas = (e: Editor) => within(e.getByRole('list', { name: 'Caminhos' })).getAllByRole('listitem')
+const linha = (e: Editor, n: number) => within(linhas(e)[n - 1])
+const botaoDaLinha = (e: Editor, n: number) => e.getByRole('button', { name: new RegExp(`^Caminho ${n}:`) })
+const semDialogo = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+async function abrirPainel(e: Editor, n = 1) {
+  await userEvent.click(botaoDaLinha(e, n))
+  return within(await screen.findByRole('dialog', { name: `Caminho ${n}` }))
+}
+type Painel = Awaited<ReturnType<typeof abrirPainel>>
+async function concluir(painel: Painel) {
+  await userEvent.click(painel.getByRole('button', { name: 'Concluir' }))
+  await semDialogo()
+}
+async function noMenu(escopo: Editor | Painel, nome: string, item: string) {
+  await userEvent.click(escopo.getByRole('button', { name: nome }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+async function comMaisUmaEtapa(e: Editor, destino?: string) {
+  const painel = await abrirPainel(e)
+  await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+  if (destino) await userEvent.selectOptions(painel.getByLabelText('Destino da etapa 3'), destino)
+  await concluir(painel)
+}
+async function escolher(painel: Painel, rotulo: string, ...valores: string[]) {
+  await userEvent.click(painel.getByRole('button', { name: new RegExp(`^${rotulo}:`) }))
+  const lista = within(await screen.findByRole('listbox', { name: rotulo }))
+  for (const valor of valores) await userEvent.click(lista.getByRole('option', { name: valor }))
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+}
+
 describe('editor de fluxo na casca', () => {
   it('abre na casca sem diálogo', async () => {
     montar()
@@ -44,7 +76,7 @@ describe('editor de fluxo na casca', () => {
     await userEvent.click(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findByRole('button', { name: 'Boletos' }))
 
     const e = await editor()
-    expect(e.getByLabelText('Destino da etapa 1')).toHaveValue('LIDERANCA_SEMESTRE')
+    expect(botaoDaLinha(e, 1)).toHaveTextContent('Liderança da turma → Coordenação do curso')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getAllByRole('navigation').length).toBeGreaterThanOrEqual(2)
     expect(document.querySelector('[data-sidebar=sidebar]')).not.toBeNull()
@@ -64,10 +96,10 @@ describe('editor de fluxo na casca', () => {
   it('abre direto pelo endereço', async () => {
     montar()
     abrir('/univag/cadastros/fluxos/7')
-    const e = await editor()
-    expect(e.getByLabelText('Destino da etapa 1')).toHaveValue('LIDERANCA_SEMESTRE')
-    expect(e.getByLabelText('Destino da etapa 2')).toHaveValue('COORDENACAO_CURSO')
-    expect(e.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
+    const painel = await abrirPainel(await editor())
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('LIDERANCA_SEMESTRE')
+    expect(painel.getByLabelText('Destino da etapa 2')).toHaveValue('COORDENACAO_CURSO')
+    expect(painel.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
   })
 
   it('fluxo inexistente', async () => {
@@ -114,9 +146,8 @@ describe('editor de fluxo na casca', () => {
     montar({ 'PUT /api/admin/fluxos/7/rascunho': () => [200, versao(3, [])] })
     abrir('/univag/cadastros/fluxos/7')
     const e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
+    await comMaisUmaEtapa(e, 'Coordenação do curso')
     expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
-    await userEvent.selectOptions(e.getByLabelText('Destino da etapa 3'), 'Coordenação do curso')
     await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
     expect(await screen.findByText('Rascunho salvo.')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Editar: Fluxos' })).toBeInTheDocument()
@@ -127,7 +158,7 @@ describe('editor de fluxo na casca', () => {
     montar()
     abrir('/univag/cadastros/fluxos/7')
     const e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
+    await comMaisUmaEtapa(e)
 
     for (const saida of [() => trilha().getByRole('link', { name: 'Fluxos' }), () => trilha().getByRole('link', { name: 'Cadastros' }), () => e.getByRole('button', { name: 'Voltar' })]) {
       await userEvent.click(saida())
@@ -135,7 +166,7 @@ describe('editor de fluxo na casca', () => {
       await userEvent.click(d.getByRole('button', { name: 'Continuar editando' }))
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(screen.getByRole('region', { name: 'Editar: Fluxos' })).toBeInTheDocument()
-      expect(e.getByLabelText('Destino da etapa 3')).toBeInTheDocument()
+      expect(botaoDaLinha(e, 1)).toHaveTextContent('Liderança da turma → Coordenação do curso · 48 h → Escolha o setor')
     }
 
     await userEvent.click(e.getByRole('button', { name: 'Voltar' }))
@@ -155,8 +186,7 @@ describe('editor de fluxo na casca', () => {
 
     await userEvent.click(await within(screen.getByRole('tabpanel', { name: 'Fluxos' })).findByRole('button', { name: 'Boletos' }))
     e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
-    await userEvent.selectOptions(e.getByLabelText('Destino da etapa 3'), 'Coordenação do curso')
+    await comMaisUmaEtapa(e, 'Coordenação do curso')
     await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
     await screen.findByText('Rascunho salvo.')
     await userEvent.click(e.getByRole('button', { name: 'Voltar' }))
@@ -174,7 +204,22 @@ describe('editor de fluxo na casca', () => {
       return ev.defaultPrevented
     }
     expect(fechar()).toBe(false)
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
+    await comMaisUmaEtapa(e)
+    expect(fechar()).toBe(true)
+  })
+
+  it('fechar a aba com o painel aberto e alterado', async () => {
+    montar()
+    abrir('/univag/cadastros/fluxos/7')
+    const e = await editor()
+    const fechar = () => {
+      const ev = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(ev)
+      return ev.defaultPrevented
+    }
+    const painel = await abrirPainel(e)
+    expect(fechar()).toBe(false)
+    await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
     expect(fechar()).toBe(true)
   })
 
@@ -182,14 +227,14 @@ describe('editor de fluxo na casca', () => {
     montar({ 'GET /api/admin/usuarios': () => [200, []] })
     abrir('/univag/cadastros/fluxos/7')
     const e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
+    await comMaisUmaEtapa(e)
     const doMenu = () => screen.getAllByRole('link', { name: 'Usuários' }).find((l) => l.closest('[data-sidebar=sidebar]'))!
 
     await userEvent.click(doMenu())
     const d = within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' }))
     await userEvent.click(d.getByRole('button', { name: 'Continuar editando' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(e.getByLabelText('Destino da etapa 3')).toBeInTheDocument()
+    expect(botaoDaLinha(e, 1)).toHaveTextContent('→ Escolha o setor')
 
     await userEvent.click(doMenu())
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).getByRole('button', { name: 'Sair sem salvar' }))
@@ -201,7 +246,7 @@ describe('editor de fluxo na casca', () => {
     const chamadas = montar({ 'DELETE /api/admin/fluxos/6/rascunho': () => [204, undefined] }, admin, { fluxos: comRascunho })
     abrir('/univag/cadastros/fluxos/6')
     const e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
+    await comMaisUmaEtapa(e)
     expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
     await userEvent.click(e.getByRole('button', { name: 'Mais' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Descartar rascunho' }))
@@ -216,8 +261,7 @@ describe('editor de fluxo na casca', () => {
     const chamadas = montar({ 'PUT /api/admin/fluxos/7/rascunho': () => new Promise((r) => (solta = () => r([200, versao(3, [])]))) })
     abrir('/univag/cadastros/fluxos/7')
     const e = await editor()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar etapa' }))
-    await userEvent.selectOptions(e.getByLabelText('Destino da etapa 3'), 'Coordenação do curso')
+    await comMaisUmaEtapa(e, 'Coordenação do curso')
 
     expect(fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })).toBe(false)
     await waitFor(() => expect(gravadas(chamadas)).toEqual([['PUT', '/api/admin/fluxos/7/rascunho', { caminhos: [{ condicoes: [], etapas: [etapa('LIDERANCA_SEMESTRE'), etapa('COORDENACAO_CURSO', null, 48), etapa('COORDENACAO_CURSO')] }] }]]))
@@ -251,7 +295,7 @@ describe('editor de fluxo na casca', () => {
     abrir('/univag/cadastros/fluxos/7')
     const e = await editor()
     expect(e.getByText('Publicado v2')).toBeInTheDocument()
-    for (const nome of ['Voltar', 'Simular', 'Salvar rascunho', 'Publicar', 'Mais']) expect(e.getByRole('button', { name: nome })).toBeInTheDocument()
+    for (const nome of ['Voltar', 'Testar', 'Salvar rascunho', 'Publicar', 'Mais']) expect(e.getByRole('button', { name: nome })).toBeInTheDocument()
     expect(e.queryByRole('tab')).not.toBeInTheDocument()
     expect(e.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
     await userEvent.click(e.getByRole('button', { name: 'Mais' }))
@@ -279,150 +323,394 @@ describe('editor de fluxo na casca', () => {
 const condicao = (atributo: string, ...valores: string[]) => ({ atributo, valores })
 const caminho = (condicoes: unknown[], etapas: unknown[], padrao = false) => ({ padrao, condicoes, etapas })
 const comCaminhos = (caminhos: unknown[]) => ({ id: 8, categoriaId: 7, vigente: null, rascunho: { numero: 1, caminhos } })
+const demais = caminho([], [etapa('SETOR', 2)], true)
 const tresCaminhos = comCaminhos([
   caminho([condicao('CURSO', '4'), condicao('TURNO', 'NOTURNO')], [etapa('SETOR', 2, 24), etapa('COORDENACAO_CURSO')]),
   caminho([condicao('SEMESTRE', '3', '4')], [etapa('LIDERANCA_SEMESTRE'), etapa('COORDENACAO_CURSO')]),
-  caminho([], [etapa('SETOR', 2)], true),
+  demais,
 ])
 const cursos = [
   { id: 4, nome: 'ADS', setorCoordenacaoId: 2 },
   { id: 5, nome: 'Direito', setorCoordenacaoId: null },
 ]
-const abrirOito = async (fluxo: object = tresCaminhos) => {
-  const chamadas = montar({ 'PUT /api/admin/fluxos/8/rascunho': () => [200, versao(2, [])] }, admin, { fluxos: [fluxo], cursos })
+const muitosCursos = [...cursos, ...['Enfermagem', 'Farmácia', 'Medicina', 'Nutrição', 'Odontologia', 'Psicologia', 'Veterinária'].map((nome, i) => ({ id: 20 + i, nome, setorCoordenacaoId: null }))]
+const abrirOito = async (fluxo: object = tresCaminhos, comCursos: object[] = cursos) => {
+  const chamadas = montar({ 'PUT /api/admin/fluxos/8/rascunho': () => [200, versao(2, [])] }, admin, { fluxos: [fluxo], cursos: comCursos })
   abrir('/univag/cadastros/fluxos/8')
   const e = await editor()
-  return { chamadas, e, caminho: (n: number) => within(e.getByRole('group', { name: `Caminho ${n}` })) }
+  return { chamadas, e }
 }
+const nomesDosCaminhos = (e: Editor) => e.getAllByRole('button', { name: /^Caminho \d+:/ }).map((b) => b.getAttribute('aria-label'))
+const salvarE = async (e: Editor, chamadas: { metodo: string; url: string; corpo: any }[]) => {
+  await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
+  await waitFor(() => expect(gravadas(chamadas)).toHaveLength(1))
+  return gravadas(chamadas)[0][2].caminhos
+}
+const opcoesDe = (select: HTMLElement) => within(select).getAllByRole('option').map((o) => o.textContent)
+const dialogoDeDescarte = async () => within(await screen.findByRole('dialog', { name: 'Descartar as alterações deste caminho?' }))
 
-describe('editor de caminhos', () => {
-  it('mostra os cartões numerados com a frase das condições e o padrão por último', async () => {
-    const { e, caminho } = await abrirOito()
+describe('lista de caminhos', () => {
+  it('mostra a explicação da ordem e uma linha por caminho, com o padrão por último', async () => {
+    const { e } = await abrirOito()
 
-    expect(caminho(1).getByText('Se curso é ADS e turno é Noturno')).toBeInTheDocument()
-    expect(caminho(2).getByText('Se semestre é 3º ou 4º')).toBeInTheDocument()
-    expect(caminho(3).getByText('Para os demais alunos')).toBeInTheDocument()
-    expect(e.queryByRole('button', { name: 'Mover caminho 3 para cima' })).not.toBeInTheDocument()
-    expect(e.queryByRole('button', { name: 'Remover caminho 3' })).not.toBeInTheDocument()
-    expect(e.getAllByRole('button', { name: /^Remover caminho/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Remover caminho 1', 'Remover caminho 2'])
+    expect(e.getByText('Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo.')).toBeInTheDocument()
+    expect(linhas(e)).toHaveLength(3)
+    expect(nomesDosCaminhos(e)).toEqual(['Caminho 1: Se curso é ADS e turno é Noturno', 'Caminho 2: Se semestre é 3º ou 4º', 'Caminho 3: Para os demais alunos'])
+    expect(linha(e, 3).getByText('Padrão')).toBeInTheDocument()
+    expect(linha(e, 1).queryByText('Padrão')).not.toBeInTheDocument()
+    expect(botaoDaLinha(e, 2)).toHaveTextContent('Liderança da turma → Coordenação do curso')
+    expect(e.queryByRole('group', { name: /^Caminho/ })).not.toBeInTheDocument()
     expect(e.queryByText(/canvas/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('adicionar caminho entra antes do padrão e some com 10 caminhos, dizendo o motivo', async () => {
-    const { e, caminho } = await abrirOito()
+  it('Frase das condições', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('TURNO', 'NOTURNO'), condicao('CURSO', '5')], [etapa('SETOR', 2)]), demais]))
+
+    expect(linha(e, 1).getByText('Se curso é Direito e turno é Noturno')).toBeInTheDocument()
+  })
+
+  it('Cadeia na linha', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('CURSO', '5')], [etapa('COORDENACAO_CURSO', null, 48), etapa('SETOR', 2)]), demais]))
+
+    expect(linha(e, 1).getByText('Coordenação do curso · 48 h → Financeiro')).toBeInTheDocument()
+    expect(botaoDaLinha(e, 1)).toHaveAccessibleDescription('Coordenação do curso · 48 h → Financeiro')
+  })
+
+  it('Mover caminho', async () => {
+    const { e } = await abrirOito()
+
+    await userEvent.click(e.getByRole('button', { name: 'Ações do caminho 2' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Mover para cima', 'Mover para baixo', 'Remover caminho'])
+    expect(screen.getByRole('menuitem', { name: 'Mover para baixo' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mover para cima' }))
+
+    expect(e.getByRole('status')).toHaveTextContent('Caminho movido para a posição 1')
+    expect(e.getByRole('status')).toHaveAttribute('aria-live', 'polite')
+    expect(nomesDosCaminhos(e).slice(0, 2)).toEqual(['Caminho 1: Se semestre é 3º ou 4º', 'Caminho 2: Se curso é ADS e turno é Noturno'])
+    expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
+    await userEvent.click(e.getByRole('button', { name: 'Ações do caminho 1' }))
+    expect(screen.getByRole('menuitem', { name: 'Mover para cima' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('mover para baixo e remover pelo menu; o caminho padrão não tem menu', async () => {
+    const { e } = await abrirOito()
+    expect(e.getAllByRole('button', { name: /^Ações do caminho/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Ações do caminho 1', 'Ações do caminho 2'])
+
+    await noMenu(e, 'Ações do caminho 1', 'Mover para baixo')
+    expect(e.getByRole('status')).toHaveTextContent('Caminho movido para a posição 2')
+    await noMenu(e, 'Ações do caminho 2', 'Remover caminho')
+
+    expect(nomesDosCaminhos(e)).toEqual(['Caminho 1: Se semestre é 3º ou 4º', 'Caminho 2: Para os demais alunos'])
+  })
+
+  it('adicionar caminho entra antes do padrão', async () => {
+    const { e } = await abrirOito()
+
     await userEvent.click(e.getByRole('button', { name: 'Adicionar caminho' }))
 
-    expect(e.getAllByRole('group', { name: /^Caminho \d+$/ })).toHaveLength(4)
-    expect(caminho(4).getByText('Para os demais alunos')).toBeInTheDocument()
-    expect(caminho(3).queryByText('Para os demais alunos')).not.toBeInTheDocument()
+    expect(nomesDosCaminhos(e).slice(2)).toEqual(['Caminho 3: Sem condição ainda', 'Caminho 4: Para os demais alunos'])
+    expect(linha(e, 3).getByRole('alert')).toHaveTextContent('Adicione ao menos uma condição.')
+    expect(e.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
   })
 
   it('com 10 caminhos o botão fica desativado com o motivo', async () => {
     const nove = Array.from({ length: 9 }, (_, i) => caminho([condicao('SEMESTRE', String(i + 1))], [etapa('SETOR', 2)]))
-    const { e } = await abrirOito(comCaminhos([...nove, caminho([], [etapa('SETOR', 2)], true)]))
+    const { e } = await abrirOito(comCaminhos([...nove, demais]))
 
     expect(e.getByRole('button', { name: 'Adicionar caminho' })).toBeDisabled()
     expect(e.getByText('O fluxo já tem 10 caminhos, o máximo permitido.')).toBeInTheDocument()
   })
 
-  it('mover o caminho 2 para cima troca a ordem e anuncia a posição', async () => {
-    const { e, caminho } = await abrirOito()
-
-    await userEvent.click(e.getByRole('button', { name: 'Mover caminho 2 para cima' }))
-
-    expect(e.getByRole('status')).toHaveTextContent('Caminho movido para a posição 1')
-    expect(caminho(1).getByText('Se semestre é 3º ou 4º')).toBeInTheDocument()
-    expect(caminho(2).getByText('Se curso é ADS e turno é Noturno')).toBeInTheDocument()
-    expect(e.getByRole('button', { name: 'Mover caminho 1 para cima' })).toBeDisabled()
-  })
-
-  it('adicionar condição oferece só atributos livres, com os valores em caixas marcáveis', async () => {
-    const { e, chamadas, caminho } = await abrirOito()
-    await userEvent.click(e.getByRole('button', { name: 'Adicionar caminho' }))
-    const novo = caminho(3)
-    expect(novo.getByRole('alert')).toHaveTextContent('Adicione ao menos uma condição.')
-    expect(e.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
-
-    await userEvent.click(novo.getByRole('button', { name: 'Adicionar condição' }))
-    expect(within(novo.getByLabelText('Atributo da nova condição')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Semestre', 'Turno', 'Modalidade'])
-    expect(novo.getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['ADS', 'Direito'])
-    expect(novo.getByRole('alert')).toHaveTextContent('Marque ao menos um valor em curso.')
-    expect(e.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
-    expect(fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })).toBe(false)
-    expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(0)
-
-    await userEvent.click(novo.getByRole('checkbox', { name: 'ADS' }))
-    expect(novo.queryByRole('alert')).not.toBeInTheDocument()
-    await userEvent.selectOptions(novo.getByLabelText('Atributo da nova condição'), 'Semestre')
-    await userEvent.click(novo.getByRole('button', { name: 'Adicionar condição' }))
-    expect(within(novo.getByRole('group', { name: 'Semestre' })).getAllByRole('checkbox')).toHaveLength(12)
-    await userEvent.click(within(novo.getByRole('group', { name: 'Semestre' })).getByRole('checkbox', { name: '2º semestre' }))
-    await userEvent.selectOptions(novo.getByLabelText('Atributo da nova condição'), 'Turno')
-    await userEvent.click(novo.getByRole('button', { name: 'Adicionar condição' }))
-    expect(within(novo.getByRole('group', { name: 'Turno' })).getAllByRole('checkbox')).toHaveLength(4)
-    await userEvent.click(novo.getByRole('button', { name: 'Remover condição de turno' }))
-    await userEvent.selectOptions(novo.getByLabelText('Atributo da nova condição'), 'Modalidade')
-    await userEvent.click(novo.getByRole('button', { name: 'Adicionar condição' }))
-    expect(within(novo.getByRole('group', { name: 'Modalidade' })).getAllByRole('checkbox')).toHaveLength(3)
-    await userEvent.click(novo.getByRole('button', { name: 'Remover condição de modalidade' }))
-
-    await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
-    await waitFor(() => expect(gravadas(chamadas).at(-1)?.[2].caminhos[2]).toEqual({ condicoes: [condicao('CURSO', '4'), condicao('SEMESTRE', '2')], etapas: [etapa('SETOR', null, null)] }))
-    expect(gravadas(chamadas).at(-1)?.[2].caminhos.map((c: { condicoes: unknown[] }) => c.condicoes.length)).toEqual([2, 1, 2, 0])
-  })
-
-  it('cada etapa diz quando é pulada e a última mostra Fim do caminho, sem prazo', async () => {
-    const { caminho } = await abrirOito()
-    const primeiro = caminho(1)
-
-    expect(primeiro.getAllByText('Pulada se o setor estiver inativo')).toHaveLength(1)
-    expect(primeiro.getAllByText('Pulada se o curso não tiver coordenação')).toHaveLength(1)
-    expect(caminho(2).getByText('Pulada se a turma não tiver liderança ou se for atendimento direto')).toBeInTheDocument()
-    expect(primeiro.getAllByText('Fim do caminho')).toHaveLength(1)
-    expect(primeiro.getByLabelText('Prazo da etapa 1 (horas)')).toHaveValue(24)
-    expect(primeiro.queryByLabelText('Prazo da etapa 2 (horas)')).not.toBeInTheDocument()
-  })
-
-  it('caminho com as mesmas condições avisa que nunca será usado, sem bloquear', async () => {
-    const igual = comCaminhos([
+  it('Caminho que nunca será usado', async () => {
+    const { e } = await abrirOito(comCaminhos([
       caminho([condicao('SEMESTRE', '3', '4')], [etapa('SETOR', 2)]),
       caminho([condicao('TURNO', 'NOTURNO')], [etapa('SETOR', 2)]),
       caminho([condicao('SEMESTRE', '4', '3')], [etapa('SETOR', 2)]),
-      caminho([], [etapa('SETOR', 2)], true),
-    ])
-    const { e, caminho: c } = await abrirOito(igual)
+      demais,
+    ]))
 
-    expect(c(3).getByText('Este caminho nunca será usado: o caminho 1 tem as mesmas condições')).toBeInTheDocument()
-    expect(c(1).queryByText(/nunca será usado/)).not.toBeInTheDocument()
-    expect(c(2).queryByText(/nunca será usado/)).not.toBeInTheDocument()
-    await userEvent.selectOptions(c(3).getByLabelText('Destino da etapa 1'), 'Coordenação do curso')
+    expect(linha(e, 3).getByText('Este caminho nunca será usado: o caminho 1 tem as mesmas condições')).toBeInTheDocument()
+    expect(linha(e, 1).queryByText(/nunca será usado/)).not.toBeInTheDocument()
+    expect(linha(e, 2).queryByText(/nunca será usado/)).not.toBeInTheDocument()
+    const painel = await abrirPainel(e, 3)
+    await userEvent.selectOptions(painel.getByLabelText('Destino da etapa 1'), 'Coordenação do curso')
+    await concluir(painel)
     expect(e.getByRole('button', { name: 'Salvar rascunho' })).toBeEnabled()
   })
 
-  it('condição de turno ou modalidade avisa que matrícula sem o dado fica de fora', async () => {
-    const { caminho: c } = await abrirOito(comCaminhos([
+  it('Aviso de atributo vazio', async () => {
+    const { e } = await abrirOito(comCaminhos([
       caminho([condicao('TURNO', 'NOTURNO')], [etapa('SETOR', 2)]),
       caminho([condicao('MODALIDADE', 'EAD')], [etapa('SETOR', 2)]),
       caminho([condicao('CURSO', '4')], [etapa('SETOR', 2)]),
-      caminho([], [etapa('SETOR', 2)], true),
+      demais,
     ]))
 
-    expect(c(1).getByText('Matrículas sem turno não entram neste caminho')).toBeInTheDocument()
-    expect(c(2).getByText('Matrículas sem modalidade não entram neste caminho')).toBeInTheDocument()
-    expect(c(3).queryByText(/Matrículas sem/)).not.toBeInTheDocument()
-    expect(c(4).queryByText(/Matrículas sem/)).not.toBeInTheDocument()
+    expect(linha(e, 1).getByText('Matrículas sem turno não entram neste caminho')).toBeInTheDocument()
+    expect(linha(e, 2).getByText('Matrículas sem modalidade não entram neste caminho')).toBeInTheDocument()
+    expect(linha(e, 3).queryByText(/Matrículas sem/)).not.toBeInTheDocument()
+    expect(linha(e, 4).queryByText(/Matrículas sem/)).not.toBeInTheDocument()
+  })
+})
+
+describe('painel do caminho', () => {
+  it('Abrir o caminho', async () => {
+    const { e } = await abrirOito()
+
+    const painel = await abrirPainel(e, 2)
+
+    expect(painel.getByRole('group', { name: 'Quem entra' })).toBeInTheDocument()
+    expect(painel.getByRole('group', { name: 'Etapas' })).toBeInTheDocument()
+    expect(painel.getByRole('button', { name: 'Concluir' })).toBeEnabled()
+    expect(painel.getByRole('button', { name: 'Remover caminho' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Caminho 2' }).className).not.toMatch(/(^| )w-full( |$)/)
+  })
+
+  it('o caminho padrão não tem condição nem Remover caminho', async () => {
+    const { e } = await abrirOito()
+
+    const painel = await abrirPainel(e, 3)
+
+    expect(painel.getByText('Quem não entrar em nenhum caminho acima.')).toBeInTheDocument()
+    expect(painel.queryByRole('button', { name: 'Adicionar condição' })).not.toBeInTheDocument()
+    expect(painel.queryByRole('button', { name: 'Remover caminho' })).not.toBeInTheDocument()
+    expect(painel.getByRole('group', { name: 'Etapas' })).toBeInTheDocument()
+  })
+
+  it('Concluir aplica, fechar pergunta', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('TURNO', 'NOTURNO')], [etapa('SETOR', 2)]), caminho([condicao('CURSO', '5')], [etapa('SETOR', 2)]), demais]), muitosCursos)
+    const painel = await abrirPainel(e, 2)
+    await escolher(painel, 'Curso', 'Farmácia')
+
+    await userEvent.click(painel.getByRole('button', { name: 'Fechar' }))
+    let pergunta = await dialogoDeDescarte()
+    await userEvent.click(pergunta.getByRole('button', { name: 'Continuar editando' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Descartar as alterações deste caminho?' })).not.toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: 'Caminho 2' })).toBeInTheDocument()
+    expect(painel.getByRole('button', { name: /^Curso:/ })).toHaveTextContent('Direito, Farmácia')
+
+    await userEvent.keyboard('{Escape}')
+    pergunta = await dialogoDeDescarte()
+    await userEvent.click(pergunta.getByRole('button', { name: 'Descartar' }))
+    await semDialogo()
+
+    expect(botaoDaLinha(e, 2)).toHaveAttribute('aria-label', 'Caminho 2: Se curso é Direito')
+    expect(e.queryByText('Alterações não salvas')).not.toBeInTheDocument()
+  })
+
+  it('Concluir aplica as alterações e deixa o estado Alterações não salvas', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('CURSO', '5')], [etapa('SETOR', 2)]), demais]), muitosCursos)
+    const painel = await abrirPainel(e, 1)
+    await escolher(painel, 'Curso', 'Farmácia')
+    expect(screen.queryByText('Alterações não salvas')).not.toBeInTheDocument()
+
+    await concluir(painel)
+
+    expect(botaoDaLinha(e, 1)).toHaveAttribute('aria-label', 'Caminho 1: Se curso é Direito ou Farmácia')
+    expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
+    await waitFor(() => expect(botaoDaLinha(e, 1)).toHaveFocus())
+  })
+
+  it('sem alteração, fechar e Concluir não perguntam nem mudam o estado', async () => {
+    const { e } = await abrirOito()
+
+    await userEvent.click((await abrirPainel(e, 2)).getByRole('button', { name: 'Fechar' }))
+    await semDialogo()
+    await concluir(await abrirPainel(e, 1))
+
+    expect(e.getByText('Rascunho salvo')).toBeInTheDocument()
+    expect(e.queryByText('Alterações não salvas')).not.toBeInTheDocument()
+  })
+
+  it('Remover caminho tira a linha e fecha o painel', async () => {
+    const { e } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+
+    await userEvent.click(painel.getByRole('button', { name: 'Remover caminho' }))
+    await semDialogo()
+
+    expect(nomesDosCaminhos(e)).toEqual(['Caminho 1: Se semestre é 3º ou 4º', 'Caminho 2: Para os demais alunos'])
+    expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
+  })
+
+  it('Busca de curso sem acento', async () => {
+    const { e } = await abrirOito(comCaminhos([caminho([condicao('CURSO', '5')], [etapa('SETOR', 2)]), demais]), muitosCursos)
+    const painel = await abrirPainel(e, 1)
+    await userEvent.click(painel.getByRole('button', { name: /^Curso:/ }))
+
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Buscar curso' }), 'farm')
+
+    expect(within(screen.getByRole('listbox', { name: 'Curso' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Farmácia'])
+  })
+
+  it('adicionar condição oferece só atributos livres, com os valores em escolha múltipla', async () => {
+    const { e, chamadas } = await abrirOito()
+    await userEvent.click(e.getByRole('button', { name: 'Adicionar caminho' }))
+    expect(e.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
+    const painel = await abrirPainel(e, 3)
+    expect(painel.getByRole('alert')).toHaveTextContent('Adicione ao menos uma condição.')
+    const livres = async () => {
+      await userEvent.click(painel.getByRole('button', { name: 'Adicionar condição' }))
+      return (await screen.findAllByRole('menuitem')).map((m) => m.textContent)
+    }
+    const valoresDe = async (rotulo: string) => {
+      await userEvent.click(painel.getByRole('button', { name: new RegExp(`^${rotulo}:`) }))
+      const nomes = within(await screen.findByRole('listbox', { name: rotulo })).getAllByRole('option').map((o) => o.textContent)
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+      return nomes
+    }
+
+    expect(await livres()).toEqual(['Curso', 'Semestre', 'Turno', 'Modalidade'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Curso' }))
+    expect(painel.getByRole('alert')).toHaveTextContent('Marque ao menos um valor em curso.')
+    expect(await valoresDe('Curso')).toEqual(['ADS', 'Direito'])
+    await escolher(painel, 'Curso', 'ADS')
+    expect(painel.queryByRole('alert')).not.toBeInTheDocument()
+
+    expect(await livres()).toEqual(['Semestre', 'Turno', 'Modalidade'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Semestre' }))
+    expect(await valoresDe('Semestre')).toHaveLength(12)
+    await escolher(painel, 'Semestre', '2º semestre')
+    await noMenu(painel, 'Adicionar condição', 'Turno')
+    expect(await valoresDe('Turno')).toHaveLength(4)
+    await userEvent.click(painel.getByRole('button', { name: 'Remover condição de turno' }))
+    await noMenu(painel, 'Adicionar condição', 'Modalidade')
+    expect(await valoresDe('Modalidade')).toHaveLength(3)
+    await userEvent.click(painel.getByRole('button', { name: 'Remover condição de modalidade' }))
+    await concluir(painel)
+
+    const enviados = await salvarE(e, chamadas)
+    expect(enviados[2]).toEqual({ condicoes: [condicao('CURSO', '4'), condicao('SEMESTRE', '2')], etapas: [etapa('SETOR', null, null)] })
+    expect(enviados.map((c: { condicoes: unknown[] }) => c.condicoes.length)).toEqual([2, 1, 2, 0])
+  })
+
+  it('com caminho sem valor, Ctrl+S não envia', async () => {
+    const { e, chamadas } = await abrirOito()
+    await userEvent.click(e.getByRole('button', { name: 'Adicionar caminho' }))
+
+    expect(fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })).toBe(false)
+
+    expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(0)
+  })
+
+  it('cada etapa diz quando é pulada e a última mostra Fim do caminho, sem prazo', async () => {
+    const { e } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+
+    expect(painel.getAllByText('Pulada se o setor estiver inativo')).toHaveLength(1)
+    expect(painel.getAllByText('Pulada se o curso não tiver coordenação')).toHaveLength(1)
+    expect(painel.getAllByText('Fim do caminho')).toHaveLength(1)
+    expect(painel.getByLabelText('Prazo da etapa 1')).toHaveValue('24')
+    expect(opcoesDe(painel.getByLabelText('Prazo da etapa 1'))).toEqual(['Sem prazo', '24 h', '48 h', '72 h', 'Personalizado…'])
+    expect(painel.queryByLabelText('Prazo da etapa 1 (horas)')).not.toBeInTheDocument()
+    expect(painel.queryByLabelText('Prazo da etapa 2')).not.toBeInTheDocument()
+    await concluir(painel)
+
+    expect((await abrirPainel(e, 2)).getByText('Pulada se a turma não tiver liderança ou se for atendimento direto')).toBeInTheDocument()
+  })
+
+  it('o menu da etapa move e remove', async () => {
+    const { e, chamadas } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+    await userEvent.click(painel.getByRole('button', { name: 'Ações da etapa 1' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Mover etapa para cima', 'Mover etapa para baixo', 'Remover etapa'])
+    expect(screen.getByRole('menuitem', { name: 'Mover etapa para cima' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mover etapa para baixo' }))
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('COORDENACAO_CURSO')
+    expect(painel.getByLabelText('Destino da etapa 2')).toHaveValue('SETOR')
+    await noMenu(painel, 'Ações da etapa 2', 'Mover etapa para cima')
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('SETOR')
+    await noMenu(painel, 'Ações da etapa 1', 'Remover etapa')
+    expect(painel.queryByLabelText('Destino da etapa 2')).not.toBeInTheDocument()
+    await userEvent.click(painel.getByRole('button', { name: 'Ações da etapa 1' }))
+    expect(screen.getByRole('menuitem', { name: 'Remover etapa' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await concluir(painel)
+
+    expect((await salvarE(e, chamadas))[0].etapas).toEqual([etapa('COORDENACAO_CURSO')])
+  })
+
+  it('com 5 etapas Adicionar etapa fica desligado', async () => {
+    const { e } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+    for (let i = 0; i < 3; i++) await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+
+    expect(painel.getByRole('button', { name: 'Adicionar etapa' })).toBeDisabled()
+  })
+
+  it('Prazo personalizado', async () => {
+    const { e, chamadas } = await abrirOito()
+    let painel = await abrirPainel(e, 1)
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 1'), 'Personalizado…')
+    const horas = painel.getByLabelText('Prazo da etapa 1 (horas)')
+    expect(horas).toHaveValue(24)
+    await userEvent.clear(horas)
+    await userEvent.type(horas, '36')
+    await concluir(painel)
+    expect(botaoDaLinha(e, 1)).toHaveTextContent('Financeiro · 36 h → Coordenação do curso')
+    expect((await salvarE(e, chamadas))[0].etapas[0]).toEqual(etapa('SETOR', 2, 36))
+
+    painel = await abrirPainel(e, 1)
+    expect(within(painel.getByLabelText('Prazo da etapa 1')).getByRole('option', { selected: true })).toHaveTextContent('Personalizado (36 h)')
+    expect(painel.getByLabelText('Prazo da etapa 1 (horas)')).toHaveValue(36)
+  })
+
+  it('Prazo fora do limite', async () => {
+    const { e } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 1'), 'Personalizado…')
+    const horas = painel.getByLabelText('Prazo da etapa 1 (horas)')
+    await userEvent.clear(horas)
+    await userEvent.type(horas, '721')
+
+    expect(painel.getByRole('alert')).toHaveTextContent('O prazo vai de 1 a 720 horas.')
+    expect(horas).toHaveAttribute('aria-invalid', 'true')
+    expect(horas).toHaveAccessibleDescription('O prazo vai de 1 a 720 horas.')
+    expect(painel.getByRole('button', { name: 'Concluir' })).toBeDisabled()
+    await userEvent.clear(horas)
+    expect(painel.getByRole('button', { name: 'Concluir' })).toBeDisabled()
+    await userEvent.type(horas, '720')
+    expect(painel.queryByRole('alert')).not.toBeInTheDocument()
+    expect(painel.getByRole('button', { name: 'Concluir' })).toBeEnabled()
+  })
+
+  it('escolher Sem prazo tira o prazo', async () => {
+    const { e, chamadas } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 1'), 'Sem prazo')
+    await concluir(painel)
+
+    expect((await salvarE(e, chamadas))[0].etapas[0]).toEqual(etapa('SETOR', 2, null))
   })
 
   it('salvar envia as condições e zera o prazo da última etapa', async () => {
-    const { e, chamadas, caminho } = await abrirOito()
-    await userEvent.type(caminho(1).getByLabelText('Prazo da etapa 1 (horas)'), '0')
-    await userEvent.click(caminho(1).getByRole('button', { name: 'Remover etapa 2' }))
-    await userEvent.click(caminho(1).getByRole('button', { name: 'Adicionar etapa' }))
+    const { e, chamadas } = await abrirOito()
+    const painel = await abrirPainel(e, 1)
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 1'), 'Personalizado…')
+    await userEvent.type(painel.getByLabelText('Prazo da etapa 1 (horas)'), '0')
+    await noMenu(painel, 'Ações da etapa 2', 'Remover etapa')
+    await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+    await concluir(painel)
 
-    await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
+    const enviados = await salvarE(e, chamadas)
 
-    await waitFor(() => expect(gravadas(chamadas)).toHaveLength(1))
-    expect(gravadas(chamadas)[0][2].caminhos[0]).toEqual({ condicoes: [condicao('CURSO', '4'), condicao('TURNO', 'NOTURNO')], etapas: [etapa('SETOR', 2, 240), etapa('SETOR', null, null)] })
-    expect(gravadas(chamadas)[0][2].caminhos[2]).toEqual({ condicoes: [], etapas: [etapa('SETOR', 2)] })
+    expect(enviados[0]).toEqual({ condicoes: [condicao('CURSO', '4'), condicao('TURNO', 'NOTURNO')], etapas: [etapa('SETOR', 2, 240), etapa('SETOR', null, null)] })
+    expect(enviados[2]).toEqual({ condicoes: [], etapas: [etapa('SETOR', 2)] })
+  })
+
+  it('Celular', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media.startsWith('(max-width: 767px)'), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+    const { e } = await abrirOito()
+
+    expect(e.getByRole('button', { name: 'Salvar rascunho' }).parentElement?.className).toMatch(/(^| )fixed( |$)/)
+    const painel = await abrirPainel(e, 1)
+
+    const folha = screen.getByRole('dialog', { name: 'Caminho 1' })
+    expect(folha.className).toMatch(/(^| )w-full( |$)/)
+    expect(folha.className).toMatch(/(^| )max-w-none( |$)/)
+    expect(painel.getByRole('button', { name: 'Concluir' }).className).toMatch(/max-md:h-11/)
   })
 })

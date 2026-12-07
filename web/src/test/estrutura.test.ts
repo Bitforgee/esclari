@@ -56,7 +56,7 @@ it('estrutura em fatias', () => {
 it('administracao em subpastas', () => {
   const Subpastas = ['aparencia', 'fluxos', 'cadastros', 'integracoes']
   const dela = arquivos.filter((a) => a.startsWith('administracao/')).map((a) => a.slice('administracao/'.length))
-  expect(dela.length).toBe(67)
+  expect(dela.length).toBe(72)
   for (const arquivo of dela) {
     const partes = arquivo.split('/')
     expect(partes.length, arquivo).toBeLessThanOrEqual(2)
@@ -66,7 +66,7 @@ it('administracao em subpastas', () => {
   for (const subpasta of Subpastas) expect(dela.some((a) => a.startsWith(`${subpasta}/`)), subpasta).toBe(true)
   const Mapa: Record<string, string[]> = {
     aparencia: ['Aparencia.tsx', 'abasDaAparencia.ts', 'CampoImagem.tsx', 'CoresProntas.tsx', 'PreviaAparencia.tsx', 'aparencia.test.tsx', 'aparenciaAbas.test.tsx', 'guidelinesCores.test.tsx', 'guidelinesPrevia.test.tsx', 'identidade.test.tsx', 'mascaras.test.tsx'],
-    fluxos: ['CartaoDoCaminho.tsx', 'EditorDeCondicoes.tsx', 'ListaDeCaminhos.tsx', 'ListaDeEtapas.tsx', 'EdicaoDoFluxo.tsx', 'PaginaDoFluxo.tsx', 'Simulador.tsx', 'caminhos.ts', 'AreaDoRascunho.tsx', 'BarraDoEditor.tsx', 'SairSemSalvar.tsx', 'barraDoEditor.test.tsx', 'caminhos.test.ts', 'paginaDoFluxo.test.tsx', 'guidelinesFluxo.test.tsx', 'guidelinesSimulador.test.tsx'],
+    fluxos: ['EditorDeCondicoes.tsx', 'EscolhaMultipla.tsx', 'LinhaDoCaminho.tsx', 'PainelDoCaminho.tsx', 'PrazoDaEtapa.tsx', 'ResultadoNaLinha.tsx', 'resultadoDoTeste.ts', 'escolhaMultipla.test.tsx', 'ListaDeCaminhos.tsx', 'ListaDeEtapas.tsx', 'EdicaoDoFluxo.tsx', 'PaginaDoFluxo.tsx', 'Simulador.tsx', 'caminhos.ts', 'BarraDoEditor.tsx', 'SairSemSalvar.tsx', 'barraDoEditor.test.tsx', 'caminhos.test.ts', 'paginaDoFluxo.test.tsx', 'guidelinesFluxo.test.tsx', 'guidelinesSimulador.test.tsx'],
     cadastros: ['Cadastros.tsx', 'FormulariosDeCadastro.tsx', 'PainelDaAba.tsx', 'FiltrosDosFluxos.tsx', 'ordemDosFluxos.ts', 'LinhaDeUsuario.tsx', 'Gerir.tsx', 'Usuarios.tsx', 'Tipos.tsx', 'Matriculas.tsx', 'admin.test.tsx', 'ordemDosFluxos.test.ts', 'filtrosDosFluxos.test.tsx', 'formularios.test.tsx', 'cadastros.test.tsx', 'fluxos.test.tsx', 'gerir.test.tsx', 'guidelinesBusca.test.tsx', 'icones.test.tsx', 'revisao.test.tsx', 'setorEmFluxo.test.tsx', 'textos.test.tsx', 'tipos.test.tsx', 'usuarios.test.tsx', 'mascaras.test.tsx'],
     integracoes: ['Integracoes.tsx', 'Moodle.tsx', 'Mcp.tsx', 'AbaIntegracao.tsx', 'Ia.tsx', 'ia.test.tsx', 'integracoes.test.tsx', 'mcp.test.tsx', 'guidelinesCopiar.test.tsx', 'guidelinesMoodle.test.tsx'],
   }

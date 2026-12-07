@@ -6,6 +6,7 @@ import {
   acrescentarEtapa,
   atributosLivres,
   avisoDeAtributoVazio,
+  cadeiaDoCaminho,
   caminhosRepetidos,
   caminhosValidos,
   deVersao,
@@ -18,6 +19,7 @@ import {
   mudarEtapa,
   mudarValores,
   paraApi,
+  prazoInvalido,
   removerCaminho,
   removerCondicao,
   removerEtapa,
@@ -215,5 +217,44 @@ describe('paraApi', () => {
     const comPrazo = mudarEtapa(cs, cs[0].id, ultima.id, { prazoHoras: '30', setorId: '9' })
 
     expect(paraApi(comPrazo).caminhos[0].etapas[1]).toEqual(etapa('COORDENACAO_CURSO'))
+  })
+})
+
+describe('cadeiaDoCaminho', () => {
+  const setores = [{ id: 2, nome: 'Financeiro', ativo: true }]
+  const caminhoCom = (...etapas: ReturnType<typeof etapa>[]) => deVersao({ numero: 1, caminhos: [{ padrao: true, condicoes: [], etapas }] })[0]
+
+  it('junta as etapas com seta e mostra o prazo de cada etapa que tem prazo', () => {
+    expect(cadeiaDoCaminho(caminhoCom(etapa('COORDENACAO_CURSO', null, 48), etapa('SETOR', 2)), setores)).toBe('Coordenação do curso · 48 h → Financeiro')
+  })
+
+  it('etapa sem prazo não leva " · N h" e a liderança aparece como Liderança da turma', () => {
+    expect(cadeiaDoCaminho(caminhoCom(etapa('LIDERANCA_SEMESTRE'), etapa('COORDENACAO_CURSO')), setores)).toBe('Liderança da turma → Coordenação do curso')
+  })
+
+  it('setor sem escolha aparece como Escolha o setor', () => {
+    expect(cadeiaDoCaminho(caminhoCom(etapa('SETOR', null, 24), etapa('COORDENACAO_CURSO')), setores)).toBe('Escolha o setor · 24 h → Coordenação do curso')
+  })
+
+  it('a última etapa não mostra prazo, porque ele não vai para o servidor', () => {
+    expect(cadeiaDoCaminho(caminhoCom(etapa('COORDENACAO_CURSO'), etapa('SETOR', 2, 72)), setores)).toBe('Coordenação do curso → Financeiro')
+  })
+})
+
+describe('prazoInvalido', () => {
+  const com = (prazoHoras: string, personalizado?: boolean) => ({ id: 'e', destino: 'SETOR' as const, setorId: '', prazoHoras, personalizado })
+
+  it.each([
+    ['', undefined, false],
+    ['24', undefined, false],
+    ['1', undefined, false],
+    ['720', undefined, false],
+    ['0', undefined, true],
+    ['721', undefined, true],
+    ['1.5', undefined, true],
+    ['', true, true],
+    ['36', true, false],
+  ])('prazo "%s" personalizado=%s inválido=%s', (prazo, personalizado, invalido) => {
+    expect(prazoInvalido(com(prazo as string, personalizado as boolean | undefined))).toBe(invalido)
   })
 })

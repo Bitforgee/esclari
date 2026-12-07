@@ -48,6 +48,23 @@ async function abrirFluxo(nome: string) {
   return within(await screen.findByRole('region', { name: 'Editar: Fluxos' }))
 }
 
+async function abrirPainel(d: Awaited<ReturnType<typeof abrirFluxo>>) {
+  await userEvent.click(d.getByRole('button', { name: /^Caminho 1:/ }))
+  return within(await screen.findByRole('dialog', { name: 'Caminho 1' }))
+}
+type Painel = Awaited<ReturnType<typeof abrirPainel>>
+
+async function concluir(painel: Painel) {
+  await userEvent.click(painel.getByRole('button', { name: 'Concluir' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+}
+
+async function naEtapa(painel: Painel, n: number, item: string) {
+  await userEvent.click(painel.getByRole('button', { name: `Ações da etapa ${n}` }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+}
+
 describe('fluxos', () => {
   it('o fluxo de Não classificado traz o selo Destino final', async () => {
     cadastros({}, { fluxos: [{ id: 20, categoriaId: 8, rascunho: null, vigente: versao(1, [etapa('SETOR', 1)]) }, { id: 6, categoriaId: 7, vigente: versao(1, [etapa('SETOR', 2)]), rascunho: null }] })
@@ -103,28 +120,35 @@ describe('fluxos', () => {
           ],
           inicial: 'Financeiro',
           caminho: { ordem: 1, padrao: true },
+          caminhos: [{ ordem: 1, casa: true, falhou: null }],
         },
       ],
     })
     const d = await abrirFluxo('Notas')
 
-    expect(d.getByRole('button', { name: 'Simular' })).toBeEnabled()
-    await userEvent.click(d.getByRole('button', { name: 'Simular' }))
-    expect(d.getByText('Escolha o curso e o semestre.')).toBeInTheDocument()
-    await userEvent.selectOptions(d.getByLabelText('Curso do aluno'), '4')
-    await userEvent.selectOptions(d.getByLabelText('Semestre do aluno'), '3')
-    await userEvent.click(d.getByRole('button', { name: 'Simular' }))
-    expect(await d.findByText('Liderança do semestre: Pulada: Sem liderança disponível')).toBeInTheDocument()
-    expect(d.getByText('Setor fixo: Financeiro')).toBeInTheDocument()
+    expect(d.getByRole('button', { name: 'Testar' })).toBeEnabled()
+    await userEvent.click(d.getByRole('button', { name: 'Testar' }))
+    const teste = within(await screen.findByRole('dialog', { name: 'Testar um aluno' }))
+    await userEvent.click(teste.getByRole('button', { name: 'Testar' }))
+    expect(teste.getByText('Escolha o curso e o semestre.')).toBeInTheDocument()
+    await userEvent.selectOptions(teste.getByLabelText('Curso do aluno'), '4')
+    await userEvent.selectOptions(teste.getByLabelText('Semestre do aluno'), '3')
+    await userEvent.click(teste.getByRole('button', { name: 'Testar' }))
+    expect(await d.findByText('Pulada: sem liderança disponível')).toBeInTheDocument()
+    expect(d.getByRole('button', { name: /^Caminho 1:/ })).toHaveAccessibleName('Caminho 1: Para os demais alunos')
+    expect(d.getByText('Este aluno entra aqui')).toBeInTheDocument()
     expect(d.getByText('O chamado abre em Financeiro.')).toBeInTheDocument()
-    expect(d.getByText('Vale o caminho Para os demais alunos')).toBeInTheDocument()
 
     expect(d.getByRole('button', { name: 'Publicar' })).toBeDisabled()
-    await userEvent.click(d.getByRole('button', { name: 'Adicionar etapa' }))
+    let painel = await abrirPainel(d)
+    await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+    await concluir(painel)
     await userEvent.click(d.getByRole('button', { name: 'Salvar rascunho' }))
     expect(await d.findByRole('alert')).toHaveTextContent('Escolha um setor ativo da instituição.')
     expect(d.getByRole('button', { name: 'Publicar' })).toBeDisabled()
-    await userEvent.selectOptions(d.getByLabelText('Setor da etapa 2'), '2')
+    painel = await abrirPainel(d)
+    await userEvent.selectOptions(painel.getByLabelText('Setor da etapa 2'), '2')
+    await concluir(painel)
     await userEvent.click(d.getByRole('button', { name: 'Salvar rascunho' }))
     await waitFor(() => expect(d.getByRole('button', { name: 'Publicar' })).toBeEnabled())
     await userEvent.click(d.getByRole('button', { name: 'Publicar' }))
@@ -143,7 +167,9 @@ describe('fluxos', () => {
     const chamadas = cadastros({ 'DELETE /api/admin/fluxos/6/rascunho': () => [204, undefined] }, { fluxos: comRascunho })
     const d = await abrirFluxo('Notas')
     expect(d.getByRole('button', { name: 'Publicar' })).toBeEnabled()
-    expect(d.getByLabelText('Destino da etapa 1')).toHaveValue('COORDENACAO_CURSO')
+    const painel = await abrirPainel(d)
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('COORDENACAO_CURSO')
+    await concluir(painel)
 
     await userEvent.click(d.getByRole('button', { name: 'Mais' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Descartar rascunho' }))
@@ -163,27 +189,35 @@ describe('fluxos', () => {
   it('a lista de etapas tem as operações de acrescentar, mover e remover', async () => {
     const chamadas = cadastros({ 'PUT /api/admin/fluxos/7/rascunho': () => [200, versao(3, [])] })
     const d = await abrirFluxo('Boletos')
-    expect(d.getByLabelText('Destino da etapa 1')).toHaveValue('LIDERANCA_SEMESTRE')
-    expect(d.getByLabelText('Destino da etapa 2')).toHaveValue('COORDENACAO_CURSO')
-    expect(d.queryByLabelText('Prazo da etapa 2 (horas)')).not.toBeInTheDocument()
-    expect(d.getByText('Fim do caminho')).toBeInTheDocument()
-    expect(d.queryByLabelText('Setor da etapa 1')).not.toBeInTheDocument()
+    const painel = await abrirPainel(d)
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('LIDERANCA_SEMESTRE')
+    expect(painel.getByLabelText('Destino da etapa 2')).toHaveValue('COORDENACAO_CURSO')
+    expect(painel.queryByLabelText('Prazo da etapa 2')).not.toBeInTheDocument()
+    expect(painel.queryByLabelText('Prazo da etapa 2 (horas)')).not.toBeInTheDocument()
+    expect(painel.getByText('Fim do caminho')).toBeInTheDocument()
+    expect(painel.queryByLabelText('Setor da etapa 1')).not.toBeInTheDocument()
 
-    await userEvent.click(d.getByRole('button', { name: 'Adicionar etapa' }))
-    await userEvent.selectOptions(d.getByLabelText('Destino da etapa 3'), 'Setor fixo')
-    expect(opcoes(d.getByLabelText('Setor da etapa 3'))).toEqual(['Escolha o setor', 'Triagem', 'Financeiro'])
-    await userEvent.selectOptions(d.getByLabelText('Setor da etapa 3'), '2')
-    expect(d.queryByLabelText('Prazo da etapa 3 (horas)')).not.toBeInTheDocument()
-    await userEvent.click(d.getByRole('button', { name: 'Mover etapa 3 para cima' }))
-    await userEvent.type(d.getByLabelText('Prazo da etapa 2 (horas)'), '12')
-    expect(d.getByLabelText('Destino da etapa 2')).toHaveValue('SETOR')
-    expect(d.getByLabelText('Destino da etapa 3')).toHaveValue('COORDENACAO_CURSO')
-    await userEvent.click(d.getByRole('button', { name: 'Mover etapa 1 para baixo' }))
-    expect(d.getByLabelText('Destino da etapa 1')).toHaveValue('SETOR')
-    await userEvent.click(d.getByRole('button', { name: 'Remover etapa 2' }))
-    expect(d.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
-    expect(d.getByRole('button', { name: 'Mover etapa 1 para cima' })).toBeDisabled()
-    expect(d.getByRole('button', { name: 'Mover etapa 2 para baixo' })).toBeDisabled()
+    await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+    await userEvent.selectOptions(painel.getByLabelText('Destino da etapa 3'), 'Setor fixo')
+    expect(opcoes(painel.getByLabelText('Setor da etapa 3'))).toEqual(['Escolha o setor', 'Triagem', 'Financeiro'])
+    await userEvent.selectOptions(painel.getByLabelText('Setor da etapa 3'), '2')
+    expect(painel.queryByLabelText('Prazo da etapa 3')).not.toBeInTheDocument()
+    await naEtapa(painel, 3, 'Mover etapa para cima')
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 2'), 'Personalizado…')
+    await userEvent.type(painel.getByLabelText('Prazo da etapa 2 (horas)'), '12')
+    expect(painel.getByLabelText('Destino da etapa 2')).toHaveValue('SETOR')
+    expect(painel.getByLabelText('Destino da etapa 3')).toHaveValue('COORDENACAO_CURSO')
+    await naEtapa(painel, 1, 'Mover etapa para baixo')
+    expect(painel.getByLabelText('Destino da etapa 1')).toHaveValue('SETOR')
+    await naEtapa(painel, 2, 'Remover etapa')
+    expect(painel.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
+    for (const [n, item] of [[1, 'Mover etapa para cima'], [2, 'Mover etapa para baixo']] as const) {
+      await userEvent.click(painel.getByRole('button', { name: `Ações da etapa ${n}` }))
+      expect(await screen.findByRole('menuitem', { name: item })).toHaveAttribute('aria-disabled', 'true')
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    }
+    await concluir(painel)
 
     await userEvent.click(d.getByRole('button', { name: 'Salvar rascunho' }))
     await waitFor(() =>
@@ -195,7 +229,7 @@ describe('fluxos', () => {
 
   it('no máximo cinco etapas', async () => {
     cadastros({}, { fluxos: [{ ...(listas.fluxos[0] as object), vigente: versao(1, Array.from({ length: 5 }, () => etapa('COORDENACAO_CURSO'))) }] })
-    const d = await abrirFluxo('Notas')
-    expect(d.getByRole('button', { name: 'Adicionar etapa' })).toBeDisabled()
+    const painel = await abrirPainel(await abrirFluxo('Notas'))
+    expect(painel.getByRole('button', { name: 'Adicionar etapa' })).toBeDisabled()
   })
 })

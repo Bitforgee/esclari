@@ -26,7 +26,14 @@ const Cadastros = [
   'Triagem', 'Inativo', 'Padrão', 'Inativa', 'Coordenação:', 'Setor', 'caminho', '1', ...Array.from({ length: 12 }, (_, i) => `${i + 1}º semestre`), 'Liderança do semestre', 'Coordenação do curso', '(48 h)', 'Nada cadastrado', 'Nenhum item cadastrado.', 'Nenhum fluxo', 'Sem fluxo, os chamados seguem o fluxo de Não classificado.',
   'Sem descrição', 'Nome', 'Ativo', 'Liderança de semestre', 'Ativa', 'Descrição (opcional)', '0/300', 'Exemplos de pedidos', 'Setor de coordenação', 'Sem coordenação (segue o fluxo de Não classificado)',
   'Categoria', 'Escolha a categoria', 'Escolha o setor', 'Título', 'Texto',
-  'Etapa 1', 'Setor fixo', 'Adicionar etapa', 'Caminho', 'Para os demais alunos', 'Pulada se o setor estiver inativo', 'Fim do caminho', 'Adicionar caminho', 'Sem turno', 'Sem modalidade', 'Matutino', 'Vespertino', 'Noturno', 'Integral', 'Presencial', 'Semipresencial', 'EAD', 'Simular um aluno', 'Escolha o curso', 'Escolha o semestre', 'Simular', 'Publicar', 'Descartar rascunho', 'Salvar rascunho', 'Mais',
+  'Setor fixo', 'Adicionar etapa', 'Caminho', 'Para os demais alunos', 'Pulada se o setor estiver inativo', 'Fim do caminho', 'Adicionar caminho', 'Sem turno', 'Sem modalidade', 'Matutino', 'Vespertino', 'Noturno', 'Integral', 'Presencial', 'Semipresencial', 'EAD', 'Escolha o curso', 'Escolha o semestre', 'Publicar', 'Descartar rascunho', 'Salvar rascunho',
+  'Caminhos', 'Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo.', 'Alterações não salvas',
+  'Quem entra', 'Quem não entrar em nenhum caminho acima.', 'O aluno precisa combinar com todas as condições.', 'Etapas', 'Sem resposta no prazo, o chamado passa para a etapa seguinte.', 'Liderança da turma', 'Sem prazo', '24 h', '48 h', '72 h', 'Personalizado…', 'Concluir',
+  'Descartar as alterações deste caminho?', 'O que você mudou neste painel será perdido.', 'Continuar editando', 'Descartar',
+  'Sem condição ainda', 'Adicione ao menos uma condição.', 'Adicionar condição', 'Remover caminho', 'Curso', 'Escolher…', 'Marque ao menos um valor em curso.',
+  'Testar', 'Testar um aluno', 'Curso do aluno', 'Semestre do aluno', 'Turno do aluno (opcional)', 'Modalidade do aluno (opcional)', 'Escolha o curso e o semestre.',
+  'Testando:', 'sem turno', 'sem modalidade', 'Alterar', 'Sair do teste', 'Este aluno entra aqui', 'O chamado abre em',
+  'Sair sem salvar?', 'As alterações deste fluxo que não foram salvas como rascunho serão perdidas.', 'Sair sem salvar',
   'Cancelar', 'Salvar setor', 'Salvar categoria', 'Salvar fluxo', 'Salvar curso', 'Salvar resposta pronta', 'Cadastro salvo.', 'Voltar',
 ]
 
@@ -43,6 +50,44 @@ const usuario = (id: number, nome: string, tipo: { id: number; nome: string }, a
   id, cpf: `000.000.000-0${id}`, nome, email: `${nome.toLowerCase()}@univag.edu.br`, ativo, deveTrocarSenha: false, tipo, setores: setorIds,
 })
 const Fixture = ['Triagem', 'Financeiro', 'Antigo', 'Reserva', 'Notas', 'Velha', 'Não classificado', 'Boleto', 'ADS', 'Direito', 'Seu boleto está no Portal.', '—']
+
+const semDialogo = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+const clicar = (onde: HTMLElement, nome: string | RegExp) => userEvent.click(within(onde).getByRole('button', { name: nome }))
+
+async function textosDoEditor(t: ReturnType<typeof estados>, editor: HTMLElement) {
+  await clicar(editor, /^Caminho 1:/)
+  const painel = await screen.findByRole('dialog', { name: 'Caminho 1' })
+  await clicar(painel, 'Adicionar etapa')
+  t.conferir(painel, Fixture)
+  await clicar(painel, 'Fechar')
+  const descarte = await screen.findByRole('dialog', { name: 'Descartar as alterações deste caminho?' })
+  t.conferir(descarte, Fixture)
+  await clicar(descarte, 'Descartar')
+  await semDialogo()
+
+  await clicar(editor, 'Testar')
+  const teste = await screen.findByRole('dialog', { name: 'Testar um aluno' })
+  await clicar(teste, 'Testar')
+  t.conferir(teste, Fixture)
+  await userEvent.selectOptions(within(teste).getByLabelText('Curso do aluno'), 'ADS')
+  await userEvent.selectOptions(within(teste).getByLabelText('Semestre do aluno'), '1º semestre')
+  await clicar(teste, 'Testar')
+  await semDialogo()
+  t.conferir(editor, Fixture)
+
+  await clicar(editor, 'Adicionar caminho')
+  t.conferir(editor, Fixture)
+  await clicar(editor, /^Caminho 1:/)
+  const novo = await screen.findByRole('dialog', { name: 'Caminho 1' })
+  t.conferir(novo, Fixture)
+  await clicar(novo, 'Adicionar condição')
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Curso' }))
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+  t.conferir(novo, Fixture)
+  await clicar(novo, 'Fechar')
+  await clicar(await screen.findByRole('dialog', { name: 'Descartar as alterações deste caminho?' }), 'Descartar')
+  await semDialogo()
+}
 
 describe('textos', () => {
   it('textos Usuários', async () => {
@@ -157,6 +202,7 @@ describe('textos', () => {
       'GET /api/auth/me': () => [200, admin],
       ...leituras(false),
       'PUT /api/admin/setores/1': () => [200, {}],
+      'POST /api/admin/fluxos/6/simular': () => [200, { etapas: [{ ordem: 1, destino: 'SETOR', setor: 'Financeiro', situacao: 'RESOLVIDA', motivo: null }], inicial: 'Financeiro', caminho: { ordem: 1, padrao: true }, caminhos: [{ ordem: 1, casa: true, falhou: null }] }],
     })
     montada = abrir('/univag/cadastros')
     for (const titulo of Titulos) {
@@ -172,7 +218,12 @@ describe('textos', () => {
         await userEvent.click(within(editor).getByRole('button', { name: 'Mais' }))
         t.conferir(await screen.findByRole('menu'), Fixture)
         await userEvent.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+        await textosDoEditor(t, editor)
         await userEvent.click(within(editor).getByRole('button', { name: 'Voltar' }))
+        const saida = await screen.findByRole('dialog', { name: 'Sair sem salvar?' })
+        t.conferir(saida, Fixture)
+        await userEvent.click(within(saida).getByRole('button', { name: 'Sair sem salvar' }))
         await waitFor(() => expect(screen.queryByRole('region', { name: 'Editar: Fluxos' })).not.toBeInTheDocument())
         await screen.findByRole('tabpanel', { name: 'Fluxos' })
       } else {

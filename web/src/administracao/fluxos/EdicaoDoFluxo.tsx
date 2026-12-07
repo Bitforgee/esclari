@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router'
 import { useGravacao } from '../../acao'
 import { api } from '../../api'
@@ -7,12 +7,13 @@ import { Confirmar } from '../../Confirmar'
 import { ErroDe } from '../../ErroDe'
 import { useAvisoAoFechar } from '../avisoAoFechar'
 import type { Categoria, Curso, Fluxo, Setor } from '../comum'
-import { AreaDoRascunho } from './AreaDoRascunho'
 import { BarraDoEditor, PublicarBotao } from './BarraDoEditor'
-import { caminhosValidos, deVersao, frasesDosCaminhos, paraApi, type Caminhos } from './caminhos'
+import { caminhosValidos, deVersao, paraApi, removerCaminho, type Caminhos } from './caminhos'
+import { ListaDeCaminhos } from './ListaDeCaminhos'
+import { PainelDoCaminho } from './PainelDoCaminho'
 import { SairSemSalvar } from './SairSemSalvar'
 import { estadoDoFluxo } from '../LinhasDosCadastros'
-import { Simulador, useSimulador, type Simulacao } from './Simulador'
+import { DialogoDeTeste, FaixaDoTeste, useSimulador } from './Simulador'
 
 export { PublicarBotao } from './BarraDoEditor'
 
@@ -26,11 +27,6 @@ export function deveBloquear(alterado: boolean, ignorar: boolean, atual: string,
 
 export function semPendencia(condicao: boolean, pendente: boolean) {
   return condicao && !pendente
-}
-
-function versaoParaSimular(salvo: boolean, alterado: boolean, fluxo: Fluxo) {
-  if (salvo) return 'RASCUNHO'
-  return !alterado && fluxo.vigente ? 'VIGENTE' : null
 }
 
 const rotuloDoEstado = (alterado: boolean, salvo: boolean, fluxo: Fluxo) => (alterado ? 'Alterações não salvas' : salvo ? 'Rascunho salvo' : estadoDoFluxo(fluxo))
@@ -84,24 +80,30 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
   const voltarPara = (useLocation().state as { voltarPara?: string } | null)?.voltarPara
   const fluxos = `${lista}${voltarPara?.includes('aba=fluxos') ? voltarPara : '?aba=fluxos'}`
   const [caminhos, setCaminhos] = useState<Caminhos>(() => deVersao(fluxo.rascunho ?? fluxo.vigente))
-  const [simulacao, setSimulacao] = useState<{ resultado: Simulacao; frases: string[] }>()
   const [salvo, setSalvo] = useState(!!fluxo.rascunho)
   const [alterado, setAlterado] = useState(false)
   const [descartando, setDescartando] = useState(false)
+  const [painel, setPainel] = useState<{ id: string; origem: HTMLElement }>()
+  const [painelAlterado, setPainelAlterado] = useState(false)
+  const pendente = alterado || painelAlterado
   const ignorarSaida = useRef(false)
-  const bloqueio = useBlocker(({ currentLocation, nextLocation }) => deveBloquear(alterado, ignorarSaida.current, currentLocation.pathname, nextLocation.pathname))
+  const bloqueio = useBlocker(({ currentLocation, nextLocation }) => deveBloquear(pendente, ignorarSaida.current, currentLocation.pathname, nextLocation.pathname))
   const acao = useGravacao(recarregar)
   const caminhoDaApi = `/api/admin/fluxos/${fluxo.id}`
   const valida = caminhosValidos(caminhos)
-  const versao = versaoParaSimular(salvo, alterado, fluxo)
-  const simulador = useSimulador({ fluxo, versao, aoSimular: (resultado) => setSimulacao({ resultado, frases: frasesDosCaminhos(versao === 'RASCUNHO' ? caminhos : deVersao(fluxo.vigente), cursos) }) })
-  useAvisoAoFechar(alterado)
+  const simulador = useSimulador({ fluxo, caminhos, alterado, salvo })
+  useAvisoAoFechar(pendente)
+  const fecharPainel = useCallback(() => {
+    setPainel(undefined)
+    setPainelAlterado(false)
+  }, [])
+  const aberto = caminhos.findIndex((c) => c.id === painel?.id)
 
   function editar(f: (cs: Caminhos) => Caminhos) {
     setCaminhos(f)
     setSalvo(false)
     setAlterado(true)
-    setSimulacao(undefined)
+    simulador.sair()
   }
   useAtalhoDeSalvar(() => salvar(), semPendencia(valida, acao.isPending))
   const aoEnviar = (e: FormEvent) => {
@@ -121,15 +123,38 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
   const contexto = contextoDoFluxo(fluxo, categorias)
   const publicarBotao = <PublicarBotao salvo={salvo} valida={valida} pendente={acao.isPending} publicar={publicar} />
   return (
-    <section aria-label="Editar: Fluxos" className="flex min-w-0 flex-col gap-2">
+    <section aria-label="Editar: Fluxos" className="flex min-w-0 flex-col gap-2 max-md:pb-16">
       <Trilha contexto={contexto} lista={lista} fluxos={fluxos} />
       <form className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={aoEnviar}>
         <BarraDoEditor estado={rotuloDoEstado(alterado, salvo, fluxo)} alterado={alterado} simulador={simulador} voltar={() => navegar(fluxos)} salvando={acao.isPending} valida={valida} publicar={publicarBotao} podeDescartar={semPendencia(!!fluxo.rascunho, acao.isPending)} descartar={() => setDescartando(true)} />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 max-w-3xl">
+        <div className="flex min-h-0 max-w-3xl flex-1 flex-col gap-3">
           <ErroDe erro={acao.error} />
-          <AreaDoRascunho caminhos={caminhos} setores={setores} cursos={cursos} editar={editar} simulador={<Simulador s={simulador} cursos={cursos} resultado={simulacao?.resultado} frase={simulacao?.frases[simulacao.resultado.caminho.ordem - 1] ?? ''} />} />
+          <FaixaDoTeste s={simulador} cursos={cursos} />
+          <ListaDeCaminhos caminhos={caminhos} setores={setores} cursos={cursos} teste={simulador.teste} editar={editar} abrir={(id, origem) => setPainel({ id, origem })} />
         </div>
       </form>
+      {painel && aberto >= 0 && (
+        <PainelDoCaminho
+          key={painel.id}
+          n={aberto + 1}
+          caminho={caminhos[aberto]}
+          caminhos={caminhos}
+          setores={setores}
+          cursos={cursos}
+          origem={painel.origem}
+          aoMudar={setPainelAlterado}
+          fechar={fecharPainel}
+          concluir={(novo) => {
+            editar((cs) => cs.map((c) => (c.id === novo.id ? novo : c)))
+            fecharPainel()
+          }}
+          remover={() => {
+            editar((cs) => removerCaminho(cs, painel.id))
+            fecharPainel()
+          }}
+        />
+      )}
+      <DialogoDeTeste s={simulador} cursos={cursos} />
       <Confirmar aberto={descartando} fechar={() => setDescartando(false)} titulo="Descartar rascunho?" botao="Descartar rascunho" destrutivo confirmar={() => { setDescartando(false); descartar() }}>
         O rascunho deste fluxo será apagado e não poderá ser recuperado.
       </Confirmar>

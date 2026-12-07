@@ -34,6 +34,10 @@ function montar(rotas: Record<string, Rota> = {}) {
 
 const gravadas = (chamadas: { metodo: string; url: string; corpo: any }[]) => chamadas.filter((c) => c.metodo !== 'GET').map((c) => [c.metodo, c.url])
 const editor = async () => within(await screen.findByRole('region', { name: 'Editar: Fluxos' }))
+async function abrirPainel() {
+  await userEvent.click((await editor()).getByRole('button', { name: /^Caminho 1:/ }))
+  return within(await screen.findByRole('dialog', { name: 'Caminho 1' }))
+}
 
 describe('descartar rascunho do fluxo', () => {
   it('C19 abre Confirmar e só chama o DELETE depois do botão Descartar rascunho', async () => {
@@ -68,21 +72,24 @@ describe('remover etapa na lista', () => {
   it('C20 remove direto, sem confirmação, e renumera as etapas', async () => {
     montar()
     abrir('/univag/cadastros/fluxos/10')
-    const e = await editor()
+    const painel = await abrirPainel()
 
-    await userEvent.click(e.getByRole('button', { name: 'Remover etapa 2' }))
+    await userEvent.click(painel.getByRole('button', { name: 'Ações da etapa 2' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Remover etapa' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(e.getByLabelText('Destino da etapa 2')).toHaveValue('LIDERANCA_SEMESTRE')
-    expect(e.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(painel.getByLabelText('Destino da etapa 2')).toHaveValue('LIDERANCA_SEMESTRE')
+    expect(painel.queryByLabelText('Destino da etapa 3')).not.toBeInTheDocument()
   })
 
   it('C20 a única etapa do caminho não se remove', async () => {
     montar()
     abrir('/univag/cadastros/fluxos/6')
-    const e = await editor()
+    const painel = await abrirPainel()
+    await userEvent.click(painel.getByRole('button', { name: 'Ações da etapa 1' }))
 
-    expect(e.getByRole('button', { name: 'Remover etapa 1' })).toBeDisabled()
+    expect(await screen.findByRole('menuitem', { name: 'Remover etapa' })).toHaveAttribute('aria-disabled', 'true')
   })
 })
 
@@ -90,8 +97,9 @@ describe('placeholder do prazo da etapa', () => {
   it('C15 a lista de etapas dá um exemplo que termina em reticências', async () => {
     montar()
     abrir('/univag/cadastros/fluxos/10')
-    const e = await editor()
-    const prazo = await e.findByLabelText('Prazo da etapa 1 (horas)')
+    const painel = await abrirPainel()
+    await userEvent.selectOptions(painel.getByLabelText('Prazo da etapa 1'), 'Personalizado…')
+    const prazo = painel.getByLabelText('Prazo da etapa 1 (horas)')
     expect(prazo.getAttribute('placeholder')).toMatch(/^Ex\.: .+…$/)
   })
 })

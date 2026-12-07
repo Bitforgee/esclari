@@ -2,33 +2,52 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
 import type { Curso, Setor } from '../comum'
-import { acrescentarCaminho, caminhosRepetidos, MaximoDeCaminhos, podeAcrescentarCaminho, type Caminhos } from './caminhos'
-import { CartaoDoCaminho } from './CartaoDoCaminho'
+import { acrescentarCaminho, avisoDeAtributoVazio, caminhosRepetidos, errosDoCaminho, fraseDoCaminho, MaximoDeCaminhos, moverCaminho, podeAcrescentarCaminho, removerCaminho, type Caminhos } from './caminhos'
+import { LinhaDoCaminho } from './LinhaDoCaminho'
+import { testeDaLinha, type Teste } from './resultadoDoTeste'
 
-type Props = { caminhos: Caminhos; setores: Setor[]; cursos: Curso[]; editar: (f: (cs: Caminhos) => Caminhos) => void }
+type Props = {
+  caminhos: Caminhos
+  setores: Setor[]
+  cursos: Curso[]
+  teste?: Teste
+  editar: (f: (cs: Caminhos) => Caminhos) => void
+  abrir: (id: string, origem: HTMLElement) => void
+}
 
-export function ListaDeCaminhos({ caminhos, setores, cursos, editar }: Props) {
+export function ListaDeCaminhos({ caminhos, setores, cursos, teste, editar, abrir }: Props) {
   const [anuncio, setAnuncio] = useState('')
   const repetidos = caminhosRepetidos(caminhos)
   const cheio = !podeAcrescentarCaminho(caminhos)
   return (
-    <>
-      {caminhos.map((c, i) => (
-        <CartaoDoCaminho
-          key={c.id}
-          n={i + 1}
-          caminho={c}
-          caminhos={caminhos}
-          padrao={i === caminhos.length - 1}
-          repetidoDe={repetidos[c.id]}
-          setores={setores}
-          cursos={cursos}
-          editar={editar}
-          anunciar={(posicao) => setAnuncio(`Caminho movido para a posição ${posicao}`)}
-        />
-      ))}
+    <div className="flex flex-col gap-2">
+      <h2 id="titulo-dos-caminhos" className="m-0 text-base font-semibold">
+        Caminhos
+      </h2>
+      <p className="m-0 text-sm text-muted-foreground">Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo.</p>
+      <ul aria-labelledby="titulo-dos-caminhos" className="m-0 list-none overflow-hidden rounded-lg border bg-card p-0">
+        {caminhos.map((c, i) => (
+          <LinhaDoCaminho
+            key={c.id}
+            n={i + 1}
+            total={caminhos.length}
+            caminho={c}
+            frase={fraseDoCaminho(caminhos, c.id, cursos)}
+            avisos={[...(repetidos[c.id] ? [`Este caminho nunca será usado: o caminho ${repetidos[c.id]} tem as mesmas condições`] : []), ...avisoDeAtributoVazio(c)]}
+            erros={errosDoCaminho(caminhos, c)}
+            setores={setores}
+            teste={teste && testeDaLinha(teste, i + 1, cursos)}
+            abrir={(origem) => abrir(c.id, origem)}
+            mover={(delta) => {
+              editar((cs) => moverCaminho(cs, c.id, delta))
+              setAnuncio(`Caminho movido para a posição ${i + 1 + delta}`)
+            }}
+            remover={() => editar((cs) => removerCaminho(cs, c.id))}
+          />
+        ))}
+      </ul>
       <div className="flex flex-col items-start gap-1">
-        <Button type="button" variant="outline" disabled={cheio} onClick={() => editar(acrescentarCaminho)}>
+        <Button type="button" variant="ghost" disabled={cheio} onClick={() => editar(acrescentarCaminho)}>
           <Plus aria-hidden="true" />
           Adicionar caminho
         </Button>
@@ -37,6 +56,6 @@ export function ListaDeCaminhos({ caminhos, setores, cursos, editar }: Props) {
       <p role="status" aria-live="polite" className="sr-only">
         {anuncio}
       </p>
-    </>
+    </div>
   )
 }

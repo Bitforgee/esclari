@@ -1,10 +1,9 @@
 import { Plus, X } from 'lucide-react'
-import { useState } from 'react'
-import { Marca } from '../../Marca'
 import { Button } from '../../ui/button'
-import { NativeSelect } from '../../ui/native-select'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui/dropdown-menu'
 import { Modalidades, SemestresDe1a12, Turnos, type Atributo, type Curso } from '../comum'
-import { acrescentarCondicao, atributosLivres, mudarValores, removerCondicao, RotulosDosAtributos, type CaminhoEditavel, type Caminhos, type CondicaoEditavel } from './caminhos'
+import { acrescentarCondicao, atributosLivres, mudarValores, nomeDoValor, removerCondicao, RotulosDosAtributos, type CaminhoEditavel, type Caminhos, type CondicaoEditavel } from './caminhos'
+import { EscolhaMultipla } from './EscolhaMultipla'
 
 type Editar = (f: (cs: Caminhos) => Caminhos) => void
 
@@ -18,21 +17,24 @@ type PropsDaCondicao = { caminhoId: string; condicao: CondicaoEditavel; cursos: 
 
 function Condicao({ caminhoId, condicao, cursos, editar }: PropsDaCondicao) {
   const rotulo = RotulosDosAtributos[condicao.atributo]
-  const alternar = (valor: string, marcado: boolean) =>
-    editar((cs) => mudarValores(cs, caminhoId, condicao.id, marcado ? [...condicao.valores, valor] : condicao.valores.filter((v) => v !== valor)))
   return (
-    <fieldset className="flex flex-col gap-1 rounded-md border p-2">
-      <legend className="px-1 text-sm font-medium">{rotulo}</legend>
-      <div className="flex flex-wrap gap-x-4">
-        {opcoesDe(condicao.atributo, cursos).map(([valor, nome]) => (
-          <Marca key={valor} id={`${condicao.id}-${valor}`} rotulo={nome} marcado={condicao.valores.includes(valor)} mudar={(m) => alternar(valor, m)} />
-        ))}
+    <div className="flex items-end gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span aria-hidden="true" className="text-sm text-muted-foreground">
+          {rotulo}
+        </span>
+        <EscolhaMultipla
+          rotulo={rotulo}
+          opcoes={opcoesDe(condicao.atributo, cursos)}
+          valores={condicao.valores}
+          nomeDe={(v) => nomeDoValor(condicao.atributo, v, cursos)}
+          mudar={(valores) => editar((cs) => mudarValores(cs, caminhoId, condicao.id, valores))}
+        />
       </div>
-      <Button type="button" variant="ghost" className="self-start" aria-label={`Remover condição de ${rotulo.toLowerCase()}`} onClick={() => editar((cs) => removerCondicao(cs, caminhoId, condicao.id))}>
+      <Button type="button" variant="ghost" size="icon" aria-label={`Remover condição de ${rotulo.toLowerCase()}`} onClick={() => editar((cs) => removerCondicao(cs, caminhoId, condicao.id))}>
         <X aria-hidden="true" />
-        Remover condição
       </Button>
-    </fieldset>
+    </div>
   )
 }
 
@@ -40,28 +42,28 @@ type Props = { caminho: CaminhoEditavel; cursos: Curso[]; editar: Editar }
 
 export function EditorDeCondicoes({ caminho, cursos, editar }: Props) {
   const livres = atributosLivres(caminho)
-  const [escolhido, setEscolhido] = useState<Atributo | ''>('')
-  const atributo = livres.find((a) => a === escolhido) ?? livres[0]
   return (
-    <div className="flex flex-col gap-2">
+    <>
       {caminho.condicoes.map((c) => (
         <Condicao key={c.id} caminhoId={caminho.id} condicao={c} cursos={cursos} editar={editar} />
       ))}
-      {atributo && (
-        <div className="flex flex-wrap items-center gap-2">
-          <NativeSelect aria-label="Atributo da nova condição" className="w-full sm:w-auto" value={atributo} onChange={(e) => setEscolhido(e.target.value as Atributo)}>
+      {livres.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" className="self-start">
+              <Plus aria-hidden="true" />
+              Adicionar condição
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
             {livres.map((a) => (
-              <option key={a} value={a}>
+              <DropdownMenuItem key={a} className="pointer-coarse:min-h-11" onSelect={() => editar((cs) => acrescentarCondicao(cs, caminho.id, a))}>
                 {RotulosDosAtributos[a]}
-              </option>
+              </DropdownMenuItem>
             ))}
-          </NativeSelect>
-          <Button type="button" variant="outline" onClick={() => editar((cs) => acrescentarCondicao(cs, caminho.id, atributo))}>
-            <Plus aria-hidden="true" />
-            Adicionar condição
-          </Button>
-        </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
-    </div>
+    </>
   )
 }

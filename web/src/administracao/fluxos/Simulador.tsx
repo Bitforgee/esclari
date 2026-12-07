@@ -1,102 +1,138 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { FlaskConical } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { BotaoAcao } from '../../acao'
 import { api } from '../../api'
 import { ErroDe } from '../../ErroDe'
 import { Opcoes } from '../../Opcoes'
+import { Button } from '../../ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { NativeSelect } from '../../ui/native-select'
-import { Destinos, Modalidades, SemestresDe1a12, Turnos, type Curso, type Destino, type Fluxo } from '../comum'
-import { PadraoDoFluxo } from './caminhos'
+import { Modalidades, SemestresDe1a12, Turnos, type Curso, type Fluxo } from '../comum'
+import { paraApi, type Caminhos } from './caminhos'
+import { fraseDoAluno, type AlunoTestado, type Simulacao, type Teste } from './resultadoDoTeste'
 
-export type Simulacao = {
-  etapas: { ordem: number; destino: Destino; setor: string | null; situacao: string; motivo: string | null }[]
-  inicial: string
-  caminho: { ordem: number; padrao: boolean }
+function versaoParaTestar(fluxo: Fluxo, alterado: boolean, salvo: boolean) {
+  if (alterado) return 'EDICAO'
+  if (salvo) return 'RASCUNHO'
+  return fluxo.vigente ? 'VIGENTE' : null
 }
 
-export const valeOCaminho = (c: Simulacao['caminho'], frase: string) => (c.padrao ? `Vale o caminho ${PadraoDoFluxo}` : `Vale o caminho ${c.ordem}: ${frase}`)
+type Entrada = { fluxo: Fluxo; caminhos: Caminhos; alterado: boolean; salvo: boolean }
 
-function ResultadoDaSimulacao({ resultado, frase }: { resultado: Simulacao; frase: string }) {
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="m-0 font-medium">{valeOCaminho(resultado.caminho, frase)}</p>
-      <ol className="m-0 ps-5">
-        {resultado.etapas.map((e) => (
-          <li key={e.ordem}>
-            {Destinos.find(([d]) => d === e.destino)![1]}: {e.setor ?? `Pulada: ${e.motivo}`}
-          </li>
-        ))}
-      </ol>
-      <p className="m-0">O chamado abre em {resultado.inicial}.</p>
-    </div>
-  )
-}
-
-type Props = { fluxo: Fluxo; cursos: Curso[]; versao: 'RASCUNHO' | 'VIGENTE' | null; aoSimular: (r: Simulacao) => void }
-
-export function useSimulador({ fluxo, versao, aoSimular }: Pick<Props, 'fluxo' | 'versao' | 'aoSimular'>) {
+export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [cursoId, setCursoId] = useState('')
   const [semestre, setSemestre] = useState('')
   const [turno, setTurno] = useState('')
   const [modalidade, setModalidade] = useState('')
   const [faltou, setFaltou] = useState(false)
+  const [aberto, setAberto] = useState(false)
+  const [teste, setTeste] = useState<Teste>()
+  const versao = versaoParaTestar(fluxo, alterado, salvo)
   const simular = useMutation({
-    mutationFn: () => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null }),
-    onSuccess: aoSimular,
+    mutationFn: (aluno: AlunoTestado) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(caminhos) : {}) }),
+    onSuccess: (resultado, aluno) => {
+      setTeste({ aluno, resultado })
+      setAberto(false)
+    },
   })
   const escolhido = !!cursoId && !!semestre
-  const pedir = () => (escolhido ? simular.mutate() : setFaltou(true))
-  return { cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade, simular, pedir, versao, dica: faltou && !escolhido }
+  const pedir = () => {
+    if (!escolhido) return setFaltou(true)
+    simular.mutate({ cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null })
+  }
+  const abrir = () => {
+    simular.reset()
+    setFaltou(false)
+    setAberto(true)
+  }
+  return {
+    cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade,
+    versao, aberto, abrir, fechar: () => setAberto(false), pedir, teste, sair: () => setTeste(undefined),
+    dica: faltou && !escolhido, pendente: simular.isPending, erro: simular.error,
+  }
 }
 
 export type EstadoDoSimulador = ReturnType<typeof useSimulador>
 
-export function BotaoSimular({ s }: { s: EstadoDoSimulador }) {
+export function BotaoTestar({ s }: { s: EstadoDoSimulador }) {
   return (
-    <BotaoAcao type="button" variant="outline" pendente={s.simular.isPending} disabled={!s.versao} onClick={s.pedir}>
-      Simular
-    </BotaoAcao>
+    <Button type="button" variant="outline" disabled={!s.versao} onClick={s.abrir}>
+      <FlaskConical aria-hidden="true" />
+      Testar
+    </Button>
   )
 }
 
-export function Simulador({ s, cursos, resultado, frase }: { s: EstadoDoSimulador; cursos: Curso[]; resultado?: Simulacao; frase: string }) {
+type PropsDoSeletor = { rotulo: string; vazio: string; opcoes: [string, string][]; valor: string; mudar: (valor: string) => void }
+
+function Seletor({ rotulo, vazio, opcoes, valor, mudar }: PropsDoSeletor) {
   return (
-    <section className="flex flex-col gap-2" aria-label="Simulação">
-      <h3 className="m-0 text-base font-semibold">Simular um aluno</h3>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-      <NativeSelect aria-label="Curso do aluno" className="w-full" value={s.cursoId} onChange={(e) => s.setCursoId(e.target.value)}>
-        <Opcoes vazio="Escolha o curso" itens={cursos} />
-      </NativeSelect>
-      <NativeSelect aria-label="Semestre do aluno" className="w-full" value={s.semestre} onChange={(e) => s.setSemestre(e.target.value)}>
-        <option value="">Escolha o semestre</option>
-        {SemestresDe1a12.map((n) => (
-          <option key={n} value={n}>
-            {n}º semestre
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="text-muted-foreground">
+        {rotulo}
+      </span>
+      <NativeSelect aria-label={rotulo} className="w-full" value={valor} onChange={(e) => mudar(e.target.value)}>
+        <option value="">{vazio}</option>
+        {opcoes.map(([v, nome]) => (
+          <option key={v} value={v}>
+            {nome}
           </option>
         ))}
       </NativeSelect>
-      <NativeSelect aria-label="Turno do aluno (opcional)" className="w-full" value={s.turno} onChange={(e) => s.setTurno(e.target.value)}>
-        <option value="">Sem turno</option>
-        {Turnos.map(([valor, rotulo]) => (
-          <option key={valor} value={valor}>
-            {rotulo}
-          </option>
-        ))}
-      </NativeSelect>
-      <NativeSelect aria-label="Modalidade do aluno (opcional)" className="w-full" value={s.modalidade} onChange={(e) => s.setModalidade(e.target.value)}>
-        <option value="">Sem modalidade</option>
-        {Modalidades.map(([valor, rotulo]) => (
-          <option key={valor} value={valor}>
-            {rotulo}
-          </option>
-        ))}
-      </NativeSelect>
-      </div>
-      <ErroDe erro={s.simular.error} />
-      <div aria-live="polite">
-        {s.dica && <p className="m-0 text-sm text-muted-foreground">Escolha o curso e o semestre.</p>}
-        {resultado && <ResultadoDaSimulacao resultado={resultado} frase={frase} />}
-      </div>
-    </section>
+    </label>
+  )
+}
+
+export function DialogoDeTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Curso[] }) {
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    s.pedir()
+  }
+  return (
+    <Dialog open={s.aberto} onOpenChange={(a) => !a && s.fechar()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Testar um aluno</DialogTitle>
+        </DialogHeader>
+        <form className="flex flex-col gap-3" onSubmit={enviar}>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">
+              Curso do aluno
+            </span>
+            <NativeSelect aria-label="Curso do aluno" className="w-full" value={s.cursoId} onChange={(e) => s.setCursoId(e.target.value)}>
+              <Opcoes vazio="Escolha o curso" itens={cursos} />
+            </NativeSelect>
+          </label>
+          <Seletor rotulo="Semestre do aluno" vazio="Escolha o semestre" opcoes={SemestresDe1a12.map((n) => [String(n), `${n}º semestre`])} valor={s.semestre} mudar={s.setSemestre} />
+          <Seletor rotulo="Turno do aluno (opcional)" vazio="Sem turno" opcoes={Turnos} valor={s.turno} mudar={s.setTurno} />
+          <Seletor rotulo="Modalidade do aluno (opcional)" vazio="Sem modalidade" opcoes={Modalidades} valor={s.modalidade} mudar={s.setModalidade} />
+          <ErroDe erro={s.erro} />
+          <div aria-live="polite">{s.dica && <p className="m-0 text-sm text-muted-foreground">Escolha o curso e o semestre.</p>}</div>
+          <BotaoAcao type="submit" className="self-end" pendente={s.pendente}>
+            Testar
+          </BotaoAcao>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function FaixaDoTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Curso[] }) {
+  return (
+    <div aria-live="polite" data-testid="faixa-do-teste">
+      {s.teste && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm">
+          <p className="m-0 min-w-0 flex-1 font-medium">{`Testando: ${fraseDoAluno(s.teste.aluno, cursos)}`}</p>
+          <Button type="button" variant="outline" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.abrir}>
+            Alterar
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.sair}>
+            Sair do teste
+          </Button>
+          <span className="sr-only">{`Vale o caminho ${s.teste.resultado.caminho.ordem}. O chamado abre em ${s.teste.resultado.inicial}.`}</span>
+        </div>
+      )}
+    </div>
   )
 }
