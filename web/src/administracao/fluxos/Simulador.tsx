@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { FlaskConical } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { BotaoAcao } from '../../acao'
 import { api } from '../../api'
 import { ErroDe } from '../../ErroDe'
@@ -19,6 +19,7 @@ function versaoParaTestar(fluxo: Fluxo, alterado: boolean, salvo: boolean) {
 }
 
 type Entrada = { fluxo: Fluxo; caminhos: Caminhos; alterado: boolean; salvo: boolean }
+type Pedido = { aluno: AlunoTestado; enviados: Caminhos }
 
 export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [cursoId, setCursoId] = useState('')
@@ -28,10 +29,14 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const [faltou, setFaltou] = useState(false)
   const [aberto, setAberto] = useState(false)
   const [teste, setTeste] = useState<Teste>()
+  const atuais = useRef(caminhos)
+  atuais.current = caminhos
+  const origem = useRef<HTMLElement>(null)
   const versao = versaoParaTestar(fluxo, alterado, salvo)
   const simular = useMutation({
-    mutationFn: (aluno: AlunoTestado) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(caminhos) : {}) }),
-    onSuccess: (resultado, aluno) => {
+    mutationFn: ({ aluno, enviados }: Pedido) => api<Simulacao>(`/api/admin/fluxos/${fluxo.id}/simular`, { versao, ...aluno, ...(versao === 'EDICAO' ? paraApi(enviados) : {}) }),
+    onSuccess: (resultado, { aluno, enviados }) => {
+      if (enviados !== atuais.current) return
       setTeste({ aluno, resultado })
       setAberto(false)
     },
@@ -39,16 +44,17 @@ export function useSimulador({ fluxo, caminhos, alterado, salvo }: Entrada) {
   const escolhido = !!cursoId && !!semestre
   const pedir = () => {
     if (!escolhido) return setFaltou(true)
-    simular.mutate({ cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null })
+    simular.mutate({ enviados: caminhos, aluno: { cursoId: Number(cursoId), semestre: Number(semestre), turno: turno || null, modalidade: modalidade || null } })
   }
-  const abrir = () => {
+  const abrir = (de: HTMLElement) => {
+    origem.current = de
     simular.reset()
     setFaltou(false)
     setAberto(true)
   }
   return {
     cursoId, setCursoId, semestre, setSemestre, turno, setTurno, modalidade, setModalidade,
-    versao, aberto, abrir, fechar: () => setAberto(false), pedir, teste, sair: () => setTeste(undefined),
+    versao, aberto, abrir, fechar: () => setAberto(false), voltarFoco: () => origem.current?.focus(), pedir, teste, sair: () => setTeste(undefined),
     dica: faltou && !escolhido, pendente: simular.isPending, erro: simular.error,
   }
 }
@@ -57,7 +63,7 @@ export type EstadoDoSimulador = ReturnType<typeof useSimulador>
 
 export function BotaoTestar({ s }: { s: EstadoDoSimulador }) {
   return (
-    <Button type="button" variant="outline" disabled={!s.versao} onClick={s.abrir}>
+    <Button type="button" variant="outline" disabled={!s.versao} onClick={(e) => s.abrir(e.currentTarget)}>
       <FlaskConical aria-hidden="true" />
       Testar
     </Button>
@@ -91,7 +97,14 @@ export function DialogoDeTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Cu
   }
   return (
     <Dialog open={s.aberto} onOpenChange={(a) => !a && s.fechar()}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          s.voltarFoco()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Testar um aluno</DialogTitle>
         </DialogHeader>
@@ -124,7 +137,7 @@ export function FaixaDoTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Curs
       {s.teste && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm">
           <p className="m-0 min-w-0 flex-1 basis-56 font-medium">{`Testando: ${fraseDoAluno(s.teste.aluno, cursos)}`}</p>
-          <Button type="button" variant="outline" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.abrir}>
+          <Button type="button" variant="outline" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={(e) => s.abrir(e.currentTarget)}>
             Alterar
           </Button>
           <Button type="button" variant="ghost" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.sair}>

@@ -77,6 +77,7 @@ for (const [largura, altura, rotulo] of [
     expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollWidth, window.innerWidth]), `${rotulo}: scrollWidth e innerWidth`).toEqual([true, expect.any(Number), largura])
     const baixos = (await alturas(editor.getByRole('button'))).filter((m) => m.altura < 43.9)
     expect(baixos, `${rotulo}: botões abaixo de 44 px`).toEqual([])
+    expect(await pequenos(editor.getByRole('link')), `${rotulo}: links abaixo de 44 px`).toEqual([])
     const barra = editor.getByRole('button', { name: 'Voltar' }).locator('xpath=..')
     expect(await barra.evaluate((e) => getComputedStyle(e).position), `${rotulo}: a barra do topo não é fixa`).toBe('static')
     const rodape = editor.getByRole('button', { name: 'Salvar rascunho' }).locator('xpath=..')
@@ -100,6 +101,24 @@ for (const [largura, altura, rotulo] of [
     expect((await adicionar.boundingBox())!.y + (await adicionar.boundingBox())!.height, `${rotulo}: o rodapé não cobre o fim da lista`).toBeLessThanOrEqual((await rodape.boundingBox())!.y + 0.5)
     mkdirSync(pasta, { recursive: true })
     await page.screenshot({ path: `${pasta}/${largura}x${altura}.png` })
+  })
+
+  test(`${rotulo}: o diálogo de teste cabe na tela, com Fechar e Testar de 44 px`, async ({ page }) => {
+    const editor = await abrir(page, largura, altura)
+
+    await editor.getByRole('button', { name: 'Testar', exact: true }).tap()
+    const dialogo = page.getByRole('dialog', { name: 'Testar um aluno' })
+    await dialogo.waitFor()
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'))
+
+    expect(await dentroDaTela(dialogo, largura, altura), `${rotulo}: diálogo na tela`).toBe(true)
+    expect(await dentroDaTela(dialogo.getByRole('button', { name: 'Fechar' }), largura, altura), `${rotulo}: Fechar visível`).toBe(true)
+    expect(await pequenos(dialogo.locator('button, select')), `${rotulo}: alvos abaixo de 44 px`).toEqual([])
+    mkdirSync(pasta, { recursive: true })
+    await page.screenshot({ path: `${pasta}/${largura}x${altura}-teste.png` })
+    const testar = dialogo.getByRole('button', { name: 'Testar' })
+    await testar.scrollIntoViewIfNeeded()
+    expect(await dentroDaTela(testar, largura, altura), `${rotulo}: Testar alcançável`).toBe(true)
   })
 
   test(`${rotulo}: o painel ocupa a tela inteira com Concluir visível e alvos de 44 px`, async ({ page }) => {

@@ -39,13 +39,13 @@ function Trilha({ contexto, lista, fluxos }: PropsDaTrilha) {
     <nav aria-label="Trilha">
       <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm text-muted-foreground">
         <li>
-          <Link to={lista} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
+          <Link to={lista} className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-foreground hover:underline">
             Cadastros
           </Link>
         </li>
         <ChevronRight aria-hidden="true" className="size-4" />
         <li>
-          <Link to={fluxos} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
+          <Link to={fluxos} className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-foreground hover:underline">
             Fluxos
           </Link>
         </li>
@@ -107,7 +107,7 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
     setAlterado(true)
     simulador.sair()
   }
-  useAtalhoDeSalvar(() => salvar(), semPendencia(valida, acao.isPending))
+  useAtalhoDeSalvar(() => salvar(), semPendencia(valida && !painel, acao.isPending))
   const aoEnviar = (e: FormEvent) => {
     e.preventDefault()
     salvar()

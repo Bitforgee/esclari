@@ -128,6 +128,18 @@ public class FluxoSimulacaoTests(EsclariFactory f) : IClassFixture<EsclariFactor
     }
 
     [Fact]
+    public async Task Vigente_ignora_os_caminhos_do_corpo()
+    {
+        var m = await Montar();
+        var fluxo = await f.Fluxo(m.I, m.Duvida, null, null, Etapa(DestinosEtapa.Setor, m.Biblioteca.Id));
+
+        var r = await SimularCom(m.Admin, fluxo.Id, "VIGENTE", [C([], E("SETOR", m.Financeiro.Id))], m.Ads.Id);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Biblioteca", (await r.Json()).GetProperty("inicial").GetString());
+    }
+
+    [Fact]
     public async Task Resposta_traz_o_resultado_de_cada_caminho_ate_o_que_vale()
     {
         var m = await Montar();

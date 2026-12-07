@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
@@ -269,6 +269,40 @@ describe('editor de fluxo na casca', () => {
     expect(gravadas(chamadas)).toHaveLength(1)
     solta()
     expect(await screen.findByText('Rascunho salvo.')).toBeInTheDocument()
+  })
+
+  it('Atalho com o painel aberto', async () => {
+    const chamadas = montar({ 'PUT /api/admin/fluxos/7/rascunho': () => [200, versao(3, [])] })
+    abrir('/univag/cadastros/fluxos/7')
+    const e = await editor()
+    const painel = await abrirPainel(e)
+    await userEvent.selectOptions(painel.getByLabelText('Destino da etapa 1'), 'Coordenação do curso')
+
+    expect(fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(document.body, { key: 'S', metaKey: true })).toBe(false)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(gravadas(chamadas)).toEqual([])
+    expect(screen.queryByText('Rascunho salvo.')).not.toBeInTheDocument()
+
+    await concluir(painel)
+    fireEvent.keyDown(document.body, { key: 's', ctrlKey: true })
+    await waitFor(() => expect(gravadas(chamadas)).toEqual([['PUT', '/api/admin/fluxos/7/rascunho', { caminhos: [{ condicoes: [], etapas: [etapa('COORDENACAO_CURSO'), etapa('COORDENACAO_CURSO')] }] }]]))
+  })
+
+  it('Voltar do navegador com só o painel alterado pergunta e mantém o painel', async () => {
+    montar()
+    const { roteador } = abrir('/univag/cadastros?aba=fluxos')
+    await userEvent.click(await within(await screen.findByRole('tabpanel', { name: 'Fluxos' })).findByRole('button', { name: 'Boletos' }))
+    const painel = await abrirPainel(await editor())
+    await userEvent.click(painel.getByRole('button', { name: 'Adicionar etapa' }))
+
+    await act(async () => void (await roteador.navigate(-1)))
+
+    const pergunta = within(await screen.findByRole('dialog', { name: 'Sair sem salvar?' }))
+    await userEvent.click(pergunta.getByRole('button', { name: 'Continuar editando' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sair sem salvar?' })).not.toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: 'Caminho 1' })).toBeInTheDocument()
+    expect(painel.getByLabelText('Destino da etapa 3')).toBeInTheDocument()
   })
 
   it('outras teclas não salvam', async () => {

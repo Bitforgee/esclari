@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { abrir, api, me, type Rota } from '../../test/util'
@@ -204,6 +204,46 @@ describe('diálogo Testar', () => {
 })
 
 describe('resultado do teste na lista', () => {
+  it('a resposta que chega depois de uma edição é descartada', async () => {
+    let responder: () => void = () => undefined
+    const { editor, chamadas } = await tela(() => new Promise((r) => (responder = () => r([200, noPrimeiro]))))
+    await userEvent.click(botao(editor))
+    const d = await dialogo()
+    await preencher(d, aluno)
+    await userEvent.click(d.getByRole('button', { name: 'Testar' }))
+    await waitFor(() => expect(posts(chamadas)).toHaveLength(1))
+    await userEvent.keyboard('{Escape}')
+    await semDialogo()
+    await mudarCaminho(editor, 1)
+
+    await act(async () => {
+      responder()
+      await new Promise((r) => setTimeout(r, 50))
+    })
+
+    expect(editor.queryByText(/^Testando:/)).not.toBeInTheDocument()
+    expect(editor.queryByText('Este aluno entra aqui')).not.toBeInTheDocument()
+  })
+
+  it('fechar o diálogo devolve o foco a quem abriu', async () => {
+    const { editor } = await tela()
+    await userEvent.click(botao(editor))
+    await dialogo()
+    await userEvent.keyboard('{Escape}')
+    await semDialogo()
+    await waitFor(() => expect(botao(editor)).toHaveFocus())
+
+    await testar(editor)
+    await waitFor(() => expect(botao(editor)).toHaveFocus())
+
+    const alterar = editor.getByRole('button', { name: 'Alterar' })
+    await userEvent.click(alterar)
+    await dialogo()
+    await userEvent.keyboard('{Escape}')
+    await semDialogo()
+    await waitFor(() => expect(alterar).toHaveFocus())
+  })
+
   it('Simular aluno noturno', async () => {
     const { editor } = await tela()
 

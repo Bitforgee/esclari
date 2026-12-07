@@ -50,6 +50,18 @@ describe('EscolhaMultipla', () => {
     expect(nomes()).toEqual(['Farmácia'])
   })
 
+  it('a busca ignora só os espaços das pontas', async () => {
+    render(<Controlada itens={[...opcoes, ['10', 'Engenharia Civil']]} />)
+    await userEvent.click(gatilho())
+    const busca = screen.getByRole('searchbox', { name: 'Buscar curso' })
+
+    await userEvent.type(busca, '  engenharia civil  ')
+    expect(nomes()).toEqual(['Engenharia Civil'])
+    await userEvent.clear(busca)
+    await userEvent.type(busca, 'engenhariacivil')
+    expect(nomes()).toEqual([])
+  })
+
   it('busca sem resultado diz que nada foi encontrado', async () => {
     render(<Controlada />)
     await userEvent.click(gatilho())
