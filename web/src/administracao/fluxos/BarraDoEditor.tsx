@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { BotaoAcao } from '../../acao'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
@@ -38,8 +38,23 @@ type PropsDoTopo = {
 
 const NoRodape = 'fixed inset-x-0 bottom-[var(--barra,0px)] z-20 flex justify-end gap-2 border-t bg-background p-2 [&>*]:flex-1'
 
+function useEspacoDoRodape(rodape: RefObject<HTMLDivElement | null>, fixo: boolean) {
+  useLayoutEffect(() => {
+    if (!fixo) return
+    const raiz = document.documentElement.style
+    raiz.setProperty('--base-ocupada', `calc(var(--barra, 0px) + ${rodape.current!.offsetHeight}px)`)
+    raiz.setProperty('scroll-padding-bottom', 'calc(var(--base-ocupada) + 1rem)')
+    return () => {
+      raiz.removeProperty('--base-ocupada')
+      raiz.removeProperty('scroll-padding-bottom')
+    }
+  }, [rodape, fixo])
+}
+
 export function BarraDoEditor(p: PropsDoTopo) {
   const celular = useConsulta(Celular)
+  const rodape = useRef<HTMLDivElement>(null)
+  useEspacoDoRodape(rodape, celular)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" className="min-h-11" onClick={p.voltar}>
@@ -48,7 +63,7 @@ export function BarraDoEditor(p: PropsDoTopo) {
       <Badge variant={p.alterado ? 'default' : 'secondary'}>{p.estado}</Badge>
       <div className="ms-auto flex flex-wrap items-center gap-2">
         <BotaoTestar s={p.simulador} />
-        <div className={celular ? NoRodape : 'flex gap-2'}>
+        <div ref={rodape} className={celular ? NoRodape : 'flex gap-2'}>
           <BotaoAcao type="submit" variant="outline" pendente={p.salvando} disabled={!p.valida}>
             Salvar rascunho
           </BotaoAcao>

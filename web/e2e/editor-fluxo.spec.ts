@@ -164,6 +164,34 @@ test.describe('editor de fluxo na casca', () => {
     expect(p.x - l.x, 'quase toda a lista fica visível ao lado do painel').toBeGreaterThanOrEqual(l.width * 0.9)
   })
 
+  test('com teclado físico em janela estreita o foco não fica atrás do rodapé', async ({ page }) => {
+    await preparar(page, 700, 600)
+    const doTurno = { padrao: false, condicoes: [{ atributo: 'TURNO', valores: ['NOTURNO'] }], etapas: [etapa('COORDENACAO_CURSO')] }
+    const caminhos = [...Array.from({ length: 9 }, () => doTurno), { padrao: true, condicoes: [], etapas: [etapa('COORDENACAO_CURSO')] }]
+    await page.route('**/api/admin/fluxos', (r) => r.fulfill(json([{ id: 7, categoriaId: 1, rascunho: null, vigente: { numero: 2, caminhos } }])))
+    await page.goto('/univag/cadastros/fluxos/7')
+    await expect(lista(page).getByRole('listitem')).toHaveCount(10)
+    await assentar(page)
+    const rodape = await caixa(editor(page).getByRole('button', { name: 'Salvar rascunho' }).locator('xpath=..'))
+
+    await editor(page).getByRole('button', { name: 'Voltar' }).focus()
+    const cobertos = new Set<string>()
+    const linhas = new Set<string>()
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab')
+      const foco = await page.evaluate(() => {
+        const e = document.activeElement!
+        return { nome: e.getAttribute('aria-label') ?? '', naLista: !!e.closest('ol, ul'), fim: e.getBoundingClientRect().bottom }
+      })
+      if (!foco.naLista || !/caminho/i.test(foco.nome)) continue
+      if (/^Caminho \d+:/.test(foco.nome)) linhas.add(foco.nome.split(':')[0])
+      if (foco.fim > rodape.y + 0.5) cobertos.add(`${foco.nome.split(':')[0]} (${Math.round(foco.fim)} > ${Math.round(rodape.y)})`)
+    }
+
+    expect(linhas.size, 'o Tab passou por todas as linhas').toBe(10)
+    expect([...cobertos]).toEqual([])
+  })
+
   test('testar sem salvar mostra o resultado na lista', async ({ page }) => {
     await abrirEditor(page, 1440)
     await page.route('**/api/admin/cursos', (r) => r.fulfill(json([{ id: 1, nome: 'ADS', setorCoordenacaoId: null }])))

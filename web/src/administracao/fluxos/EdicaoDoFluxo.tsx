@@ -89,6 +89,8 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
   const [painelAlterado, setPainelAlterado] = useState(false)
   const pendente = alterado || painelAlterado
   const ignorarSaida = useRef(false)
+  const naTela = useRef(caminhos)
+  naTela.current = caminhos
   const bloqueio = useBlocker(({ currentLocation, nextLocation }) => deveBloquear(pendente, ignorarSaida.current, currentLocation.pathname, nextLocation.pathname))
   const acao = useGravacao(recarregar)
   const caminhoDaApi = `/api/admin/fluxos/${fluxo.id}`
@@ -117,8 +119,15 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
     ignorarSaida.current = true
     navegar(destino)
   }
-  const salvar = () =>
-    acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, paraApi(caminhos), 'PUT'), aviso: 'Rascunho salvo.', depois: () => { setSalvo(true); setAlterado(false) } })
+  const salvar = () => {
+    const enviados = caminhos
+    const marcarSalvo = () => {
+      if (naTela.current !== enviados) return
+      setSalvo(true)
+      setAlterado(false)
+    }
+    acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, paraApi(enviados), 'PUT'), aviso: 'Rascunho salvo.', depois: marcarSalvo })
+  }
   const publicar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/publicar`, {}), aviso: 'Fluxo publicado.', depois: () => sairDeVez(fluxos) })
   const descartar = () => acao.mutate({ chamar: () => api(`${caminhoDaApi}/rascunho`, undefined, 'DELETE'), aviso: 'Rascunho descartado.', depois: () => sairDeVez(fluxos) })
 

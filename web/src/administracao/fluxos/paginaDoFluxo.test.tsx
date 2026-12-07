@@ -305,6 +305,42 @@ describe('editor de fluxo na casca', () => {
     expect(painel.getByLabelText('Destino da etapa 3')).toBeInTheDocument()
   })
 
+  it('uma edição feita enquanto salva continua não salva', async () => {
+    let solta: () => void = () => undefined
+    const chamadas = montar({
+      'PUT /api/admin/fluxos/7/rascunho': () => new Promise((r) => (solta = () => r([200, versao(3, [])]))),
+      'POST /api/admin/fluxos/7/simular': () => [400, { title: 'Recusado no teste' }],
+    })
+    abrir('/univag/cadastros/fluxos/7')
+    const e = await editor()
+    await comMaisUmaEtapa(e, 'Coordenação do curso')
+    await userEvent.click(e.getByRole('button', { name: 'Salvar rascunho' }))
+    const painel = await abrirPainel(e)
+    await userEvent.selectOptions(painel.getByLabelText('Destino da etapa 1'), 'Coordenação do curso')
+    await concluir(painel)
+
+    await act(async () => solta())
+
+    expect(await screen.findByText('Rascunho salvo.')).toBeInTheDocument()
+    expect(e.getByText('Alterações não salvas')).toBeInTheDocument()
+    expect(e.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+
+    await userEvent.click(e.getByRole('button', { name: 'Testar' }))
+    const teste = within(await screen.findByRole('dialog', { name: 'Testar um aluno' }))
+    await userEvent.selectOptions(teste.getByLabelText('Curso do aluno'), 'ADS')
+    await userEvent.selectOptions(teste.getByLabelText('Semestre do aluno'), '2º semestre')
+    await userEvent.click(teste.getByRole('button', { name: 'Testar' }))
+    await waitFor(() => expect(chamadas.filter((c) => c.metodo === 'POST')).toHaveLength(1))
+    const enviado = chamadas.find((c) => c.metodo === 'POST')!.corpo
+    expect(enviado.versao).toBe('EDICAO')
+    expect(enviado.caminhos[0].etapas[0].destino).toBe('COORDENACAO_CURSO')
+    await userEvent.keyboard('{Escape}')
+    await semDialogo()
+
+    await userEvent.click(e.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument()
+  })
+
   it('outras teclas não salvam', async () => {
     const chamadas = montar({ 'PUT /api/admin/fluxos/7/rascunho': () => [200, versao(3, [])] })
     abrir('/univag/cadastros/fluxos/7')

@@ -138,6 +138,26 @@ for (const [largura, altura, rotulo] of [
   })
 }
 
+for (const [largura, altura] of [
+  [360, 780],
+  [667, 375],
+] as const) {
+  test(`${largura}x${altura}: o aviso de rascunho salvo não cobre o rodapé`, async ({ page }) => {
+    const editor = await abrir(page, largura, altura)
+    await page.route('**/api/admin/fluxos/7/rascunho', (r) => r.fulfill(json({ numero: 3, caminhos: [] })))
+
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).tap()
+    const aviso = page.locator('[data-sonner-toast]').filter({ hasText: 'Rascunho salvo.' })
+    await aviso.waitFor()
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'))
+
+    const rodape = (await editor.getByRole('button', { name: 'Salvar rascunho' }).locator('xpath=..').boundingBox())!
+    const caixa = (await aviso.boundingBox())!
+    expect(caixa.y + caixa.height, `${largura}x${altura}: fim do aviso e começo do rodapé`).toBeLessThanOrEqual(rodape.y + 0.5)
+    expect(caixa.y, `${largura}x${altura}: aviso na tela`).toBeGreaterThanOrEqual(0)
+  })
+}
+
 test('teclado aberto 360x400: o campo de prazo fica visível e nenhum rodapé fixo o cobre', async ({ page }) => {
   const editor = await abrir(page, 360, 780)
   await page.setViewportSize({ width: 360, height: 400 })

@@ -45,7 +45,7 @@ export function App() {
       <ThemeProvider defaultTheme="system" storageKey="esclari-tema">
         <MotionConfig reducedMotion="user">
           <Rotas />
-          <Toaster containerAriaLabel="Notificações" />
+          <Toaster containerAriaLabel="Notificações" offset={{ bottom: 'calc(var(--base-ocupada, 0px) + 24px)' }} mobileOffset={{ bottom: 'calc(var(--base-ocupada, 0px) + 16px)' }} />
         </MotionConfig>
       </ThemeProvider>
     </QueryClientProvider>
