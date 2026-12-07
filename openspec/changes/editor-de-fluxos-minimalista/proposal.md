@@ -10,10 +10,10 @@ O dono comparou três protótipos em 07/12 (lista densa, canvas vertical automá
 
 ## What Changes
 
-- **Lista de caminhos em uma linha por caminho.** Cada linha tem o número, a frase das condições ("Curso é Direito e turno é Noturno") e a cadeia de etapas em texto ("Coordenação do curso · 48 h → Financeiro"). O último caminho é "Demais alunos", com o selo "Padrão". Acima da lista, uma frase explica a ordem: "Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo."
+- **Lista de caminhos em uma linha por caminho.** Cada linha tem o número, a frase das condições ("Se curso é Direito e turno é Noturno") e a cadeia de etapas em texto ("Coordenação do curso · 48 h → Financeiro"). O último caminho é "Para os demais alunos", com o selo "Padrão". Acima da lista, uma frase explica a ordem: "Cada chamado entra no primeiro caminho que combinar com a matrícula do aluno, de cima para baixo."
 - **Edição num painel lateral.** Abrir um caminho abre um painel à direita (shadcn `Sheet`) com dois grupos, "Quem entra" e "Etapas", e um rodapé com "Remover caminho" e "Concluir". Abaixo de 768 px, o painel ocupa a tela inteira.
-- **Condições com escolha múltipla pesquisável.** Curso, semestre, turno e modalidade usam um campo de escolha múltipla com busca (shadcn `Popover` com campo de busca e lista de opções marcáveis). Saem as caixas de seleção por valor.
-- **Etapas em sequência vertical numerada.** Cada etapa tem o destino, o setor quando o destino é setor e o prazo numa lista: "Sem prazo", "24 h", "48 h", "72 h" e "Personalizado…", que abre um campo de 1 a 720 h. A última etapa diz "Última etapa: o setor responde, sem prazo". Mover e remover etapas e caminhos ficam no menu "⋯", com os nomes acessíveis de hoje.
+- **Condições com escolha múltipla pesquisável.** Curso, semestre, turno e modalidade usam um campo de escolha múltipla (shadcn `Popover` com lista de opções marcáveis), com busca quando há mais de 8 opções. Saem as caixas de seleção por valor.
+- **Etapas em sequência vertical numerada.** Cada etapa tem o destino, o setor quando o destino é setor e o prazo numa lista: "Sem prazo", "24 h", "48 h", "72 h" e "Personalizado…", que abre um campo de 1 a 720 h. A última etapa mostra "Fim do caminho" e não tem prazo. Mover e remover etapas e caminhos ficam no menu "⋯", com os nomes acessíveis de hoje.
 - **"Testar" no lugar de "Simular".** O botão abre um diálogo com curso, semestre, turno e modalidade. O resultado aparece na própria lista:
   - a linha que vale ganha um destaque e a frase "Este aluno entra aqui";
   - a etapa pulada aparece riscada, com o motivo;
@@ -43,10 +43,10 @@ O dono comparou três protótipos em 07/12 (lista densa, canvas vertical automá
 ## Dimensões
 
 - **Validação e limites:** `EDICAO` passa pela mesma validação de `PUT /rascunho` (`Fluxo.Validar`), com as mesmas mensagens e o status 400. O prazo personalizado aceita de 1 a 720 h. A busca de curso ignora acentos e caixa ("farm" acha "Farmácia") e não corta espaços internos.
-- **Falha parcial:** um teste que falha não altera a tela nem o rascunho. O erro aparece no diálogo e a lista fica como estava.
+- **Falha parcial:** um teste que falha não altera a tela nem o rascunho. O erro aparece no diálogo e a lista fica como estava (cenário "Teste que falha").
 - **Duplicatas:** continua o aviso "Este caminho nunca será usado: o caminho N tem as mesmas condições", agora na linha-resumo.
-- **Autorização:** a mesma de hoje (função de gestão de cadastros). `EDICAO` não grava nada.
-- **Concorrência:** "Testar" não grava, então não conflita com outro gestor editando. Salvar e publicar ficam como hoje.
+- **Autorização:** n/a, nenhuma rota nova e a permissão é a mesma de hoje (função de gestão de cadastros); `AdminTests.Sem_papel_admin_403` cobre todas as rotas `/api/admin/`. `EDICAO` não grava nada.
+- **Concorrência:** "Testar" não grava, então não conflita com outro gestor editando. Salvar e publicar ficam como hoje. Sem alteração na tela, o teste usa a versão do servidor, que outro gestor pode ter mudado (limitação aceita, AD-100).
 - **Ciclo de vida dos dados:** `EDICAO` não persiste nada. Sair do teste limpa o destaque. Editar qualquer campo durante o teste também limpa o destaque, porque o resultado deixou de valer.
 - **Dependência externa:** n/a, não há serviço externo.
 - **Transições de estado:** rascunho e publicado ficam como hoje. O estado de teste (ativo ou inativo) é só da tela.

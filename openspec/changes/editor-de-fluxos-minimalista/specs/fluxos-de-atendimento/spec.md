@@ -91,6 +91,14 @@ Uma faixa "Testando: …", com "Alterar" e "Sair do teste", fica no topo até o 
 - **WHEN** o gestor fecha o diálogo "Testar um aluno" antes de a resposta chegar
 - **THEN** o resultado é descartado: a lista não muda e um diálogo reaberto continua aberto
 
+#### Scenario: Teste que falha
+- **WHEN** a API recusa o teste
+- **THEN** o erro aparece no diálogo, a lista fica como estava e nada é gravado
+
+#### Scenario: Editar enquanto publica ou descarta
+- **WHEN** o gestor altera um caminho depois de pedir "Publicar" ou "Descartar rascunho" e antes de a resposta chegar
+- **THEN** o sistema pergunta "Sair sem salvar?" antes de voltar à lista
+
 #### Scenario: Atalho com o painel aberto
 - **WHEN** o painel de um caminho está aberto e o gestor aperta Ctrl+S ou ⌘+S
 - **THEN** nada é gravado e a janela de salvar do navegador não abre

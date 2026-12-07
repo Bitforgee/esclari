@@ -78,6 +78,11 @@ Alternativa rejeitada: mostrar o resultado mesmo com o diálogo fechado. O gesto
 ### D9. O rodapé fixo reserva o próprio espaço
 Enquanto o rodapé com "Salvar rascunho" e "Publicar" está fixo, a raiz do documento guarda em `--base-ocupada` a altura da barra de abas somada à do rodapé. Os avisos (`Toaster`) sobem essa altura e o `scroll-padding-bottom` a considera, para o foco do teclado não parar atrás do rodapé. Fora dessa tela a variável não existe e nada muda.
 
+### D10. Publicar e descartar não somem com edição feita durante o envio
+Quando a resposta chega e há algo editado depois do clique (caminho concluído ou painel alterado), a volta à lista passa pelo "Sair sem salvar?" de sempre. Sem edição, sai direto, como antes (a pedido do usuário, em 07/12/2026, depois do achado S-10 da verificação).
+
+Alternativa rejeitada: travar o editor durante o envio. Muda a tela por um caso que só aparece com rede lenta.
+
 ## Landing
 
 Contrato de `POST /api/admin/fluxos/{id}/simular`.
