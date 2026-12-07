@@ -43,9 +43,9 @@ function Lista({ rotulo, opcoes, valores, alternar }: PropsDaLista) {
   return (
     <>
       {comBusca && (
-        <Input ref={campo} type="search" autoComplete="off" aria-label={`Buscar ${rotulo.toLowerCase()}`} placeholder="Buscar…" value={busca} onKeyDown={naBusca} onChange={(e) => { setBusca(e.target.value); setAtiva(0) }} />
+        <Input ref={campo} className="shrink-0" type="search" autoComplete="off" aria-label={`Buscar ${rotulo.toLowerCase()}`} placeholder="Buscar…" value={busca} onKeyDown={naBusca} onChange={(e) => { setBusca(e.target.value); setAtiva(0) }} />
       )}
-      <ul ref={lista} role="listbox" aria-multiselectable="true" aria-label={rotulo} className="m-0 max-h-56 list-none overflow-y-auto p-0">
+      <ul ref={lista} role="listbox" aria-multiselectable="true" aria-label={rotulo} className="m-0 max-h-56 min-h-0 list-none overflow-y-auto overscroll-contain p-0">
         {visiveis.map(([valor, nome], i) => {
           const marcada = valores.includes(valor)
           return (
@@ -84,7 +84,7 @@ export function EscolhaMultipla({ rotulo, opcoes, valores, mudar, nomeDe }: Prop
           <ChevronsUpDown aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={`Escolher ${rotulo.toLowerCase()}`} className="flex w-(--radix-popover-trigger-width) min-w-56 flex-col gap-2 p-2">
+      <PopoverContent align="start" collisionPadding={8} aria-label={`Escolher ${rotulo.toLowerCase()}`} className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-56 flex-col gap-2 p-2">
         <Lista rotulo={rotulo} opcoes={opcoes} valores={valores} alternar={alternar} />
       </PopoverContent>
     </Popover>

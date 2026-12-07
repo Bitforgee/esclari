@@ -68,7 +68,7 @@ type PropsDoSeletor = { rotulo: string; vazio: string; opcoes: [string, string][
 
 function Seletor({ rotulo, vazio, opcoes, valor, mudar }: PropsDoSeletor) {
   return (
-    <label className="flex flex-col gap-1 text-sm">
+    <label className="flex flex-col gap-1 text-sm [&>[data-slot=native-select-wrapper]]:w-full">
       <span className="text-muted-foreground">
         {rotulo}
       </span>
@@ -96,7 +96,7 @@ export function DialogoDeTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Cu
           <DialogTitle>Testar um aluno</DialogTitle>
         </DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={enviar}>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 text-sm [&>[data-slot=native-select-wrapper]]:w-full">
             <span className="text-muted-foreground">
               Curso do aluno
             </span>
@@ -123,7 +123,7 @@ export function FaixaDoTeste({ s, cursos }: { s: EstadoDoSimulador; cursos: Curs
     <div aria-live="polite" data-testid="faixa-do-teste">
       {s.teste && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm">
-          <p className="m-0 min-w-0 flex-1 font-medium">{`Testando: ${fraseDoAluno(s.teste.aluno, cursos)}`}</p>
+          <p className="m-0 min-w-0 flex-1 basis-56 font-medium">{`Testando: ${fraseDoAluno(s.teste.aluno, cursos)}`}</p>
           <Button type="button" variant="outline" size="sm" className="max-md:h-11 pointer-coarse:h-11" onClick={s.abrir}>
             Alterar
           </Button>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './teste'
+import { expect, test, type Locator, type Page } from './teste'
 import { simularApi } from './simulada'
 
 const etapa = (destino: string, prazoHoras: number | null = null) => ({ destino, setorId: null, prazoHoras })
@@ -23,39 +23,49 @@ async function abrirEditor(page: Page) {
   return page.getByRole('region', { name: 'Editar: Fluxos' })
 }
 
+const linha = (editor: Locator, n: number) => editor.getByRole('list', { name: 'Caminhos' }).getByRole('listitem').nth(n - 1)
+
+async function abrirPainel(page: Page, editor: Locator, n: number) {
+  await editor.getByRole('button', { name: new RegExp(`^Caminho ${n}:`) }).click()
+  return page.getByRole('dialog', { name: `Caminho ${n}` })
+}
+
 test.describe('caminhos dos fluxos', () => {
   test('adicionar um caminho de turno, marcar o valor e ver a frase', async ({ page }) => {
     await fluxos(page, { numero: 1, caminhos: [padrao(etapa('COORDENACAO_CURSO'))] })
     const editor = await abrirEditor(page)
-    await expect(editor.getByRole('group', { name: 'Caminho 1' }).getByText('Para os demais alunos')).toBeVisible()
+    await expect(linha(editor, 1).getByText('Para os demais alunos')).toBeVisible()
 
     await editor.getByRole('button', { name: 'Adicionar caminho' }).click()
-    const novo = editor.getByRole('group', { name: 'Caminho 1' })
-    await expect(novo.getByRole('alert')).toHaveText('Adicione ao menos uma condição.')
+    await expect(linha(editor, 1).getByRole('alert')).toHaveText('Adicione ao menos uma condição.')
     await expect(editor.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled()
-    await novo.getByLabel('Atributo da nova condição').selectOption('TURNO')
-    await novo.getByRole('button', { name: 'Adicionar condição' }).click()
-    await expect(novo.getByRole('alert')).toHaveText('Marque ao menos um valor em turno.')
-    await novo.getByRole('checkbox', { name: 'Noturno' }).check()
+    const painel = await abrirPainel(page, editor, 1)
+    await painel.getByRole('button', { name: 'Adicionar condição' }).click()
+    await page.getByRole('menuitem', { name: 'Turno' }).click()
+    await expect(painel.getByRole('alert')).toHaveText('Marque ao menos um valor em turno.')
+    await painel.getByRole('button', { name: /^Turno:/ }).click()
+    await page.getByRole('option', { name: 'Noturno' }).click()
+    await page.keyboard.press('Escape')
+    await painel.getByRole('button', { name: 'Concluir' }).click()
 
-    await expect(novo.getByText('Se turno é Noturno')).toBeVisible()
-    await expect(novo.getByText('Matrículas sem turno não entram neste caminho')).toBeVisible()
+    await expect(linha(editor, 1).getByText('Se turno é Noturno')).toBeVisible()
+    await expect(linha(editor, 1).getByText('Matrículas sem turno não entram neste caminho')).toBeVisible()
     await expect(editor.getByRole('button', { name: 'Salvar rascunho' })).toBeEnabled()
-    await expect(editor.getByRole('group', { name: 'Caminho 2' }).getByText('Para os demais alunos')).toBeVisible()
+    await expect(linha(editor, 2).getByText('Para os demais alunos')).toBeVisible()
   })
 
-  test('mover caminho pelo botão anuncia a posição e o padrão fica fixo', async ({ page }) => {
+  test('mover caminho pelo menu anuncia a posição e o padrão fica fixo', async ({ page }) => {
     const doTurno = { padrao: false, condicoes: [{ atributo: 'TURNO', valores: ['NOTURNO'] }], etapas: [etapa('COORDENACAO_CURSO')] }
     const doSemestre = { padrao: false, condicoes: [{ atributo: 'SEMESTRE', valores: ['3'] }], etapas: [etapa('COORDENACAO_CURSO')] }
     await fluxos(page, { numero: 1, caminhos: [doTurno, doSemestre, padrao(etapa('COORDENACAO_CURSO'))] })
     const editor = await abrirEditor(page)
 
-    await editor.getByRole('button', { name: 'Mover caminho 2 para cima' }).click()
+    await editor.getByRole('button', { name: 'Ações do caminho 2' }).click()
+    await page.getByRole('menuitem', { name: 'Mover para cima' }).click()
 
     await expect(editor.getByRole('status')).toHaveText('Caminho movido para a posição 1')
-    await expect(editor.getByRole('group', { name: 'Caminho 1' }).getByText('Se semestre é 3º')).toBeVisible()
-    await expect(editor.getByRole('button', { name: 'Mover caminho 3 para cima' })).toHaveCount(0)
-    await expect(editor.getByRole('button', { name: 'Remover caminho 3' })).toHaveCount(0)
+    await expect(linha(editor, 1).getByText('Se semestre é 3º')).toBeVisible()
+    await expect(editor.getByRole('button', { name: 'Ações do caminho 3' })).toHaveCount(0)
   })
 
   for (const largura of [767, 768, 1440]) {
@@ -64,22 +74,22 @@ test.describe('caminhos dos fluxos', () => {
       await page.setViewportSize({ width: largura, height: 900 })
       const editor = await abrirEditor(page)
 
-      await expect(editor.getByLabel('Destino da etapa 1')).toBeVisible()
+      await expect(linha(editor, 1).getByText('Coordenação do curso')).toBeVisible()
       await expect(editor.getByRole('tab')).toHaveCount(0)
       await expect(editor.getByText(/canvas/i)).toHaveCount(0)
       await expect(page.locator('.react-flow')).toHaveCount(0)
     })
   }
 
-  test('arranjo da barra de ações: Simular e Publicar na mesma barra a 1440x900', async ({ page }) => {
+  test('arranjo da barra de ações: Testar e Publicar na mesma barra a 1440x900', async ({ page }) => {
     await fluxos(page, { numero: 1, caminhos: [padrao(etapa('LIDERANCA_SEMESTRE'), etapa('COORDENACAO_CURSO'))] })
     await page.setViewportSize({ width: 1440, height: 900 })
     const editor = await abrirEditor(page)
 
     const caixas: Record<string, { x: number; y: number; width: number; height: number }> = {}
-    for (const nome of ['Simular', 'Publicar', 'Salvar rascunho', 'Voltar']) caixas[nome] = (await editor.getByRole('button', { name: nome, exact: true }).boundingBox())!
-    expect(Math.abs(caixas['Simular'].y - caixas['Publicar'].y)).toBeLessThanOrEqual(1)
-    expect(Math.abs(caixas['Simular'].height - caixas['Publicar'].height)).toBeLessThanOrEqual(1)
+    for (const nome of ['Testar', 'Publicar', 'Salvar rascunho', 'Voltar']) caixas[nome] = (await editor.getByRole('button', { name: nome, exact: true }).boundingBox())!
+    expect(Math.abs(caixas['Testar'].y - caixas['Publicar'].y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(caixas['Testar'].height - caixas['Publicar'].height)).toBeLessThanOrEqual(1)
     for (const [nome, c] of Object.entries(caixas)) {
       expect(c.x, nome).toBeGreaterThanOrEqual(0)
       expect(c.y, nome).toBeGreaterThanOrEqual(0)

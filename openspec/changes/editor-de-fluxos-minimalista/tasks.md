@@ -76,20 +76,20 @@ Base: `b043ab1`. Cada tarefa fecha com a prova indicada. Exit code 0 = PASS. Tes
 
 ## 6. Integração e conferência
 
-- [ ] 6.1 Web inteiro:
+- [x] 6.1 Web inteiro:
   - `npm --prefix web exec tsc -- --noEmit` sai 0;
   - `npm --prefix web test` sai 0, com nenhum teste pulado;
   - `npm --prefix web run build` sai 0;
   - nenhum componente de `web/src/administracao/fluxos/` passa de 200 linhas (AD-086). Prova: `wc -l` na pasta.
-- [ ] 6.2 E2E: `editor-fluxo.spec.ts` e `editor-fluxo-celular.spec.ts`, atualizados para linha, painel e Testar, passam contra :8080 (`docker compose up -d --build`, `npm --prefix web run e2e:preparar`, `npm --prefix web run e2e -- editor-fluxo`).
-- [ ] 6.3 Conferência no navegador (MCP `playwright`) em 1440×900, 360×780 e 844×390:
+- [x] 6.2 E2E: `editor-fluxo.spec.ts` e `editor-fluxo-celular.spec.ts`, atualizados para linha, painel e Testar, passam contra :8080 (`docker compose up -d --build`, `npm --prefix web run e2e:preparar`, `npm --prefix web run e2e -- editor-fluxo`).
+- [x] 6.3 Conferência no navegador (MCP `playwright`) em 1440×900, 360×780 e 844×390:
   - sem rolagem horizontal;
   - "Concluir" visível no painel em tela inteira;
   - campo com foco visível com o teclado aberto;
   - alvos de toque com no mínimo 44×44 px.
 
   Prova: capturas anexadas a `verification.md`.
-- [ ] 6.4 `openspec validate editor-de-fluxos-minimalista` sai 0.
+- [x] 6.4 `openspec validate editor-de-fluxos-minimalista` sai 0.
 
 ## Workflow follow-up
 

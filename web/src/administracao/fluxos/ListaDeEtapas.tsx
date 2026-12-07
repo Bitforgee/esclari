@@ -42,7 +42,7 @@ function LinhaDaEtapa({ n, total, etapa, setores, alterar, mover, remover }: Lin
       <span aria-hidden="true" className="mt-1.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
         {n}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 [&>[data-slot=native-select-wrapper]]:w-full">
         <NativeSelect aria-label={`Destino da etapa ${n}`} className="w-full" value={etapa.destino} onChange={(e) => alterar({ destino: e.target.value as Destino })}>
           {RotulosDosDestinos.map(([valor, rotulo]) => (
             <option key={valor} value={valor}>

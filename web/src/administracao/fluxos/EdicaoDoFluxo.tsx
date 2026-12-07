@@ -5,6 +5,7 @@ import { useGravacao } from '../../acao'
 import { api } from '../../api'
 import { Confirmar } from '../../Confirmar'
 import { ErroDe } from '../../ErroDe'
+import { Celular, useConsulta } from '../../ui/use-mobile'
 import { useAvisoAoFechar } from '../avisoAoFechar'
 import type { Categoria, Curso, Fluxo, Setor } from '../comum'
 import { BarraDoEditor, PublicarBotao } from './BarraDoEditor'
@@ -75,6 +76,7 @@ type Props = { fluxo: Fluxo; categorias: Categoria[]; cursos: Curso[]; setores: 
 
 export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }: Props) {
   const { slug } = useParams()
+  const celular = useConsulta(Celular)
   const navegar = useNavigate()
   const lista = `/${slug}/cadastros`
   const voltarPara = (useLocation().state as { voltarPara?: string } | null)?.voltarPara
@@ -123,7 +125,7 @@ export function EdicaoDoFluxo({ fluxo, categorias, cursos, setores, recarregar }
   const contexto = contextoDoFluxo(fluxo, categorias)
   const publicarBotao = <PublicarBotao salvo={salvo} valida={valida} pendente={acao.isPending} publicar={publicar} />
   return (
-    <section aria-label="Editar: Fluxos" className="flex min-w-0 flex-col gap-2 max-md:pb-16">
+    <section aria-label="Editar: Fluxos" className={`flex min-w-0 flex-col gap-2 ${celular ? 'pb-16 md:pb-24' : ''}`}>
       <Trilha contexto={contexto} lista={lista} fluxos={fluxos} />
       <form className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={aoEnviar}>
         <BarraDoEditor estado={rotuloDoEstado(alterado, salvo, fluxo)} alterado={alterado} simulador={simulador} voltar={() => navegar(fluxos)} salvando={acao.isPending} valida={valida} publicar={publicarBotao} podeDescartar={semPendencia(!!fluxo.rascunho, acao.isPending)} descartar={() => setDescartando(true)} />

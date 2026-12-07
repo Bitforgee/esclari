@@ -44,30 +44,87 @@ const alturas = async (botoes: Locator) => {
   return medidas
 }
 
+async function abrirPainel(page: Page, editor: Locator, n = 1) {
+  await editor.getByRole('button', { name: new RegExp(`^Caminho ${n}:`) }).tap()
+  const painel = page.getByRole('dialog', { name: `Caminho ${n}` })
+  await painel.waitFor()
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'))
+  return painel
+}
+
+const pequenos = async (alvos: Locator) => {
+  const medidas: { nome: string; largura: number; altura: number }[] = []
+  for (const a of await alvos.all()) {
+    if (!(await a.isVisible())) continue
+    const c = (await a.boundingBox())!
+    if (c.width < 43.9 || c.height < 43.9) medidas.push({ nome: (await a.getAttribute('aria-label')) ?? ((await a.textContent()) ?? '').trim(), largura: c.width, altura: c.height })
+  }
+  return medidas
+}
+
+const dentroDaTela = async (alvo: Locator, largura: number, altura: number) => {
+  const c = (await alvo.boundingBox())!
+  return c.x >= 0 && c.y >= 0 && c.x + c.width <= largura + 0.5 && c.y + c.height <= altura + 0.5
+}
+
 for (const [largura, altura, rotulo] of [
   [360, 780, 'celular 360x780'],
   [844, 390, 'celular deitado 844x390'],
 ] as const) {
-  test(`${rotulo}: sem rolagem lateral, botões de 44 px e barra fora da lista`, async ({ page }) => {
+  test(`${rotulo}: sem rolagem lateral, alvos de 44 px e Salvar e Publicar no rodapé`, async ({ page }) => {
     const editor = await abrir(page, largura, altura)
 
     expect(await page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth, document.documentElement.scrollWidth, window.innerWidth]), `${rotulo}: scrollWidth e innerWidth`).toEqual([true, expect.any(Number), largura])
     const baixos = (await alturas(editor.getByRole('button'))).filter((m) => m.altura < 43.9)
     expect(baixos, `${rotulo}: botões abaixo de 44 px`).toEqual([])
     const barra = editor.getByRole('button', { name: 'Voltar' }).locator('xpath=..')
-    expect(await barra.evaluate((e) => getComputedStyle(e).position), `${rotulo}: a barra não é fixa`).toBe('static')
-    const simulador = editor.getByRole('region', { name: 'Simulação' })
-    const ultimoCartao = editor.getByRole('group', { name: 'Caminho 3' })
-    expect((await simulador.boundingBox())!.y, `${rotulo}: o Simulador fica abaixo da lista`).toBeGreaterThanOrEqual((await ultimoCartao.boundingBox())!.y + (await ultimoCartao.boundingBox())!.height - 1)
+    expect(await barra.evaluate((e) => getComputedStyle(e).position), `${rotulo}: a barra do topo não é fixa`).toBe('static')
+    const rodape = editor.getByRole('button', { name: 'Salvar rascunho' }).locator('xpath=..')
+    expect(await rodape.evaluate((e) => getComputedStyle(e).position), `${rotulo}: o rodapé é fixo`).toBe('fixed')
+    for (const nome of ['Salvar rascunho', 'Publicar']) {
+      const botao = editor.getByRole('button', { name: nome })
+      expect(await dentroDaTela(botao, largura, altura), `${rotulo}: ${nome} na tela`).toBe(true)
+      const descoberto = await botao.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return e.parentElement!.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
+      expect(descoberto, `${rotulo}: nada cobre ${nome}`).toBe(true)
+    }
+    const linhas = editor.getByRole('list', { name: 'Caminhos' }).getByRole('listitem')
+    await expect(linhas).toHaveCount(3)
+    for (const l of await linhas.all()) expect((await l.boundingBox())!.height, `${rotulo}: altura da linha`).toBeGreaterThanOrEqual(63.9)
+    const adicionar = editor.getByRole('button', { name: 'Adicionar caminho' })
+    await adicionar.evaluate((e) => {
+      for (let n = e.parentElement; n; n = n.parentElement) n.scrollTop = n.scrollHeight
+    })
+    expect((await adicionar.boundingBox())!.y + (await adicionar.boundingBox())!.height, `${rotulo}: o rodapé não cobre o fim da lista`).toBeLessThanOrEqual((await rodape.boundingBox())!.y + 0.5)
     mkdirSync(pasta, { recursive: true })
-    await page.screenshot({ path: `${pasta}/${largura}x${altura}.png`, fullPage: true })
+    await page.screenshot({ path: `${pasta}/${largura}x${altura}.png` })
+  })
+
+  test(`${rotulo}: o painel ocupa a tela inteira com Concluir visível e alvos de 44 px`, async ({ page }) => {
+    const editor = await abrir(page, largura, altura)
+
+    const painel = await abrirPainel(page, editor)
+
+    const p = (await painel.boundingBox())!
+    expect([Math.round(p.x), Math.round(p.y), Math.round(p.width), Math.round(p.height)], `${rotulo}: tela inteira`).toEqual([0, 0, largura, altura])
+    expect(await dentroDaTela(painel.getByRole('button', { name: 'Concluir' }), largura, altura), `${rotulo}: Concluir visível`).toBe(true)
+    expect(await pequenos(painel.locator('button, select, input')), `${rotulo}: alvos abaixo de 44 px`).toEqual([])
+    expect(await painel.evaluate((e) => [...e.querySelectorAll('*')].every((n) => n.getBoundingClientRect().right <= window.innerWidth + 0.5)), `${rotulo}: nada passa da largura`).toBe(true)
+    mkdirSync(pasta, { recursive: true })
+    await page.screenshot({ path: `${pasta}/${largura}x${altura}-painel.png` })
+    await painel.getByRole('button', { name: /^Curso:/ }).tap()
+    expect(await pequenos(page.getByRole('option')), `${rotulo}: opções abaixo de 44 px`).toEqual([])
   })
 }
 
 test('teclado aberto 360x400: o campo de prazo fica visível e nenhum rodapé fixo o cobre', async ({ page }) => {
   const editor = await abrir(page, 360, 780)
   await page.setViewportSize({ width: 360, height: 400 })
-  const prazo = editor.getByRole('group', { name: 'Caminho 1' }).getByLabel('Prazo da etapa 1 (horas)')
+  const painel = await abrirPainel(page, editor)
+  await painel.getByLabel('Prazo da etapa 1').selectOption({ label: 'Personalizado…' })
+  const prazo = painel.getByLabel('Prazo da etapa 1 (horas)')
 
   await prazo.focus()
   await prazo.scrollIntoViewIfNeeded()
