@@ -35,6 +35,6 @@ public sealed class CodigoDeEntradaHandler(EsclariDb db, TimeProvider relogio, P
 
         var agora = relogio.GetUtcNow();
         if (!await SegundoFator.Conferir(db, protecao, u, codigo, agora, ct)) return new(null, Problemas.Erro(401, SegundoFator.CodigoInvalido));
-        return new(CookieDeSessao.Principal(u, agora), Results.Ok(Login.Resposta.De(u, instituicao)));
+        return new(CookieDeSessao.Principal(u, agora), Results.Ok(await Login.Resposta.De(db, u, instituicao)));
     }
 }

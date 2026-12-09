@@ -25,10 +25,10 @@ public sealed record Login(Login.Entrada Corpo) : IRequest<ResultadoLogin>
 
     public sealed record PedeCodigo(string Etapa);
 
-    public sealed record Resposta(long Id, string Nome, Resposta.DoTipo Tipo, IReadOnlyList<string> Permissoes, bool DeveTrocarSenha, Resposta.DaInstituicao Instituicao, bool DoisFatores)
+    public sealed record Resposta(long Id, string Nome, Resposta.DoTipo Tipo, IReadOnlyList<string> Permissoes, bool DeveTrocarSenha, Resposta.DaInstituicao Instituicao, bool DoisFatores, bool SoLideranca)
     {
-        public static Resposta De(Usuario u, Instituicao i) =>
-            new(u.Id, u.Nome, new DoTipo(u.TipoUsuarioId, u.Tipo!.Nome), u.FuncoesEfetivas(), u.DeveTrocarSenha, new DaInstituicao(i.Slug, i.Nome), u.DoisFatores);
+        public static async Task<Resposta> De(EsclariDb db, Usuario u, Instituicao i) =>
+            new(u.Id, u.Nome, new DoTipo(u.TipoUsuarioId, u.Tipo!.Nome), u.FuncoesEfetivas(), u.DeveTrocarSenha, new DaInstituicao(i.Slug, i.Nome), u.DoisFatores, await db.SoLideranca(u));
 
         public sealed record DoTipo(long Id, string Nome);
 
@@ -70,6 +70,6 @@ public sealed class LoginHandler(EsclariDb db, IPasswordHasher<Usuario> hasher, 
 
         var agora = relogio.GetUtcNow();
         if (u!.DoisFatores) return new(null, new RespostaPedeCodigo(new(u.Id, u.InstituicaoId, agora + SegundoFator.DuracaoDaEtapa), protecao));
-        return new(CookieDeSessao.Principal(u, agora), Results.Ok(Login.Resposta.De(u, instituicao!)));
+        return new(CookieDeSessao.Principal(u, agora), Results.Ok(await Login.Resposta.De(db, u, instituicao!)));
     }
 }

@@ -18,7 +18,7 @@ Antes de tudo: `docker compose up -d postgres mailpit minio`. Para os e2e: `dock
 
 ## 3. Tela de entrada
 
-- [ ] 3.1 `GET /api/auth/me`, `POST /api/auth/login` e a entrada com código de 2 etapas devolvem `soLideranca`: verdadeiro para quem tem `chamados.ver_todos` e `indicadores.ver`, não tem `conhecimento.gerenciar` e só está em setor de curso; falso para gestor, atendente de setor comum e aluno. Prova: testes de integração novos para as três rotas; `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter "LoginTests|LiderSemVazamentoTests|RetratoTests"` sai 0.
+- [x] 3.1 `GET /api/auth/me`, `POST /api/auth/login` e a entrada com código de 2 etapas devolvem `soLideranca`: verdadeiro para quem tem `chamados.ver_todos` e `indicadores.ver`, não tem `conhecimento.gerenciar` e só está em setor de curso; falso para gestor, atendente de setor comum e aluno. Prova: testes de integração novos para as três rotas; `dotnet test Esclari.Api.Tests --no-build -v q --nologo --filter "LoginTests|LiderSemVazamentoTests|RetratoTests"` sai 0.
 - [ ] 3.2 `telaInicial` devolve:
   - as 11 funções do Gestor, com `fila.atender` → `indicadores`;
   - `chamados.ver_todos`, `indicadores.ver`, `usuarios.gerenciar` → `indicadores`;

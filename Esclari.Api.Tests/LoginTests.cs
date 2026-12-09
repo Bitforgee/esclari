@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Esclari.Api.Dados;
 using Esclari.Api.Tests.Infra;
@@ -106,6 +107,79 @@ public class LoginTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
             Assert.Equal("CPF ou senha inválidos.", (await r.Json()).GetProperty("detail").GetString());
             Assert.False(r.Headers.Contains("Set-Cookie"));
+        }
+    }
+
+    async Task<Setor> SetorDeCurso(Instituicao i)
+    {
+        var curso = await f.Db(i.Id, async db => { var c = Curso.Criar("ADS " + Guid.NewGuid().ToString("N")[..4]); db.Cursos.Add(c); await db.SaveChangesAsync(); return c; });
+        return await f.Lideranca(i, curso, 3, "Líderes " + curso.Nome);
+    }
+
+    static readonly string[] VerTudo = [Funcoes.ChamadosVerTodos, Funcoes.IndicadoresVer];
+
+    static async Task<bool> SoLideranca(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return (await r.Json()).GetProperty("soLideranca").GetBoolean();
+    }
+
+    [Fact]
+    public async Task So_lideranca_no_login_e_no_me_segue_as_funcoes_e_os_setores()
+    {
+        var i = await f.Instituicao();
+        var turma = await SetorDeCurso(i);
+        var comum = await f.Setor(i, "Financeiro");
+        var gestor = await f.Usuario(i, [Papeis.Administrador]);
+        var aluno = await f.Usuario(i, [Papeis.Aluno]);
+        var atendente = await f.Atendente(i, comum);
+        var coordenadorDeTurma = await f.ComFuncoes(i, VerTudo, null, turma);
+        var comConhecimento = await f.ComFuncoes(i, [.. VerTudo, Funcoes.ConhecimentoGerenciar], null, turma);
+        var comSetorComum = await f.ComFuncoes(i, VerTudo, null, turma, comum);
+
+        var casos = new (string Quem, Usuario U, bool Esperado)[]
+        {
+            ("gestor", gestor, false), ("aluno", aluno, false), ("atendente de setor comum", atendente.Usuario, false),
+            ("só turma, sem conhecimento", coordenadorDeTurma.Usuario, true), ("turma com conhecimento.gerenciar", comConhecimento.Usuario, false),
+            ("turma e setor comum", comSetorComum.Usuario, false),
+        };
+        foreach (var (quem, u, esperado) in casos)
+        {
+            var cliente = f.Cliente();
+            Assert.True(esperado == await SoLideranca(await cliente.Login(i.Slug, u.Cpf.Valor)), $"login: {quem}");
+            Assert.True(esperado == await SoLideranca(await cliente.GetAsync("/api/auth/me")), $"me: {quem}");
+        }
+    }
+
+    string Codigo(string segredo) => Totp.Codigo(segredo, Totp.PassoDe(f.Relogio.GetUtcNow()));
+
+    async Task<string> AtivarDoisFatores(Instituicao i, Usuario u)
+    {
+        var c = await f.Entrar(i, u);
+        var segredo = (await (await c.PostAsync("/api/auth/2fa/segredo", null)).Json()).GetProperty("segredo").GetString()!;
+        var r = await c.PostAsJsonAsync("/api/auth/2fa", new { senha = Semente.Senha, segredo, codigo = Codigo(segredo) });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        f.Relogio.Advance(TimeSpan.FromSeconds(Totp.Passo));
+        return segredo;
+    }
+
+    [Fact]
+    public async Task So_lideranca_tambem_vem_na_entrada_com_codigo_de_2_etapas()
+    {
+        var i = await f.Instituicao();
+        var turma = await SetorDeCurso(i);
+        var gestor = await f.Usuario(i, [Papeis.Administrador]);
+        var coordenadorDeTurma = (await f.ComFuncoes(i, VerTudo, null, turma)).Usuario;
+
+        foreach (var (u, esperado) in new[] { (gestor, false), (coordenadorDeTurma, true) })
+        {
+            var segredo = await AtivarDoisFatores(i, u);
+            var cliente = f.Cliente();
+            Assert.Equal("""{"etapa":"CODIGO"}""", await (await cliente.Login(i.Slug, u.Cpf.Valor)).Content.ReadAsStringAsync());
+
+            var entrou = await cliente.PostAsJsonAsync("/api/auth/codigo", new { codigo = Codigo(segredo) });
+
+            Assert.Equal(esperado, await SoLideranca(entrou));
         }
     }
 }
