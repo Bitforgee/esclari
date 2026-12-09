@@ -1,6 +1,6 @@
 # Marca da Univag na produção
 
-> **Status: aguardando aprovação** do dono. Nenhum código, migration ou deploy. A parte de produção só roda com o "ok" explícito de um humano (`AGENTS.md`, Limites).
+> **Status: aprovada pelo dono em 09/12/2026** (apply do ensaio local e "pode conectar em produção para criar"). Nenhum código, migration ou deploy. A gravação em produção ainda depende do domínio e dos dados do gestor (decisão 5) e segue as regras de `AGENTS.md` (Limites): sem SQL direto e sem editar arquivo no servidor.
 
 ## Why
 
@@ -15,9 +15,9 @@ O que levantei no site público `univag.com.br` (leitura de HTML, CSS e imagens,
 ## What Changes
 
 - **Cor de ação `#0d004c`** (contraste 18,73:1 contra branco; o servidor recusa abaixo de 4,5:1). O ciano `#0097d0` fica de fora: 3,31:1, e o produto tem uma cor só.
-- **Logo em um tom só, `#0d004c`**, gerado do PNG 1366×640 do favicon oficial trocando só o RGB e mantendo o alfa. Motivo: o logo branco do site some no tema claro (a "placa" do `usePlaca` só existe no tema escuro) e no cabeçalho do e-mail (fundo branco, faixa de 4 px na cor da marca).
+- **Logo em um tom só, `#0d004c`**, gerado do PNG 1366×640 do favicon oficial. Esse PNG é opaco (branco sobre `#0f2b52`), então o alfa sai de desmisturar o fundo chapado, o RGB vira `#0d004c` e o resultado é recortado ao desenho (1084×342, com 10 px de respiro): na tela inteira o desenho ocupava metade da altura e o e-mail limita o logo a 40 px. Motivo: o logo branco do site some no tema claro (a "placa" do `usePlaca` só existe no tema escuro) e no cabeçalho do e-mail (fundo branco, faixa de 4 px na cor da marca).
 - **Ícone do app** = `web-app-manifest-512x512.png` do site, sem alteração (512×512, quadrado, passa a regra do servidor). **Foto do assistente** = o mesmo ícone (sem foto de pessoa de banco de imagem).
-- **Foto do login**: uma imagem do campus da página "Conheça o campus" do site, escolhida e conferida na tela; se nenhuma servir, o login fica sem foto (a tela já funciona assim).
+- **Foto do login**: uma foto da Univag de uma página pública de `univag.com.br`, com pelo menos 1200 px nativos, escolhida e conferida na tela (o dono pediu para procurar uma boa). As imagens das nove páginas de "Conheça o campus" medem no máximo 920 px e não servem; se nenhuma outra passar, o login fica sem foto (a tela já funciona assim). Nada é ampliado.
 - **Textos**: nome curto "UNIVAG"; título do login "Central de Atendimento ao Estudante"; frase, 3 itens, nome e boas-vindas do assistente, 4 perguntas sugeridas, horário e telefone de contato (valores em `tasks.md`). E-mail de contato fica vazio (não achei um público).
 - **Ensaio local antes de produção**, com uma instituição de teste, e **estado anterior da Univag guardado** para reverter.
 - Arquivos de marca ficam em `web/apresentacao/dados/marca-univag/` (ignorada pelo git; o repositório é público e o logo é da Univag).
@@ -38,23 +38,23 @@ Nenhuma.
 | Onde | O que |
 |---|---|
 | Código do repositório | nenhum (`git diff --name-only <base>..HEAD -- . ':!openspec'` vazio) |
-| Dados | produção: linha da Univag em `instituicao` e 4 linhas em `imagem_instituicao`, só pelas rotas do produto (`PUT /api/instituicoes/univag/aparencia`, `POST .../aparencia/imagens/{tipo}`) ou pela tela Aparência |
+| Dados | produção: linha da Univag em `instituicao` e 3 ou 4 linhas em `imagem_instituicao` (`login` só se houver foto), pelas rotas do produto (`PUT /api/admin/aparencia`, `POST /api/admin/aparencia/imagens/{tipo}`) ou pela tela Aparência, e, se faltar, 1 usuário gestor criado pelo console da plataforma (`POST /api/plataforma/instituicoes/univag/equipe`) |
 | Fora de escopo | **segunda cor** (ciano de destaque): pede coluna nova e tela (migration); **fonte Inter**: contradiz o AD-034 (Public Sans para todos); **imagem da página inicial `/`** e a marca do console da plataforma, que são do Esclari; **domínio próprio** |
 
-## Perguntas em aberto (padrão assumido)
+## Decisões do dono (09/12/2026)
 
-1. **Qual marinho é a cor da marca?** `#0d004c` (site) ou `#0f2b52` (ícone do app)? **Assumo `#0d004c`**, a cor que o site usa em topo, rodapé e títulos. Alternativa: `#0f2b52`, que casa com o ícone, mas aparece só no favicon.
-2. **Qual telefone no contato?** O servidor aceita um número (≤30 caracteres). **Assumo `(65) 3688-6101`** (CAE, o serviço que o app substitui, e o horário vem da mesma página). Alternativa: `(65) 3388-5700` (central na página inicial). **Confirmar antes de produção**: as duas páginas divergem.
-3. **Logo em um tom (`#0d004c`) ou em duas cores?** O site só publica a versão branca; uma versão colorida oficial não foi encontrada. **Assumo uma cor só.** Se a Univag tiver o arquivo colorido (SVG/PNG), ele substitui o gerado sem mudar nenhuma tarefa.
-4. **Foto do login**: usar imagem do site da própria Univag numa demonstração para a Univag? **Assumo que sim**, e o dono confirma ao aprovar; é conteúdo público dela, mas não tenho licença escrita.
-5. **Quem entra como gestor da Univag na produção** (permissão `aparencia.gerenciar`) e **qual o domínio de produção**? O IP responde só por nome (HTTPS pelo IP devolve 404). **Bloqueia a aplicação em produção**, não o ensaio. Padrão: o dono informa o domínio e o login do gestor; sem gestor, o convite vem do console da plataforma.
+1. **Cor da marca:** `#0d004c` (a que o site usa em topo, rodapé e títulos). Decidida.
+2. **Telefone do contato:** `(65) 3688-6101` (CAE). **Ainda a confirmar** antes da 4.2: as duas páginas do site divergem (`(65) 3388-5700` é a central da página inicial).
+3. **Logo em um tom (`#0d004c`):** decidido. O site só publica a versão branca. Se a Univag tiver o arquivo colorido, ele substitui o gerado sem mudar nenhuma tarefa.
+4. **Foto do login:** o dono pediu para procurar uma foto boa. Conteúdo público da Univag, sem licença escrita; fonte e regra na seção "What Changes".
+5. **Acesso à produção:** o dono passou o SSH de root do servidor (a senha fica só na conversa, nunca em arquivo, log ou commit) e escolheu usá-lo também para criar o gestor. O SSH serve a (a) **ler** o domínio e a configuração e (b) **rodar o CLI da API** para dar acesso ao console da plataforma (`plataforma operador --email --nome` ou `--redefinir-senha`). O gestor da Univag é criado pelo console da plataforma, com CPF, nome e e-mail que o dono informar (nenhum dado inventado em produção). A marca entra pela tela Aparência ou pelas rotas `/api/admin/aparencia`, como esse gestor. Falta o dono informar o **domínio** (ou autorizar ler no servidor) e os **dados do gestor**; sem eles a 4.0 não roda.
 
 ## Dimensões
 
 - **Validação e limites:** coberta por "Cor mínima de contraste" e "Ícone do app" (spec); nome curto ≤12, título ≤60, frase ≤160, 3 itens ≤80, 4 perguntas ≤100, horário ≤120, telefone ≤30, logo/ícone/assistente ≤1 MB, login ≤3 MB; tarefas 1.x e 2.x usam valores dentro desses limites.
 - **Falha parcial:** tarefa 4.2 confere os quatro campos e as quatro imagens depois de aplicar; se uma imagem falhar, o `GET` mostra `imagens.<tipo>` nulo e a tarefa repete só ela.
 - **Duplicatas:** n/a - reenviar uma imagem substitui a versão (unicidade por instituição e tipo, AD-032).
-- **Autorização:** só quem tem `aparencia.gerenciar` altera; ninguém usa a senha de root nem acesso direto ao banco para isso (pergunta 5).
+- **Autorização:** só quem tem `aparencia.gerenciar` altera a marca, e a grava pelas rotas do produto. O SSH de root autorizado pelo dono em 09/12/2026 só lê configuração e roda o CLI da API para dar acesso (decisão 5); acesso direto ao banco, SQL e edição de arquivo no servidor continuam fora. A 5.2 troca a senha de root depois da conferência.
 - **Concorrência:** n/a - uma pessoa aplica; o `PUT` é a última gravação que vale.
 - **Ciclo de vida dos dados:** tarefa 3.1 guarda o JSON anterior da Univag e a 3.5 prova a reversão no ensaio (`PUT` com o JSON anterior e `DELETE` das imagens que não existiam).
 - **Dependência externa:** o site da Univag é só fonte dos arquivos, baixados uma vez para a pasta local; o app não depende dele em tempo de execução.
@@ -63,7 +63,7 @@ Nenhuma.
 
 ## Celular
 
-- **celular 360×780:** login com logo `#0d004c` visível sem corte (`max-w-full`), foto do login em faixa de 160 px no topo; Barra e menu com o logo, sem rolagem horizontal (tarefa 3.3).
+- **celular 360×780:** o login mostra o logo `#0d004c` inteiro (`max-w-full`), com a foto, se houver, em faixa de 160 px no topo; o cabeçalho do gestor mostra só o ícone do app (24 px), e o logo aparece na barra lateral a partir de 844 px (tarefa 3.3). Nenhuma tela tem rolagem horizontal.
 - **celular deitado 844×390:** login sem a coluna da foto (aparece só a partir de 1024 px) e sem rolagem horizontal (tarefa 3.3).
 - **teclado aberto:** n/a - nenhuma tela de entrada de dados nova; os formulários do login seguem como estão.
 - **toque:** n/a - nenhum controle novo ou alterado.

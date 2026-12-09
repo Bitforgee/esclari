@@ -13,6 +13,10 @@ Quando a instituição tem logo, cor e nome curto configurados, o sistema SHALL 
 - **WHEN** a instituição não tem imagem `logo`
 - **THEN** o login e a barra lateral mostram o nome da instituição em texto
 
+#### Scenario: Celular em pé
+- **WHEN** o gestor abre uma tela da instituição em 360×780 com o ícone configurado
+- **THEN** o cabeçalho mostra o ícone da instituição inteiro (24 px), o logo aparece só no login, e a barra lateral com o logo aparece a partir de 844 px, sem rolagem horizontal
+
 ### Requirement: App instalável com a marca da instituição
 Quando a instituição tem ícone configurado, o sistema SHALL usá-lo como favicon e como ícone de tela inicial do iPhone, e SHALL publicar em `GET /api/instituicoes/{slug}/manifest.webmanifest` um manifest com o nome curto, a cor e o ícone da instituição. Sem o ícone, o manifest e a aba usam o ícone padrão do produto.
 
@@ -39,9 +43,9 @@ O sistema SHALL aceitar como cor da instituição apenas um valor `#rrggbb` com 
 O sistema SHALL aceitar como ícone do app da instituição só um PNG ou JPEG quadrado com pelo menos 512 px de lado e até 1 MB. Outro formato, outro tamanho ou imagem não quadrada é recusado com a mensagem "O ícone deve ser um PNG ou JPEG quadrado de pelo menos 512 px." e o ícone anterior continua valendo.
 
 #### Scenario: Ícone de 512 px
-- **WHEN** o gestor envia, em `POST /api/instituicoes/univag/aparencia/imagens/icone`, um PNG de 512×512 px com 20 KB
+- **WHEN** o gestor envia, em `POST /api/admin/aparencia/imagens/icone`, um PNG de 512×512 px com 20 KB
 - **THEN** o servidor responde 200 com o tipo `icone` e a versão nova
 
 #### Scenario: Logo retangular enviado como ícone
-- **WHEN** o gestor envia como `icone` um PNG de 1366×640 px
+- **WHEN** o gestor envia como `icone` um PNG de 1084×342 px
 - **THEN** o servidor responde 400 com a mensagem do ícone e `imagens.icone` não muda
