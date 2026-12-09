@@ -53,14 +53,19 @@ for (const [largura, altura] of [[360, 780], [844, 390]] as const) {
     }
   })
 
-  test(`${largura}x${altura} seção da base no painel`, async ({ page }) => {
-    await abrir(page, largura, altura, '/univag/indicadores')
-    const secao = page.getByRole('region', { name: 'A base de conhecimento está em dia?' })
-    await secao.scrollIntoViewIfNeeded()
-    await expect(secao.getByText('Vencidos', { exact: true })).toBeVisible()
-    await expect(secao).toContainText('160')
+  test(`${largura}x${altura} aba Conhecimento do painel`, async ({ page }) => {
+    await abrir(page, largura, altura, '/univag/indicadores?aba=conhecimento')
+    const painel = page.getByRole('tabpanel')
+    await expect(painel.getByText('Situação de hoje. O período e o setor não mudam esta seção.')).toBeVisible()
+    await expect(painel.getByText('Vencidos', { exact: true })).toBeVisible()
+    await expect(painel).toContainText('160')
+    await expect(page.getByRole('region', { name: 'Artigos' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Documentos' })).toBeVisible()
     await semRolagemHorizontal(page, largura)
-    const link = secao.getByRole('link', { name: 'Ver vencidos' })
-    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    for (const nome of ['Ver vencidos', 'Ver documentos vencidos']) {
+      const link = painel.getByRole('link', { name: nome, exact: true })
+      await link.scrollIntoViewIfNeeded()
+      expect((await link.boundingBox())!.height, nome).toBeGreaterThanOrEqual(44)
+    }
   })
 }

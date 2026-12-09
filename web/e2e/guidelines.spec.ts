@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './teste'
-import { simularApi } from './simulada'
+import { simularApi, simularIndicadores } from './simulada'
 
 
 test.use({ serviceWorkers: 'block' })
@@ -173,17 +173,20 @@ for (const [largura, altura] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
 
-    test('C72 em Indicadores o valor e a variação ficam a 16 px na mesma linha ou empilhados sem se sobrepor', async ({ page }) => {
+    test('C72 em Indicadores o valor e a variação ficam a 12 px na mesma linha ou empilhados sem se sobrepor', async ({ page }) => {
       await abrir(page, largura, altura, '/univag/indicadores', ['ADMINISTRADOR'])
+      await simularIndicadores(page)
+      await page.reload()
       const numero = page.getByText(/^71,2\s%$/)
       await numero.waitFor()
+      await expect(page.getByText('▲ 4,2 pts · melhor')).toBeVisible()
       const variacao = page.getByText('vs. período anterior').locator('xpath=..')
       const [n, v] = [(await numero.boundingBox())!, (await variacao.first().boundingBox())!]
       const mesmaLinha = Math.min(n.y + n.height, v.y + v.height) - Math.max(n.y, v.y) > 0
-      if (mesmaLinha) expect(distancia({ nome: 'n', ...n }, { nome: 'v', ...v }), 'na mesma linha').toBeGreaterThanOrEqual(16 - 0.5)
+      if (mesmaLinha) expect(distancia({ nome: 'n', ...n }, { nome: 'v', ...v }), 'na mesma linha').toBeGreaterThanOrEqual(12 - 0.5)
       else expect(distancia({ nome: 'n', ...n }, { nome: 'v', ...v }), 'empilhados').toBeGreaterThanOrEqual(0)
       const coluna = await numero.evaluate((e) => parseFloat(getComputedStyle(e.parentElement!).columnGap))
-      expect(coluna).toBe(16)
+      expect(coluna).toBe(12)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
   })

@@ -62,24 +62,31 @@ test.describe('S1 celular', () => {
     expect(await altura(page.getByRole('button', { name: 'Novo' }))).toBe(36)
   })
 
-  test('Indicadores sem texto cortado', async ({ page }) => {
+  test('Indicadores sem texto cortado na Visão geral e no Assistente', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await simularApi(page, undefined, true)
-    await abrirTela(page, 'Indicadores')
-    await page.locator('section tbody td:first-child').first().waitFor()
-    const { varridos, cortados } = await page.evaluate(() => {
-      const todos = [...document.querySelectorAll('[class*="container/main"] *')]
-      return {
-        varridos: todos.length,
-        cortados: todos
-          .filter((e) => getComputedStyle(e).textOverflow === 'ellipsis' || (!(e instanceof SVGElement) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth))
-          .map((e) => e.outerHTML.slice(0, 80)),
-      }
-    })
-    expect(varridos, 'elementos varridos').toBeGreaterThan(0)
-    expect(cortados).toEqual([])
-    await expect(page.getByText('Resolvidas sem reabertura, sobre as conversas com desfecho')).toBeVisible()
-    const rotulo = page.locator('section tbody td:first-child', { hasText: 'Financeiro' })
+    const abas = [
+      ['visao-geral', 'Resolvidas sem reabertura, sobre as conversas com desfecho', 'Acadêmico'],
+      ['assistente', 'Resolvidas pelo assistente, sobre as conversas com desfecho', 'Financeiro'],
+    ] as const
+    for (const [aba, nota, categoria] of abas) {
+      await page.goto(`/univag/indicadores?aba=${aba}`)
+      await page.locator('tbody td:first-child', { hasText: categoria }).first().waitFor()
+      await page.getByRole('img', { name: /Gráfico de (linhas|colunas)/ }).first().waitFor()
+      const { varridos, cortados } = await page.evaluate(() => {
+        const todos = [...document.querySelectorAll('[class*="container/main"] *')]
+        return {
+          varridos: todos.length,
+          cortados: todos
+            .filter((e) => getComputedStyle(e).textOverflow === 'ellipsis' || (!(e instanceof SVGElement) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth))
+            .map((e) => e.outerHTML.slice(0, 80)),
+        }
+      })
+      expect(varridos, `${aba}: elementos varridos`).toBeGreaterThan(0)
+      expect(cortados, aba).toEqual([])
+      await expect(page.getByText(nota)).toBeVisible()
+    }
+    const rotulo = page.locator('tbody td:first-child', { hasText: 'Financeiro' })
     expect((await rotulo.textContent())!.replace(/\s/g, '')).toBe('Financeiro>Boletosemensalidades2026')
   })
 
@@ -88,21 +95,33 @@ test.describe('S1 celular', () => {
       await page.setViewportSize({ width: largura, height: altura })
       await simularApi(page, undefined, true)
       await abrirTela(page, 'Indicadores')
-      await page.getByRole('img', { name: /Gráfico de colunas/ }).waitFor()
-      const medidas = await page.evaluate(() => ({
-        rolagem: document.documentElement.scrollWidth - window.innerWidth,
-        graficos: [...document.querySelectorAll('figure svg[preserveAspectRatio]')].map((s) => Math.round(s.getBoundingClientRect().height)),
-        barras: [...document.querySelectorAll('[data-segmento]')].length,
-        cortados: [...document.querySelectorAll('[class*="container/main"] *')]
-          .filter((e) => !(e instanceof SVGElement) && getComputedStyle(e).textOverflow === 'ellipsis')
-          .map((e) => e.outerHTML.slice(0, 80)),
-      }))
-      expect(medidas.rolagem).toBeLessThanOrEqual(0)
-      expect(medidas.graficos.length).toBeGreaterThanOrEqual(2)
-      for (const h of medidas.graficos) expect(h).toBeGreaterThanOrEqual(160)
-      expect(medidas.barras).toBeGreaterThan(0)
-      expect(medidas.cortados).toEqual([])
-      await expect(page.getByRole('region', { name: 'A equipe responde a tempo?' }).getByText('O mais antigo espera há 17 dias')).toBeVisible()
+      await page.getByRole('img', { name: /Gráfico de colunas/ }).first().waitFor()
+      const medir = () =>
+        page.evaluate(() => ({
+          rolagem: document.documentElement.scrollWidth - window.innerWidth,
+          linhas: [...document.querySelectorAll('figure svg[preserveAspectRatio]')].map((s) => Math.round(s.getBoundingClientRect().height)),
+          colunas: [...document.querySelectorAll('[role=img][aria-label^="Gráfico de colunas"]')].map((s) => Math.round(s.getBoundingClientRect().height)),
+          barras: [...document.querySelectorAll('[data-segmento]')].length,
+          cortados: [...document.querySelectorAll('[class*="container/main"] *')]
+            .filter((e) => !(e instanceof SVGElement) && getComputedStyle(e).textOverflow === 'ellipsis')
+            .map((e) => e.outerHTML.slice(0, 80)),
+        }))
+      const geral = await medir()
+      expect(geral.rolagem).toBeLessThanOrEqual(0)
+      expect(geral.linhas.length, 'gráfico de linhas na Visão geral').toBe(1)
+      expect(geral.colunas.length, 'colunas da fila por idade na Visão geral').toBe(1)
+      for (const h of [...geral.linhas, ...geral.colunas]) expect(h).toBeGreaterThanOrEqual(160)
+      expect(geral.barras).toBeGreaterThan(0)
+      expect(geral.cortados).toEqual([])
+      await expect(page.getByRole('region', { name: 'Chamados esperando a equipe, por idade' }).getByText('O mais antigo espera há 17 dias')).toBeVisible()
+
+      await page.goto('/univag/indicadores?aba=assistente')
+      await page.getByRole('region', { name: 'Conversas por dia' }).waitFor()
+      const assistente = await medir()
+      expect(assistente.rolagem).toBeLessThanOrEqual(0)
+      expect(assistente.linhas.length, 'colunas de conversas por dia no Assistente').toBe(1)
+      for (const h of assistente.linhas) expect(h).toBeGreaterThanOrEqual(160)
+      expect(assistente.cortados).toEqual([])
     })
   }
   test('Cadastros: seletor no topo e o botão de criar logo abaixo, na primeira tela', async ({ page }) => {

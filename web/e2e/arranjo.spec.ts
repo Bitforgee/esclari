@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './teste'
-import { simularApi, Telas, trocaObrigatoria } from './simulada'
+import { simularApi, simularIndicadores, Telas, trocaObrigatoria } from './simulada'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -218,69 +218,72 @@ test.describe('Detalhe do chamado', () => {
 })
 
 test.describe('Indicadores', () => {
-  const Cartoes = ['Indicador principal', 'Alunos ativos', 'Conversas', 'Autoatendimento', 'Escalonamento', 'Abandono', 'Perguntas sem artigo',
-    'Chamados abertos agora', 'Chamados resolvidos', 'Tempo até a 1ª resposta', 'Tempo de resolução', 'Roteamento correto', 'Reabertura']
-  const Destaques = Cartoes.filter((r) => ['Indicador principal', 'Chamados abertos agora', 'Autoatendimento', 'Tempo até a 1ª resposta'].includes(r))
-  const Compactos = Cartoes.filter((r) => !Destaques.includes(r))
+  const NumerosChave = ['Indicador principal', 'Conversas', 'Chamados abertos agora', 'Em atraso agora', 'Chamados resolvidos']
+  const Graficos = ['Chamados abertos e resolvidos por dia', 'Desfechos das conversas', 'Prazos da equipe', 'Chamados esperando a equipe, por idade', 'Chamados por dia e hora', 'Categorias com mais chamados']
   const mesmaLinha = (a: { y: number }, b: { y: number }) => Math.abs(a.y - b.y) <= 4
 
   test('arranjo Indicadores', async ({ page }) => {
     await simularApi(page)
+    await simularIndicadores(page)
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/univag/indicadores')
     await page.getByText('Indicador principal').waitFor()
     const campos = async () => ({
       de: await caixa(page.getByLabel('De', { exact: true })),
-      ate: await caixa(page.getByLabel('Até')),
+      ate: await caixa(page.getByLabel('Até', { exact: true })),
+      setor: await caixa(page.getByLabel('Setor', { exact: true })),
       consultar: await caixa(page.getByRole('button', { name: 'Consultar' })),
     })
     let c = await campos()
     expect(mesmaLinha(c.de, c.ate)).toBe(true)
     await expect(page.getByRole('button', { name: 'Escolher período no calendário' })).toHaveCount(0)
-    expect(c.consultar.y).toBeGreaterThanOrEqual(c.de.y + c.de.height - 1)
+    expect(c.setor.y).toBeGreaterThanOrEqual(c.de.y + c.de.height - 1)
+    expect(c.consultar.y).toBeGreaterThanOrEqual(c.setor.y + c.setor.height - 1)
 
-    const rotulo = (r: string) => page.getByRole('main').getByText(r, { exact: true })
+    const cartao = (rotulo: string) => page.locator('main dt', { hasText: new RegExp(`^${rotulo}$`) }).locator('xpath=ancestor::*[@data-slot="card"][1]')
+    const regiao = (titulo: string) => page.getByRole('region', { name: titulo, exact: true })
     const estilo = (l: Locator, propriedade: string) => l.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), propriedade)
-    const ranking = (titulo: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: titulo }) })
-    for (const [largura, faixa, lista, rankings] of [[360, 1, 1, 1], [1280, 3, 2, 2], [1440, 3, 2, 2]]) {
+    const colunas = async (alvos: Locator[]) => new Set((await Promise.all(alvos.map(caixa))).map((b) => Math.round(b.x))).size
+    for (const [largura, dasMedidas, dosGraficos] of [[360, 2, 1], [1100, 2, 2], [1280, 5, 3], [1440, 5, 3]]) {
       await page.setViewportSize({ width: largura, height: 740 })
       await assentar(page)
-      const colunas = async (rotulos: string[]) => new Set((await Promise.all(rotulos.map((r) => caixa(rotulo(r))))).map((b) => Math.round(b.x))).size
-      expect(await colunas(Destaques.slice(1)), `${largura} px: faixa`).toBe(faixa)
-      expect(await colunas(Compactos), `${largura} px: lista`).toBe(lista)
-      expect(await colunas(['Categorias por conversas', 'Categorias por chamados']), `${largura} px: rankings`).toBe(rankings)
-      if (rankings === 1) {
-        const [conversas, chamados] = await Promise.all([caixa(ranking('Categorias por conversas')), caixa(ranking('Categorias por chamados'))])
-        expect(chamados.y, `${largura} px`).toBeGreaterThanOrEqual(conversas.y + conversas.height - 1)
+      expect(await colunas(NumerosChave.map(cartao)), `${largura} px: colunas dos números-chave`).toBe(dasMedidas)
+      expect(await colunas(Graficos.map(regiao)), `${largura} px: colunas dos gráficos`).toBe(dosGraficos)
+      const topos = await Promise.all(Graficos.map(async (g) => (await caixa(regiao(g))).y))
+      expect(topos.slice(1).every((y, i) => y >= topos[i] - 1), `${largura} px: ordem de leitura dos gráficos`).toBe(true)
+      if (dosGraficos === 1) {
+        const caixas = await Promise.all(Graficos.map((g) => caixa(regiao(g))))
+        for (const [i, b] of caixas.slice(1).entries()) expect(b.y, `${largura} px: ${Graficos[i + 1]} abaixo de ${Graficos[i]}`).toBeGreaterThanOrEqual(caixas[i].y + caixas[i].height - 1)
       }
     }
 
     const numero = page.getByRole('main').getByText(/^71,2\s%$/)
     expect(parseFloat(await estilo(numero, 'font-size'))).toBe(40)
     expect(await estilo(numero, 'font-variant-numeric')).toContain('tabular-nums')
-    for (const r of Destaques.slice(1)) {
-      const valor = rotulo(r).locator('xpath=following-sibling::dd[1]')
-      expect(parseFloat(await estilo(valor, 'font-size')), r).toBeGreaterThanOrEqual(24)
+    for (const r of NumerosChave.slice(1)) {
+      const valor = cartao(r).locator('dd > span').first()
+      expect(parseFloat(await estilo(valor, 'font-size')), r).toBe(24)
       expect(await estilo(valor, 'font-variant-numeric'), r).toContain('tabular-nums')
-      expect(parseFloat(await estilo(rotulo(r), 'font-size')), r).toBe(14)
-      expect((await caixa(rotulo(r))).y, r).toBeLessThan((await caixa(rotulo('Alunos ativos'))).y)
+      expect(parseFloat(await estilo(cartao(r).locator('dt'), 'font-size')), r).toBe(14)
     }
-    for (const r of Compactos) expect(Math.abs(parseFloat(await estilo(rotulo(r).locator('xpath=following-sibling::dd[1]'), 'font-size')) - 16), r).toBeLessThanOrEqual(0.5)
 
-    for (const titulo of ['Categorias por conversas', 'Categorias por chamados']) {
-      const bloco = ranking(titulo)
+    for (const [aba, titulo] of [['visao-geral', 'Categorias com mais chamados'], ['assistente', 'Categorias por conversas']]) {
+      await page.goto(`/univag/indicadores?aba=${aba}`)
+      const bloco = regiao(titulo)
       await expect(bloco.getByRole('table')).toHaveCount(1)
       await expect(bloco.locator('.recharts-responsive-container')).toHaveCount(0)
-      await expect(bloco.getByRole('button', { name: 'Ver tabela' })).toHaveCount(0)
+      await expect(bloco.getByRole('button', { name: /Ver (como )?tabela/ })).toHaveCount(0)
       const [categoria, barra] = [await caixa(bloco.locator('tbody td').first()), await caixa(bloco.locator('[data-barra]').first())]
       expect(barra.height).toBeGreaterThan(0)
       expect(barra.y + barra.height).toBeLessThanOrEqual(categoria.y + categoria.height + 1)
     }
 
+    await page.goto('/univag/indicadores')
+    await page.getByText('Indicador principal').waitFor()
     await page.setViewportSize({ width: 1280, height: 740 })
     await assentar(page)
     c = await campos()
-    for (const outro of [c.ate, c.consultar]) expect(mesmaLinha(c.de, outro), JSON.stringify(c)).toBe(true)
+    for (const outro of [c.ate, c.setor, c.consultar]) expect(mesmaLinha(c.de, outro), JSON.stringify(c)).toBe(true)
   })
 })
 
@@ -676,13 +679,14 @@ test.describe('redesign institucional', () => {
   test('rótulo do gráfico em até 2 linhas sem reticências', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await simularApi(page)
-    await page.goto('/univag/indicadores')
-    await page.getByText('Indicador principal').waitFor()
-    const celula = page.locator('section tbody td:first-child').first()
-    await celula.waitFor()
-    await expect(page.locator('.recharts-yAxis-tick-labels')).toHaveCount(0)
-    await expect(celula).toContainText('Financeiro > Boletos e mensalidades')
-    expect(await celula.evaluate((e) => [e.scrollWidth <= e.clientWidth, getComputedStyle(e).textOverflow])).toEqual([true, 'clip'])
+    for (const [aba, categoria] of [['visao-geral', 'Acadêmico > Notas e frequência'], ['assistente', 'Financeiro > Boletos e mensalidades']]) {
+      await page.goto(`/univag/indicadores?aba=${aba}`)
+      const celula = page.getByRole('tabpanel').locator('tbody td:first-child').first()
+      await celula.waitFor()
+      await expect(page.locator('.recharts-yAxis-tick-labels')).toHaveCount(0)
+      await expect(celula).toContainText(categoria)
+      expect(await celula.evaluate((e) => [e.scrollWidth <= e.clientWidth, getComputedStyle(e).textOverflow]), aba).toEqual([true, 'clip'])
+    }
   })
 
   test('superfícies de Visual', async ({ page }) => {
@@ -948,10 +952,10 @@ test.describe('painel', () => {
     }
     for (const w of [360, 1328, 1440]) {
       await page.setViewportSize({ width: w, height: 800 })
-      await page.goto('/univag/indicadores')
+      await page.goto('/univag/indicadores?aba=assistente')
       const rotulo = page.getByRole('main').getByText('Autoatendimento', { exact: true })
       await rotulo.waitFor()
-      expect((await caixa(rotulo.locator('xpath=ancestor::div[1]'))).width, `destaque a ${w}`).toBeGreaterThanOrEqual(w === 360 ? 150 : 250)
+      expect((await caixa(rotulo.locator('xpath=ancestor::div[1]'))).width, `cartão a ${w}`).toBeGreaterThanOrEqual(w === 360 ? 150 : 176)
       expect(await rotulo.locator('xpath=following-sibling::dd[1]/span[1]').evaluate((e) => getComputedStyle(e).fontSize), `valor a ${w} px`).toBe('24px')
     }
   })
@@ -1198,18 +1202,22 @@ test.describe('painel', () => {
         return { tam: c.fontSize, peso: c.fontWeight, cor: c.color, num: c.fontVariantNumeric, quebra: c.whiteSpace, grampo: c.getPropertyValue('-webkit-line-clamp') }
       })
     const rodapes = [
-      'Resolvidas sem reabertura, sobre as conversas com desfecho.',
-      'Transferidas a um atendente, sobre as conversas com desfecho.',
-      'Resolvidas pelo assistente, sobre as conversas com desfecho.',
-      'Resolvidos que o aluno reabriu.',
-    ]
-    for (const texto of rodapes) {
-      const l = page.getByText(texto, { exact: true })
+      ['visao-geral', /^Resolvidas sem reabertura, sobre as conversas com desfecho\.$/, 2],
+      ['assistente', /^Transferidas a um atendente, sobre as conversas com desfecho\.$/, 3],
+      ['assistente', /^Resolvidas pelo assistente, sobre as conversas com desfecho\.$/, 3],
+      ['equipe', /^Resolvidos que o aluno reabriu\.$/, 3],
+    ] as const
+    for (const [aba, texto, linhas] of rodapes) {
+      await page.goto(`/univag/indicadores?aba=${aba}`)
+      const l = page.getByText(texto)
+      await l.waitFor()
       const e = await estilo(l)
-      expect([e.tam, e.cor], `rodapé "${texto}"`).toEqual(['14px', mudo])
-      expect(e.grampo === '1' || e.quebra === 'nowrap', `rodapé "${texto}" sem corte`).toBe(false)
-      expect((await caixa(l)).height, `rodapé "${texto}" renderiza em até 2 linhas (AC 5)`).toBeLessThanOrEqual(48)
+      expect([e.tam, e.cor], `rodapé ${texto}`).toEqual(['14px', mudo])
+      expect(e.grampo === '1' || e.quebra === 'nowrap', `rodapé ${texto} sem corte`).toBe(false)
+      expect(await l.evaluate((n) => [n.scrollHeight <= n.clientHeight + 1, n.scrollWidth <= n.clientWidth + 1]), `rodapé ${texto} inteiro`).toEqual([true, true])
+      expect((await caixa(l)).height, `rodapé ${texto} renderiza em até ${linhas} linhas`).toBeLessThanOrEqual(linhas * 20 + 8)
     }
+    await page.goto('/univag/indicadores?aba=assistente')
     expect((await estilo(page.getByText('Autoatendimento', { exact: true }).locator('xpath=following-sibling::dd[1]/span[1]'))).peso, 'valor do destaque').toBe('600')
     const compacto = page.getByText('Alunos ativos', { exact: true }).locator('..')
     const [rotulo, valor] = [await estilo(compacto.locator('> dt')), await estilo(compacto.locator('> dd > span').first())]

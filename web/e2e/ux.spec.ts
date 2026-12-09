@@ -1398,16 +1398,22 @@ test.describe('S7 acréscimos', () => {
     for (const tema of Temas) {
       for (const marca of Marcas) {
         await emTema(page, tema, marca)
-        await page.goto('/univag/indicadores')
-        await page.getByText('Indicador principal').waitFor()
-        const barras = page.locator('section:has(h2) td [data-barra]')
-        await expect(barras).toHaveCount(2)
-        await expect.poll(async () => (await Promise.all([0, 1].map((i) => barras.nth(i).boundingBox()))).every((b) => b && b.width > 0), `${tema} ${marca ?? 'sem cor'}: barras desenhadas`).toBe(true)
         const rotulo = `${tema} ${marca ?? 'sem cor'}`
-        const [a, b] = await Promise.all([0, 1].map((i) => barras.nth(i).evaluate((e) => window.__ux.pintar(['#000', getComputedStyle(e).backgroundColor]))))
+        const lidas: { cor: number[]; fundo: number[] }[] = []
+        for (const [aba, titulo] of [['visao-geral', 'Categorias com mais chamados'], ['assistente', 'Categorias por conversas']]) {
+          await page.goto(`/univag/indicadores?aba=${aba}`)
+          const barras = page.getByRole('region', { name: titulo }).locator('td [data-barra]')
+          await expect(barras).toHaveCount(1)
+          await expect.poll(async () => ((await barras.first().boundingBox())?.width ?? 0) > 0, `${rotulo}: ${titulo}: barra desenhada`).toBe(true)
+          lidas.push({
+            cor: await barras.first().evaluate((e) => window.__ux.pintar(['#000', getComputedStyle(e).backgroundColor])),
+            fundo: await barras.first().evaluate((e) => window.__ux.pintar(window.__ux.pilha(e.parentElement!))),
+          })
+        }
+        const [a, b] = lidas.map((l) => l.cor)
+        const fundo = lidas[0].fundo
         expect(a, `${rotulo}: mesma cor nos dois`).toEqual(b)
         expect(a, `${rotulo}: não é --primary`).not.toEqual(await referencia(page, '--primary'))
-        const fundo = await barras.first().evaluate((e) => window.__ux.pintar(window.__ux.pilha(e.parentElement!)))
         expect(contraste(a, fundo), `${rotulo}: contraste contra o fundo opaco mais próximo`).toBeGreaterThanOrEqual(3)
         const [r, g, bl] = a.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
         const [l, mm, ss] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl].map(Math.cbrt)

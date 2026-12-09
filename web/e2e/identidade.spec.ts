@@ -124,7 +124,7 @@ test('serifa só em títulos de 20 px ou mais', async ({ page }) => {
       const permitida = (e: Element) =>
         (/^H[12]$/.test(e.tagName) && !e.closest('header')) ||
         (e.tagName === 'IMG' && !!e.closest('h1, h2') && !e.closest('header')) ||
-        (e.matches('main div') && /^\d+(,\d)?\s%$/.test(e.textContent!.trim()) && e.children.length === 0) ||
+        (e.matches('main dd > span') && /^\d+(,\d)?\s%$/.test(e.textContent!.trim()) && e.children.length === 0 && e.closest('[data-slot=card]')?.querySelector('dt')?.textContent === 'Indicador principal') ||
         (e.tagName === 'P' && !!e.closest('section[aria-label="Prévia"]'))
       return {
         serifas: todos.filter(serifa).map((e) => ({ tag: e.tagName, tam: parseFloat(getComputedStyle(e).fontSize), permitida: permitida(e), texto: (e.textContent ?? '').trim().slice(0, 30) })),
@@ -690,33 +690,39 @@ const comPrincipal = async (p: Page) => {
   await p.route('**/api/indicadores*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpoIndicadores(new URL(r.request().url()).searchParams.get('de') === '2026-10-27' ? 0.67 : 0.712)) }))
 }
 const esperaIndicadores = (p: Page) => p.getByText(/^71,2\s%$/).waitFor()
-const Faixa = ['Chamados abertos agora', 'Autoatendimento', 'Tempo até a 1ª resposta']
-const Lista = ['Alunos ativos', 'Conversas', 'Escalonamento', 'Abandono', 'Perguntas sem artigo', 'Chamados resolvidos', 'Tempo de resolução', 'Roteamento correto', 'Reabertura']
+const NumerosChave = ['Indicador principal', 'Conversas', 'Chamados abertos agora', 'Em atraso agora', 'Chamados resolvidos']
+const MedidasPorAba = [
+  ['assistente', ['Autoatendimento', 'Escalonamento', 'Abandono', 'Perguntas sem artigo', 'Alunos ativos']],
+  ['equipe', ['Roteamento correto', 'Reabertura']],
+] as const
 
-type Cadeia = { tag: string; card: boolean; bordas: number[]; transparente: boolean }
+type Cartao = { rotulo: string; caixa: Caixa; bordas: number[]; opaco: boolean; valor: Caixa; numeros: string; rotuloCaixa: Caixa }
 type Caixa = { x: number; y: number; width: number; height: number }
 const noMain = `
   const main = document.querySelector('[class*="container/main"]');
-  const achar = (t) => [...main.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent === t);
-  const cadeia = (e) => { const c = []; for (let n = e; n && n !== main; n = n.parentElement) { const s = getComputedStyle(n); c.push({ tag: n.tagName, card: n.matches('[data-slot=card]'), bordas: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat), transparente: s.backgroundColor === 'rgba(0, 0, 0, 0)' || s.backgroundColor === 'transparent' }); } return c; };
-  const caixa = (e) => e.getBoundingClientRect().toJSON();
   const larguraDoMain = () => { const s = getComputedStyle(main); return main.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
+  const cartaoDe = (rotulo) => {
+    const dt = [...main.querySelectorAll('dt')].find((e) => e.textContent === rotulo);
+    const c = dt.closest('[data-slot=card]');
+    const s = getComputedStyle(c);
+    const valor = c.querySelector('dd > span') ?? c.querySelector('dd');
+    return {
+      rotulo,
+      caixa: c.getBoundingClientRect().toJSON(),
+      bordas: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat),
+      opaco: s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent',
+      valor: valor.getBoundingClientRect().toJSON(),
+      numeros: getComputedStyle(valor).fontVariantNumeric,
+      rotuloCaixa: dt.getBoundingClientRect().toJSON(),
+    };
+  };
 `
-const semCaixa = (cadeia: Cadeia[], rotulo: string) => {
-  expect(cadeia.length, `${rotulo}: cadeia medida`).toBeGreaterThan(0)
-  for (const c of cadeia) {
-    expect(c.card, `${rotulo}: ${c.tag} não é cartão`).toBe(false)
-    expect(c.bordas.every((b) => b > 0), `${rotulo}: ${c.tag} sem borda nos 4 lados`).toBe(false)
-    expect(c.transparente, `${rotulo}: ${c.tag} sem fundo`).toBe(true)
-  }
+const cartoesDe = (page: Page, rotulos: readonly string[]) =>
+  page.evaluate(`(() => { ${noMain} return { main: larguraDoMain(), cartoes: ${JSON.stringify(rotulos)}.map(cartaoDe) }; })()`) as Promise<{ main: number; cartoes: Cartao[] }>
+const comCaixa = (c: Cartao, rotulo: string) => {
+  expect(c.bordas.every((b) => b > 0), `${rotulo}: borda nos 4 lados`).toBe(true)
+  expect(c.opaco, `${rotulo}: fundo do cartão`).toBe(true)
 }
-const faixaDe = (page: Page) =>
-  page.evaluate(`(() => { ${noMain}
-    const ls = ${JSON.stringify(Faixa)}.map(achar);
-    let grade = ls[0].parentElement; while (!ls.every((l) => grade.contains(l))) grade = grade.parentElement;
-    const itens = ls.map((l) => { let n = l; while (n.parentElement !== grade) n = n.parentElement; return n; });
-    return { main: larguraDoMain(), itens: itens.map((i) => ({ caixa: caixa(i), bordas: [getComputedStyle(i).borderRightWidth, getComputedStyle(i).borderLeftWidth].map(parseFloat), cadeia: cadeia(i) })) };
-  })()`) as Promise<{ main: number; itens: { caixa: Caixa; bordas: number[]; cadeia: Cadeia[] }[] }>
 
 test('Indicador principal em serifa de 40 px com a variação ao lado', async ({ page }) => {
   for (const largura of [390, 1440]) {
@@ -732,103 +738,88 @@ test('Indicador principal em serifa de 40 px com a variação ao lado', async ({
     const [n, v] = [await caixa(numero), await caixa(variacao)]
     const aoLado = v.x >= n.x + n.width - 1 && v.y < n.y + n.height && v.y + v.height > n.y
     const abaixo = v.y >= n.y + n.height - 1
-    expect(largura === 1440 ? aoLado : aoLado || abaixo, `${largura}: variação ao lado do número, ou abaixo quando não cabe`).toBe(true)
-    const bloco = await caixa(page.getByText('Indicador principal', { exact: true }).locator('xpath=ancestor::section[1]'))
+    expect(aoLado || abaixo, `${largura}: variação ao lado do número, ou abaixo quando não cabe`).toBe(true)
+    const { cartoes } = await cartoesDe(page, NumerosChave)
+    const [principal, conversas] = cartoes
     const formulario = await caixa(page.getByRole('main').locator('form').first())
-    const primeiro = await caixa(page.getByText(Faixa[0], { exact: true }))
-    expect(bloco.y, `${largura}: abaixo do formulário`).toBeGreaterThanOrEqual(formulario.y + formulario.height - 1)
-    expect(bloco.y + bloco.height, `${largura}: acima da faixa`).toBeLessThanOrEqual(primeiro.y + 1)
+    expect(principal.caixa.y, `${largura}: abaixo do formulário`).toBeGreaterThanOrEqual(formulario.y + formulario.height - 1)
+    expect(v.x + v.width, `${largura}: variação dentro do cartão`).toBeLessThanOrEqual(principal.caixa.x + principal.caixa.width + 1)
+    if (largura === 1440) {
+      expect(conversas.caixa.x, `${largura}: o próximo número-chave está ao lado`).toBeGreaterThanOrEqual(principal.caixa.x + principal.caixa.width - 1)
+      perto(conversas.caixa.y, principal.caixa.y, `${largura}: mesmo top`)
+    } else expect(conversas.caixa.y, `${largura}: o próximo número-chave está abaixo`).toBeGreaterThanOrEqual(principal.caixa.y + principal.caixa.height - 1)
   }
 })
 
-test('3 destaques em faixa de 3 colunas sem caixa', async ({ page }) => {
-  for (const [largura, main, colunas] of [[1072, 768, 3], [1440, 1136, 3], [1071, 767, 1], [390, 0, 1]] as const) {
+test('5 números-chave em cartões, em 5 colunas a partir de 896 px de conteúdo', async ({ page }) => {
+  for (const [largura, main, colunas] of [[1440, 1136, 5], [1200, 896, 5], [1199, 895, 2], [390, 0, 2]] as const) {
     await em(page, largura, '/univag/indicadores', esperaIndicadores, { rotas: comPrincipal })
-    const { main: m, itens } = await faixaDe(page)
+    const { main: m, cartoes } = await cartoesDe(page, NumerosChave)
     const rotulo = `janela de ${largura}`
     if (main) expect(Math.round(m), `${rotulo}: largura do main`).toBe(main)
     else expect(m, `${rotulo}: main estreito`).toBeLessThan(768)
-    expect(itens, rotulo).toHaveLength(3)
-    expect(new Set(itens.map((i) => Math.round(i.caixa.x))).size, `${rotulo}: colunas`).toBe(colunas)
-    if (colunas === 3) {
-      for (const i of itens) {
-        perto(i.caixa.y, itens[0].caixa.y, `${rotulo}: mesmo top`)
-        perto(i.caixa.width, itens[0].caixa.width, `${rotulo}: mesma largura`)
-      }
-      for (const [k, i] of itens.slice(0, 2).entries()) expect(Math.max(i.bordas[0], itens[k + 1].bordas[1]), `${rotulo}: divisória ${k}`).toBeGreaterThanOrEqual(1)
-    } else
-      for (const [k, i] of itens.slice(1).entries()) {
-        perto(i.caixa.x, itens[0].caixa.x, `${rotulo}: mesmo left`)
-        expect(i.caixa.y, `${rotulo}: top crescente`).toBeGreaterThan(itens[k].caixa.y)
-      }
-    for (const [k, i] of itens.entries()) semCaixa(i.cadeia, `${rotulo}, destaque ${k}`)
+    expect(cartoes, rotulo).toHaveLength(5)
+    expect(new Set(cartoes.map((c) => Math.round(c.caixa.x))).size, `${rotulo}: colunas`).toBe(colunas)
+    if (colunas === 5) {
+      for (const c of cartoes) perto(c.caixa.y, cartoes[0].caixa.y, `${rotulo}: mesmo top`)
+      expect(cartoes[0].caixa.width, `${rotulo}: o principal é o mais largo`).toBeGreaterThan(cartoes[1].caixa.width)
+      for (const c of cartoes.slice(2)) perto(c.caixa.width, cartoes[1].caixa.width, `${rotulo}: mesma largura`)
+    } else {
+      expect(cartoes[1].caixa.y, `${rotulo}: o principal ocupa a linha de cima`).toBeGreaterThanOrEqual(cartoes[0].caixa.y + cartoes[0].caixa.height - 1)
+      perto(cartoes[0].caixa.width, m, `${rotulo}: o principal ocupa as duas colunas`, 2)
+    }
+    for (const [k, c] of cartoes.entries()) comCaixa(c, `${rotulo}, número-chave ${k}`)
   }
 })
 
-type Linhas = {
-  main: number
-  faixaAte: number
-  ordem: boolean
-  linhas: { linha: Caixa; rotulo: Caixa; valor: Caixa; numeros: string; bordas: number[]; cadeia: Cadeia[] }[]
-}
-const listaDe = (page: Page) =>
-  page.evaluate(`(() => { ${noMain}
-    const linhas = ${JSON.stringify(Lista)}.map((t) => { const l = achar(t); return { rotulo: l, linha: l.parentElement, valor: l.parentElement.lastElementChild }; });
-    let item = achar(${JSON.stringify(Faixa[2])}); while (!item.parentElement.contains(achar(${JSON.stringify(Faixa[0])}))) item = item.parentElement;
-    return {
-      main: larguraDoMain(),
-      faixaAte: caixa(item).bottom,
-      ordem: linhas.every((l, i) => i === 0 || (linhas[i - 1].linha.compareDocumentPosition(l.linha) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
-      linhas: linhas.map((l) => ({ linha: caixa(l.linha), rotulo: caixa(l.rotulo), valor: caixa(l.valor), numeros: getComputedStyle(l.valor).fontVariantNumeric, bordas: [getComputedStyle(l.linha).borderTopWidth, getComputedStyle(l.linha).borderBottomWidth].map(parseFloat), cadeia: cadeia(l.linha) })),
-    };
-  })()`) as Promise<Linhas>
-
-test('9 métricas em lista de rótulo e valor sem caixa', async ({ page }) => {
-  for (const [largura, main, colunas] of [[1072, 768, 2], [1440, 1136, 2], [1071, 767, 1], [390, 0, 1]] as const) {
-    await em(page, largura, '/univag/indicadores', esperaIndicadores, { rotas: comPrincipal })
-    const r = await listaDe(page)
-    const rotulo = `janela de ${largura}`
-    if (main) expect(Math.round(r.main), `${rotulo}: largura do main`).toBe(main)
-    expect(r.ordem, `${rotulo}: ordem no DOM`).toBe(true)
-    expect(r.linhas, rotulo).toHaveLength(9)
-    expect(new Set(r.linhas.map((l) => Math.round(l.linha.x))).size, `${rotulo}: colunas`).toBe(colunas)
-    for (const [i, l] of r.linhas.entries()) {
-      perto(l.rotulo.x, l.linha.x, `${rotulo}: rótulo ${i} à esquerda`)
-      perto(l.valor.x + l.valor.width, l.linha.x + l.linha.width, `${rotulo}: valor ${i} à direita`)
-      expect(l.rotulo.y < l.valor.y + l.valor.height && l.rotulo.y + l.rotulo.height > l.valor.y, `${rotulo}: ${i} na mesma altura`).toBe(true)
-      expect(l.numeros, `${rotulo}: valor ${i}`).toContain('tabular-nums')
-      semCaixa(l.cadeia, `${rotulo}, linha ${i}`)
-    }
-    for (const x of new Set(r.linhas.map((l) => Math.round(l.linha.x)))) {
-      const coluna = r.linhas.filter((l) => Math.round(l.linha.x) === x).sort((a, b) => a.linha.y - b.linha.y)
-      for (const [i, l] of coluna.slice(1).entries()) {
-        const acima = coluna[i]
-        expect(Math.max(acima.bordas[1], l.bordas[0]), `${rotulo}: divisória`).toBeGreaterThanOrEqual(1)
-        expect(Math.abs(l.linha.y - (acima.linha.y + acima.linha.height)), `${rotulo}: divisória encostada`).toBeLessThanOrEqual(1)
+test('medidas do Assistente e da Equipe em cartões de rótulo e valor', async ({ page }) => {
+  for (const [largura, main] of [[1440, 1136], [1072, 768], [390, 0]] as const)
+    for (const [aba, rotulos] of MedidasPorAba) {
+      await em(page, largura, `/univag/indicadores?aba=${aba}`, (p) => p.getByText(rotulos[0], { exact: true }).waitFor(), { rotas: comPrincipal })
+      const { main: m, cartoes } = await cartoesDe(page, rotulos)
+      const rotulo = `${aba} a ${largura}`
+      if (main) expect(Math.round(m), `${rotulo}: largura do main`).toBe(main)
+      expect(cartoes, rotulo).toHaveLength(rotulos.length)
+      for (const [i, c] of cartoes.entries()) {
+        expect(c.valor.y, `${rotulo}: valor de ${c.rotulo} abaixo do rótulo`).toBeGreaterThanOrEqual(c.rotuloCaixa.y + c.rotuloCaixa.height - 1)
+        expect(c.numeros, `${rotulo}: valor de ${c.rotulo}`).toContain('tabular-nums')
+        expect(c.caixa.x + c.caixa.width, `${rotulo}: ${c.rotulo} dentro do conteúdo`).toBeLessThanOrEqual(cartoes[0].caixa.x + m + 1)
+        if (i > 0) {
+          const antes = cartoes[i - 1].caixa
+          expect(c.caixa.y > antes.y + antes.height - 1 || c.caixa.x >= antes.x + antes.width - 1, `${rotulo}: ${c.rotulo} depois de ${cartoes[i - 1].rotulo}`).toBe(true)
+        }
+        comCaixa(c, `${rotulo}, ${c.rotulo}`)
       }
+      if (largura === 1440) for (const c of cartoes) perto(c.caixa.y, cartoes[0].caixa.y, `${rotulo}: ${c.rotulo} na mesma fileira`)
     }
-    expect(Math.min(...r.linhas.map((l) => l.linha.y)), `${rotulo}: lista abaixo da faixa`).toBeGreaterThanOrEqual(r.faixaAte - 1)
-  }
 })
 
-test('gráficos sem cartão com o título', async ({ page }) => {
-  for (const largura of [390, 1440]) {
-    await em(page, largura, '/univag/indicadores', esperaIndicadores, { rotas: comPrincipal })
-    const graficos = page.locator('section:has(h2) table')
-    await expect(graficos, `${largura}: 2 rankings`).toHaveCount(2)
-    const barras = page.locator('section:has(h2) td [data-barra]')
-    await expect(barras).toHaveCount(2)
-    await expect.poll(async () => (await Promise.all([0, 1].map((i) => barras.nth(i).boundingBox()))).every((b) => b && b.height > 0), `${largura}: barras desenhadas`).toBe(true)
-    for (const [i, titulo] of ['Categorias por conversas', 'Categorias por chamados'].entries()) {
-      const [c, h] = [await caixa(graficos.nth(i)), await caixa(page.getByRole('heading', { name: titulo }))]
-      expect(h.y + h.height, `${largura}: ${titulo} acima do ranking`).toBeLessThanOrEqual(c.y + 1)
-      expect(h.x < c.x + c.width && h.x + h.width > c.x, `${largura}: ${titulo} sobre o ranking`).toBe(true)
-      const cadeia = (await page.evaluate(`(() => { ${noMain} return cadeia(document.querySelectorAll('section:has(h2) table')[${i}]) })()`)) as Cadeia[]
-      semCaixa(cadeia, `${largura}: ${titulo}`)
+test('rankings em cartão com o título acima da tabela', async ({ page }) => {
+  for (const largura of [390, 1440])
+    for (const [aba, titulo] of [['visao-geral', 'Categorias com mais chamados'], ['assistente', 'Categorias por conversas']] as const) {
+      await em(page, largura, `/univag/indicadores?aba=${aba}`, (p) => p.getByRole('region', { name: titulo }).waitFor(), { rotas: comPrincipal })
+      const regiao = page.getByRole('region', { name: titulo })
+      const rotulo = `${largura}: ${titulo}`
+      await expect(regiao.getByRole('table'), `${rotulo}: 1 ranking`).toHaveCount(1)
+      const barras = regiao.locator('td [data-barra]')
+      await expect(barras).toHaveCount(1)
+      await expect.poll(async () => ((await barras.first().boundingBox())?.height ?? 0) > 0, `${rotulo}: barra desenhada`).toBe(true)
+      const [r, c, h] = [await caixa(regiao), await caixa(regiao.getByRole('table')), await caixa(regiao.getByRole('heading', { name: titulo }))]
+      expect(h.y + h.height, `${rotulo}: título acima do ranking`).toBeLessThanOrEqual(c.y + 1)
+      expect(h.x < c.x + c.width && h.x + h.width > c.x, `${rotulo}: título sobre o ranking`).toBe(true)
+      expect(c.x >= r.x - 1 && c.x + c.width <= r.x + r.width + 1, `${rotulo}: ranking dentro do cartão`).toBe(true)
+      const caixaDoCartao = await regiao.evaluate((e) => {
+        const s = getComputedStyle(e)
+        return { card: e.matches('[data-slot=card]'), bordas: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat), opaco: s.backgroundColor !== 'rgba(0, 0, 0, 0)' }
+      })
+      expect(caixaDoCartao.card, `${rotulo}: é um cartão`).toBe(true)
+      expect(caixaDoCartao.bordas.every((b) => b > 0), `${rotulo}: borda nos 4 lados`).toBe(true)
+      expect(caixaDoCartao.opaco, `${rotulo}: fundo`).toBe(true)
+      if (aba === 'visao-geral') {
+        const { cartoes } = await cartoesDe(page, NumerosChave)
+        expect(r.y, `${rotulo}: abaixo dos números-chave`).toBeGreaterThanOrEqual(Math.max(...cartoes.map((n) => n.caixa.y + n.caixa.height)) - 1)
+      }
     }
-    const r = await listaDe(page)
-    expect((await caixa(graficos.first())).y, `${largura}: rankings abaixo da lista`).toBeGreaterThanOrEqual(Math.max(...r.linhas.map((l) => l.linha.y + l.linha.height)) - 1)
-  }
 })
 
 
@@ -1197,7 +1188,7 @@ test('nome do assistente entre a frase e a solicitação', async ({ page }) => {
 })
 
 test('variação abaixo do número a 360', async ({ page }) => {
-  for (const [anterior, texto] of [[0.67, '▲ 4,2 pts'], [0.712, '= sem variação']] as const) {
+  for (const [anterior, texto] of [[0.67, '▲ 4,2 pts'], [0.712, 'sem variação']] as const) {
     await em(page, 360, '/univag/indicadores', esperaIndicadores, {
       rotas: async (p) => {
         await p.clock.setFixedTime(new Date('2026-11-05T13:00:00Z'))

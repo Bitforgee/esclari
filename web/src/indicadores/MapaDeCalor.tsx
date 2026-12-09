@@ -56,7 +56,7 @@ export function MapaDeCalor({ detalhe, className }: { detalhe: Detalhe; classNam
       foco={{ ...foco, onPointerDown: undefined, onPointerMove: undefined }}
       leitura={ativo === null ? '' : `${nome(ativo)}: ${plural(plano[ativo], 'chamado', 'chamados')}`}>
       <div className="flex flex-col gap-1">
-        <div className="grid grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] items-center gap-0.5 text-[11px] leading-3 text-muted-foreground">
+        <div className="grid grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] items-center gap-0.5 text-xs leading-3 text-muted-foreground">
           <span />
           {Array.from({ length: Blocos }, (_, b) => (
             <span key={b}>{Marcas.includes(b) ? `${b * 2}h` : ''}</span>

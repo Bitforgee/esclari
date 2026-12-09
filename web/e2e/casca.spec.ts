@@ -38,6 +38,12 @@ const Telas = [
 const esperaAssistente = (p: Page) => p.getByLabel('Mensagem').waitFor()
 const esperaIndicadores = (p: Page) => p.getByText('Indicador principal').waitFor()
 const esperaFila = (p: Page) => p.getByText('ESC-000123').waitFor()
+const Rankings = [
+  ['visao-geral', 'Categorias com mais chamados'],
+  ['assistente', 'Categorias por conversas'],
+] as const
+const abrirRanking = (page: Page, largura: number, [aba, titulo]: (typeof Rankings)[number], opcoes?: Opcoes) =>
+  abrir(page, largura, `/univag/indicadores?aba=${aba}`, (p) => p.getByRole('region', { name: titulo }).waitFor(), opcoes)
 
 const lerFoco = (page: Page) =>
   page.evaluate(() => {
@@ -592,15 +598,17 @@ test('barras do ranking na cor calma e sem Recharts', async ({ page }) => {
   let medidas = 0
   for (const tema of Temas)
     for (const marca of DuasMarcas)
-      for (const largura of [390, 1440]) {
-        await abrir(page, largura, '/univag/indicadores', esperaIndicadores, { marca, tema, papeis: ['ADMINISTRADOR'] })
-        const rotulo = `${tema} ${marca} a ${largura}`
+      for (const largura of [390, 1440])
+        for (const destino of Rankings) {
+        await abrirRanking(page, largura, destino, { marca, tema, papeis: ['ADMINISTRADOR'] })
+        const regiao = page.getByRole('region', { name: destino[1] })
+        const rotulo = `${tema} ${marca} a ${largura}, ${destino[1]}`
         const [calma, acao] = [await referencia(page, '--grafico-1'), await referencia(page, '--primary')]
-        const linhas = await page.locator('section:has(h2) tbody tr').count()
-        const barras = page.locator('section:has(h2) td [data-barra]')
-        expect(linhas, `${rotulo}: linhas dos rankings`).toBe(2)
+        const linhas = await regiao.locator('tbody tr').count()
+        const barras = regiao.locator('td [data-barra]')
+        expect(linhas, `${rotulo}: linhas do ranking`).toBe(1)
         await expect(barras, `${rotulo}: uma barra por linha`).toHaveCount(linhas)
-        for (const i of [0, 1]) {
+        for (const i of [0]) {
           const m = await barras.nth(i).evaluate((e) => {
             const s = getComputedStyle(e)
             const total = e.closest('tr')!.querySelector('td:last-child')!
@@ -620,11 +628,11 @@ test('barras do ranking na cor calma e sem Recharts', async ({ page }) => {
           expect(m.totalAEsquerda, `${rotulo}: total à direita`).toBeGreaterThanOrEqual(m.categoriaADireita - 1)
         }
         await expect(page.locator('svg.recharts-surface'), `${rotulo}: sem Recharts`).toHaveCount(0)
-        await expect(page.getByRole('button', { name: 'Ver tabela' }), `${rotulo}: sem Ver tabela`).toHaveCount(0)
+        await expect(regiao.getByRole('button', { name: /Ver (como )?tabela/ }), `${rotulo}: sem Ver como tabela`).toHaveCount(0)
         expect(await achaQuandoExiste(page.locator('main, body').first(), 'svg.recharts-surface', 'svg'), 'controle: o seletor acha o gráfico').toBe(1)
         medidas++
       }
-  expect(medidas).toBe(12)
+  expect(medidas).toBe(24)
 })
 
 test('categoria longa inteira nas 5 larguras', async ({ page }) => {
@@ -642,20 +650,20 @@ test('categoria longa inteira nas 5 larguras', async ({ page }) => {
     principaisCategorias: { porConversas: ranking, porChamados: ranking }, indicadorPrincipal: 0.7123,
   }
   let medidas = 0
-  for (const largura of [360, 390, 768, 1024, 1440]) {
-    await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
+  for (const largura of [360, 390, 768, 1024, 1440])
+    for (const destino of Rankings) {
+    await abrirRanking(page, largura, destino, {
       papeis: ['ADMINISTRADOR'],
       rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
-    const celulas = page.locator('section:has(h2) tbody td:first-child')
-    await expect(celulas, `${largura}: células de categoria`).toHaveCount(4)
-    const caixas = page.locator('section:has(h2) [data-slot=table-container]')
-    await expect(caixas, `${largura}: caixas das tabelas do ranking`).toHaveCount(2)
+    const regiao = page.getByRole('region', { name: destino[1] })
+    const celulas = regiao.locator('tbody td:first-child')
+    await expect(celulas, `${largura}: ${destino[1]}: células de categoria`).toHaveCount(2)
+    const caixas = regiao.locator('[data-slot=table-container]')
+    await expect(caixas, `${largura}: ${destino[1]}: caixa da tabela do ranking`).toHaveCount(1)
+    const c = await caixas.first().evaluate((e) => ({ largura: e.scrollWidth, visivel: e.clientWidth }))
+    expect(c.largura, `${largura}: ${destino[1]}: a caixa da tabela não rola`).toBeLessThanOrEqual(c.visivel)
     for (let i = 0; i < 2; i++) {
-      const c = await caixas.nth(i).evaluate((e) => ({ largura: e.scrollWidth, visivel: e.clientWidth }))
-      expect(c.largura, `${largura}: a caixa da tabela ${i} não rola`).toBeLessThanOrEqual(c.visivel)
-    }
-    for (let i = 0; i < 4; i++) {
       const m = await celulas.nth(i).evaluate((e) => {
         const linha = e.closest('tr')!
         return { dentro: e.scrollWidth <= e.clientWidth, linhaDentro: linha.scrollWidth <= linha.clientWidth, reticencias: getComputedStyle(e).textOverflow === 'ellipsis', texto: e.textContent }
@@ -686,14 +694,16 @@ test('total do ranking em uma linha', async ({ page }) => {
     principaisCategorias: { porConversas: ranking, porChamados: ranking }, indicadorPrincipal: 0.7123,
   }
   let medidas = 0
-  for (const largura of [360, 390, 768, 1024, 1440]) {
-    await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
+  for (const largura of [360, 390, 768, 1024, 1440])
+    for (const destino of Rankings) {
+    await abrirRanking(page, largura, destino, {
       papeis: ['ADMINISTRADOR'],
       rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
-    const totais = page.locator('section:has(h2) tbody td:last-child')
-    await expect(totais, `${largura}: totais`).toHaveCount(8)
-    for (let i = 0; i < 8; i++) {
+    const regiao = page.getByRole('region', { name: destino[1] })
+    const totais = regiao.locator('tbody td:last-child')
+    await expect(totais, `${largura}: ${destino[1]}: totais`).toHaveCount(4)
+    for (let i = 0; i < 4; i++) {
       const m = await totais.nth(i).evaluate((e) => {
         const r = document.createRange()
         r.selectNodeContents(e)
@@ -702,8 +712,8 @@ test('total do ranking em uma linha', async ({ page }) => {
       expect(m.altura, `${largura}: total ${m.texto} em 1 linha`).toBeLessThanOrEqual(m.linha + 1)
       medidas++
     }
-    const categorias = page.locator('section:has(h2) tbody td:first-child')
-    await expect(categorias).toHaveCount(8)
+    const categorias = regiao.locator('tbody td:first-child')
+    await expect(categorias).toHaveCount(4)
     const inteira = await categorias.first().evaluate((e) => e.scrollWidth <= e.clientWidth && e.textContent!.includes('escolares!'))
     expect(inteira, `${largura}: categoria inteira`).toBe(true)
   }
@@ -898,13 +908,14 @@ test('barra do ranking embaixo do rótulo no estreito', async ({ page }) => {
     principaisCategorias: { porConversas: ranking, porChamados: ranking }, indicadorPrincipal: 0.7123,
   }
   let medidas = 0
-  for (const largura of [360, 390]) {
-    await abrir(page, largura, '/univag/indicadores', esperaIndicadores, {
+  for (const largura of [360, 390])
+    for (const destino of Rankings) {
+    await abrirRanking(page, largura, destino, {
       papeis: ['ADMINISTRADOR'],
       rotas: (p) => p.route(/\/api\/indicadores(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados) })),
     })
-    const barras = page.locator('section:has(h2) td [data-barra]')
-    await expect(barras, `${largura}: 1 barra por linha`).toHaveCount(4)
+    const barras = page.getByRole('region', { name: destino[1] }).locator('td [data-barra]')
+    await expect(barras, `${largura}: ${destino[1]}: 1 barra por linha`).toHaveCount(2)
     const m = await barras.evaluateAll((bs) =>
       bs.map((b) => {
         const g = document.createRange()

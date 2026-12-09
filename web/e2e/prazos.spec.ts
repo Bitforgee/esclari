@@ -55,17 +55,35 @@ for (const [largura, altura] of [[360, 780], [844, 390]] as const) {
     await semRolagemHorizontal(page, largura)
   })
 
-  test(`${largura}x${altura} seção de prazos no painel`, async ({ page }) => {
+  test(`${largura}x${altura} prazos na Visão geral do painel`, async ({ page }) => {
     await abrir(page, largura, altura, ['ADMINISTRADOR'], '/univag/indicadores')
-    const secao = page.getByRole('region', { name: 'A equipe responde a tempo?' })
-    await secao.scrollIntoViewIfNeeded()
-    await expect(secao.getByText('Em atraso agora: 3')).toBeVisible()
-    await inteiro(page, 'Meta: primeira resposta em 24 h; resolução em 120 h', largura)
+    const atraso = page.locator('main dt', { hasText: /^Em atraso agora$/ }).locator('xpath=ancestor::*[@data-slot="card"][1]')
+    await atraso.scrollIntoViewIfNeeded()
+    await expect(atraso.getByText('3', { exact: true })).toBeVisible()
     await inteiro(page, 'O mais antigo está atrasado há 5 dias', largura)
+    const prazos = page.getByRole('region', { name: 'Prazos da equipe' })
+    await prazos.scrollIntoViewIfNeeded()
+    await inteiro(page, '82,3 % dentro da meta', largura)
+    await inteiro(page, 'meta 24 h', largura)
+    await inteiro(page, 'meta 120 h', largura)
     await semRolagemHorizontal(page, largura)
-    for (const alvo of [secao.getByRole('link', { name: 'Ver chamados em atraso' }), secao.getByRole('button', { name: 'Ver como tabela: Dentro da meta, por período' })]) {
+    for (const alvo of [atraso.getByRole('link', { name: 'Ver chamados em atraso' }), prazos.getByRole('button', { name: 'Ver como tabela' })]) {
       await alvo.scrollIntoViewIfNeeded()
       expect((await alvo.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
+  })
+
+  test(`${largura}x${altura} prazos na aba Equipe do painel`, async ({ page }) => {
+    await abrir(page, largura, altura, ['ADMINISTRADOR'], '/univag/indicadores?aba=equipe')
+    const secao = page.getByRole('region', { name: 'Dentro da meta, por período' })
+    await secao.scrollIntoViewIfNeeded()
+    await expect(secao.getByText('Primeira resposta', { exact: true })).toBeVisible()
+    await expect(secao.getByText('Resolução', { exact: true })).toBeVisible()
+    await semRolagemHorizontal(page, largura)
+    const botao = secao.getByRole('button', { name: 'Ver como tabela' })
+    expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await botao.click()
+    await expect(secao.getByRole('table', { name: 'Dentro da meta, por período' })).toBeVisible()
+    await semRolagemHorizontal(page, largura)
   })
 }
