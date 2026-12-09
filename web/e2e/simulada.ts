@@ -324,8 +324,7 @@ export const Telas: [string, string, (p: Page) => Promise<void>][] = [
     'Raiz',
     '/',
     async (p) => {
-      await p.getByRole('button', { name: 'Entrar' }).waitFor()
-      await p.evaluate(() => localStorage.removeItem('esclari-instituicao'))
+      await p.addInitScript(() => localStorage.removeItem('esclari-instituicao'))
       await p.goto('/')
       await p.getByLabel('Sua instituição').waitFor()
     },
