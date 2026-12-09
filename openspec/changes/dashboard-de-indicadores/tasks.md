@@ -54,7 +54,7 @@ Antes de tudo: `docker compose up -d postgres mailpit minio`. Para os e2e: `dock
 
 ## 6. Navegador
 
-- [ ] 6.1 Com a API simulada e a barra lateral aberta:
+- [x] 6.1 Com a API simulada e a barra lateral aberta:
   - em 1440×900, os cinco números-chave e os seis gráficos ficam inteiros na janela e a página não rola;
   - em 1280×800, os números-chave e a primeira fileira ficam inteiros;
   - sem dados de conversas, a grade não tem coluna vazia em nenhuma fileira.
@@ -62,13 +62,13 @@ Antes de tudo: `docker compose up -d postgres mailpit minio`. Para os e2e: `dock
   A simulação usa o pior caso do protótipo: cinco categorias, as duas linhas de prazo, chamados em atraso e desfechos com conversas sem desfecho. Se não couber, pare e pergunte; não afrouxe o critério.
 
   Prova: `web/e2e/dashboard.spec.ts` novo; `cd web && npx playwright test dashboard` sai 0.
-- [ ] 6.2 Em 360×780 e 844×390, nas quatro abas: sem rolagem horizontal, sem texto cortado, gráficos de linhas e colunas com 160 px ou mais, e botões, links e listas com 44 px ou mais. Em 360×780, a lista "Seção" troca de aba. Prova: mesmo comando da 6.1.
-- [ ] 6.3 Os e2e antigos de Indicadores passam a afirmar o comportamento novo, sem teste apagado sem substituto. Nenhum teste que passava em `base.md` falha. Prova: o comando da 1.2, com as falhas comparadas a `base.md`.
+- [x] 6.2 Em 360×780 e 844×390, nas quatro abas: sem rolagem horizontal, sem texto cortado, gráficos de linhas e colunas com 160 px ou mais, e botões, links e listas com 44 px ou mais. Em 360×780, a lista "Seção" troca de aba. Prova: mesmo comando da 6.1.
+- [x] 6.3 Os e2e antigos de Indicadores passam a afirmar o comportamento novo, sem teste apagado sem substituto. Nenhum teste que passava em `base.md` falha. Prova: o comando da 1.2, com as falhas comparadas a `base.md`.
 - [ ] 6.4 Conferência com o MCP `playwright` contra a API local, com dados fictícios: login de gestor abre Indicadores; as quatro abas em 1440×900 nos temas Claro, Escuro e Preto, e em 360×780 no Claro; filtro por setor; mouse sobre linhas e mapa de calor. Prova: capturas citadas em `verification.md`, sem erro no console.
 
 ## 7. Integração
 
-- [ ] 7.1 Tudo junto: `dotnet build Esclari.slnx -v q -nologo`, `dotnet test Esclari.Api.Tests --no-build -v q --nologo`, `cd web && npx tsc --noEmit`, `npm --prefix web test` e `npm --prefix web run build` saem 0, sem teste pulado novo.
+- [x] 7.1 Tudo junto: `dotnet build Esclari.slnx -v q -nologo`, `dotnet test Esclari.Api.Tests --no-build -v q --nologo`, `cd web && npx tsc --noEmit`, `npm --prefix web test` e `npm --prefix web run build` saem 0, sem teste pulado novo.
 
 ## Workflow follow-up
 
