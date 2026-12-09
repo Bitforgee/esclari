@@ -36,3 +36,7 @@ Dos 13 que falhavam de forma estável na base:
 - continuam falhando, sem relação com Indicadores: `anexos` ×2, `identidade` Planilha, `ux:975`, `ux:1067`, `ux:1202`.
 
 Nenhum teste que passava na base falha agora.
+
+## Rodada final (commit `f4ae30f`, container reconstruído)
+
+Mesmo comando, 4 workers: `381 passed`, `6 failed` em 1,6 min. As 6 são exatamente as estáveis da base: `anexos:64`, `anexos:128`, `identidade:965`, `ux:975`, `ux:1067`, `ux:1202`. Nenhuma instável (`arranjo:990` passou). Entrou `dashboard.spec` › "o mouse no centro de cada ponto das duas séries lê o próprio dia" (a falha D1 da verificação), que fica vermelho sem a correção (`01/11` lido como `02/11`).
