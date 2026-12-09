@@ -149,7 +149,7 @@ public class IndicadoresDetalheTests(EsclariFactory f) : IClassFixture<EsclariFa
         Assert.Equal(HttpStatusCode.Unauthorized, (await f.Cliente().GetAsync(rota)).StatusCode);
 
         var j = await Pedir(m.Admin, "/detalhe");
-        Assert.Equal(["granularidade", "pontos", "desfechos", "chamadosPorEstado", "maisAntigoDias", "tempos", "prazos"], j.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["granularidade", "pontos", "desfechos", "chamadosPorEstado", "maisAntigoDias", "tempos", "prazos", "porIdade", "porDiaEHora"], j.EnumerateObject().Select(p => p.Name));
         Assert.Equal(["inicio", "conversas", "chamadosAbertos", "chamadosResolvidos"], j.GetProperty("pontos")[0].EnumerateObject().Select(p => p.Name));
         Assert.Equal(["resolvidas", "transferidas", "abandonadas", "encerradas", "semDesfecho"], j.GetProperty("desfechos").EnumerateObject().Select(p => p.Name));
         Assert.Equal(["primeiraRespostaMedianaHoras", "primeiraRespostaP90Horas", "resolucaoMedianaHoras", "resolucaoP90Horas"], j.GetProperty("tempos").EnumerateObject().Select(p => p.Name));
@@ -199,6 +199,81 @@ public class IndicadoresDetalheTests(EsclariFactory f) : IClassFixture<EsclariFa
 
         Assert.Equal((3, 11), (todos.GetProperty("emAtrasoAgora").GetInt32(), todos.GetProperty("maisAntigoEmAtrasoDias").GetInt32()));
         Assert.Equal((2, 1), (doSetor.GetProperty("emAtrasoAgora").GetInt32(), doSetor.GetProperty("maisAntigoEmAtrasoDias").GetInt32()));
+    }
+
+    static int[] Faixas(JsonElement j) =>
+        new[] { "ate1Dia", "de2a3Dias", "de4a7Dias", "maisDe7Dias" }.Select(k => j.GetProperty("porIdade").GetProperty(k).GetInt32()).ToArray();
+
+    [Fact]
+    public async Task Por_idade_e_por_dia_e_hora_tem_o_formato_do_contrato()
+    {
+        var m = await Criar();
+        await Chamado(m, Base, Aberto, []);
+
+        var j = await Pedir(m.Admin, "/detalhe");
+
+        Assert.Equal(["ate1Dia", "de2a3Dias", "de4a7Dias", "maisDe7Dias"], j.GetProperty("porIdade").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["diaDaSemana", "hora", "chamados"], j.GetProperty("porDiaEHora")[0].EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Por_idade_respeita_o_setor_pedido_e_os_setores_do_atendente()
+    {
+        var m = await Criar();
+        await Chamado(m, Agora.AddHours(-30), Aberto, []);
+        await Chamado(m, Agora.AddHours(-100), EmAtendimento, []);
+        await Chamado(m, Agora.AddHours(-200), Aberto, [], setor: m.Triagem);
+
+        var todos = await Pedir(m.Admin, "/detalhe");
+        var financeiro = await Pedir(m.Admin, "/detalhe", $"{Periodo}&setorId={m.Financeiro.Id}");
+        var daTriagem = await Pedir((await f.Atendente(m.I, m.Triagem)).Cliente, "/detalhe");
+
+        Assert.Equal([1, 0, 1, 1], Faixas(todos));
+        Assert.Equal([1, 0, 1, 0], Faixas(financeiro));
+        Assert.Equal([0, 0, 0, 1], Faixas(daTriagem));
+    }
+
+    [Fact]
+    public async Task Por_idade_ignora_o_periodo_e_quem_nao_espera_a_equipe()
+    {
+        var m = await Criar();
+        await Chamado(m, Agora.AddHours(-30), Aberto, []);
+        await Chamado(m, Agora.AddHours(-30), AguardandoAluno, [(1, Aberto, AguardandoAluno)]);
+        await Chamado(m, Agora.AddHours(-30), Resolvido, [(1, Aberto, Resolvido)]);
+
+        var noutroPeriodo = await Pedir(m.Admin, "/detalhe", "de=2026-01-01&ate=2026-01-02");
+
+        Assert.Equal([1, 0, 0, 0], Faixas(noutroPeriodo));
+    }
+
+    [Fact]
+    public async Task Por_dia_e_hora_usa_o_fuso_e_so_traz_horas_com_chamados()
+    {
+        var m = await Criar();
+        await Chamado(m, Base, Aberto, []);
+        await Chamado(m, Base.AddMinutes(20), EmAtendimento, []);
+        await Chamado(m, new DateTime(2026, 11, 11, 3, 30, 0, DateTimeKind.Utc), Aberto, []);
+        await Chamado(m, Base.AddDays(-3), Aberto, []);
+
+        var j = await Pedir(m.Admin, "/detalhe", "de=2026-11-10&ate=2026-11-10");
+
+        Assert.Equal(
+            new[] { (2, 8, 2), (2, 23, 1) },
+            j.GetProperty("porDiaEHora").EnumerateArray().Select(x => (x.GetProperty("diaDaSemana").GetInt32(), x.GetProperty("hora").GetInt32(), x.GetProperty("chamados").GetInt32())));
+    }
+
+    [Fact]
+    public async Task Duplicado_fica_fora_de_por_idade_e_por_dia_e_hora()
+    {
+        var m = await Criar();
+        await Chamado(m, Agora.AddHours(-30), Aberto, []);
+        await Chamado(m, Agora.AddHours(-30), Aberto, [], motivo: "DUPLICADO");
+        await Chamado(m, Agora.AddHours(-30), Fechado, [], motivo: "DUPLICADO");
+
+        var j = await Pedir(m.Admin, "/detalhe", "de=2026-11-01&ate=2026-11-02");
+
+        Assert.Equal([1, 0, 0, 0], Faixas(j));
+        Assert.Equal(new[] { (7, 2, 1) }, j.GetProperty("porDiaEHora").EnumerateArray().Select(x => (x.GetProperty("diaDaSemana").GetInt32(), x.GetProperty("hora").GetInt32(), x.GetProperty("chamados").GetInt32())));
     }
 
     [Fact]

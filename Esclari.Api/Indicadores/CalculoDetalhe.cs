@@ -8,7 +8,7 @@ public record Ponto(DateOnly Inicio, int? Conversas, int ChamadosAbertos, int Ch
 public record DesfechosEmContagem(int Resolvidas, int Transferidas, int Abandonadas, int Encerradas, int SemDesfecho);
 public record Tempos(double? PrimeiraRespostaMedianaHoras, double? PrimeiraRespostaP90Horas, double? ResolucaoMedianaHoras, double? ResolucaoP90Horas);
 public record DoPrazo(int PrimeiraRespostaMetaHoras, int ResolucaoMetaHoras, double? PrimeiraRespostaNoPrazo, double? ResolucaoNoPrazo, int EmAtrasoAgora, int? MaisAntigoEmAtrasoDias);
-public record Detalhe(string Granularidade, List<Ponto> Pontos, DesfechosEmContagem? Desfechos, Dictionary<string, int> ChamadosPorEstado, int? MaisAntigoDias, Tempos Tempos, DoPrazo Prazos);
+public record Detalhe(string Granularidade, List<Ponto> Pontos, DesfechosEmContagem? Desfechos, Dictionary<string, int> ChamadosPorEstado, int? MaisAntigoDias, Tempos Tempos, DoPrazo Prazos, FilaPorIdade PorIdade, List<ChamadoNaHora> PorDiaEHora);
 
 public static class CalculoDetalhe
 {
@@ -24,7 +24,8 @@ public static class CalculoDetalhe
         var porSemana = ate.DayNumber - de.DayNumber + 1 > LimiteDeDiasPorDia;
         return new Detalhe(porSemana ? "semana" : "dia", Serie(m, (de, ate), (inicio, fim), fuso, porSemana), ContarDesfechos(m.Conversas),
             PorEstado(m.Chamados), MaisAntigo(m.Chamados, agora), CalcularTempos(m, criados, eventos),
-            CalcularPrazos(m, criados, eventos, (inicio, fim), prazos, agora));
+            CalcularPrazos(m, criados, eventos, (inicio, fim), prazos, agora),
+            DistribuicaoDosChamados.PorIdade(m.Chamados, agora), DistribuicaoDosChamados.PorDiaEHora(criados, fuso));
     }
 
     static DoPrazo CalcularPrazos(Massa m, List<ChamadoLido> criados, ILookup<long, EventoChamado> eventos, (DateTime Inicio, DateTime Fim) janela, Prazos prazos, DateTime agora)
