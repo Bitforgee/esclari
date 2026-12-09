@@ -7,6 +7,8 @@ Ambiente: Postgres, MinIO e Mailpit do compose; container em http://localhost:80
 
 ## Veredito (rodada 2, HEAD `108c989`)
 
+> **Atualização depois da rodada 2:** a 6.4 foi conferida pelo construtor com Claude in Chrome (AD-102), com a decisão do dono de usar o Chrome no lugar do MCP `playwright`. Resultado e capturas no fim deste arquivo, em "Tarefa 6.4". Esta conferência não é independente: se o dono quiser que o `spec-reviewer` a repita, as capturas e o roteiro estão lá.
+
 **Aprovado nas 23 tarefas verificáveis aqui; a 6.4 continua pendente.** A 5.1, que era FAIL na rodada 1, passou: o defeito D1 está corrigido e a prova agora tem a geometria real. Por regra do projeto, só se arquiva com todas as tarefas em PASS; a 6.4 exige o MCP `playwright`, que não existe nesta sessão. Quem tiver o MCP roda a conferência da 6.4; sem isso, só um AD de risco aceito do dono permite arquivar.
 
 | Pendência | Bloqueia? |
@@ -177,3 +179,23 @@ Prova da 7.1 no HEAD `f4d627a`, rodada pelo construtor:
 - `cd web && npx tsc --noEmit` → exit 0
 - `npm --prefix web test` → `161 files, 1546 tests passed`, exit 0
 - `npm --prefix web run build` → exit 0
+
+## Tarefa 6.4 (conferência com o Chrome, feita pelo construtor, AD-102)
+
+**Resultado: PASS.** Container local reconstruído no HEAD `f4ae30f` (`http://localhost:8080`), instituição `e2e`, gestor de teste de fixture (CPF fictício do `preparar-e2e.mjs`), dados do próprio compose (23 conversas, 35 chamados abertos, dezenas de setores de execuções anteriores do e2e). Chrome real, mouse real (CDP), tema trocado pelo botão "Tema" da barra lateral. O Chrome não deixa fixar a janela, então o app foi aberto dentro de um `iframe` de mesma origem com 1440×900 e 360×780 (as consultas de mídia e de contêiner respondem ao tamanho do quadro, e o `innerWidth` do quadro confirmou os dois).
+
+| Item da tarefa | Resultado | Evidência |
+|---|---|---|
+| Login de gestor abre Indicadores | PASS | Entrar com o CPF e a senha do gestor de teste cai em `/e2e/indicadores` (cabeçalho "Indicadores"). |
+| Quatro abas em 1440×900, Claro | PASS | `capturas/claro-1440-{visao-geral,assistente,equipe,conhecimento}.jpg`. Medido no DOM em cada aba: sem rolagem horizontal, `scrollHeight - clientHeight = 0`, nenhum container rolante, nenhum texto cortado; Visão geral com 11 cartões (5 números-chave e 6 gráficos). |
+| Quatro abas em 1440×900, Escuro | PASS | `capturas/escuro-1440-*.jpg`, mesmas medidas. |
+| Quatro abas em 1440×900, Preto | PASS | `capturas/preto-1440-*.jpg`, mesmas medidas (classe `dark black`). |
+| 360×780 no Claro | PASS | `capturas/claro-360-*.jpg`. Sem rolagem horizontal nas quatro abas; a lista "Seção" no lugar das abas; os gráficos de linhas e de colunas medem 200 e 196 px (≥ 160); nenhum botão, link ou campo de `main` com menos de 44 px de altura. |
+| Filtro por setor | PASS | `capturas/setor-visao-geral-1440.jpg`: escolhido o setor "Coordenação 1796527498409", Consultar com o mouse. A URL ganha `setor=56`; as 4 requisições (resumo, detalhe e os dois do período anterior) levam `setorId=56` e nenhuma sai sem; a Visão geral passa a 3 números-chave (sem Conversas nem Indicador principal) e 5 gráficos (sem Desfechos), sem coluna vazia; mostra 1 chamado aberto, 1 em atraso há 2 dias e a coluna "2 a 3 dias" = 1. `capturas/setor-assistente-aviso-1440.jpg`: clicando na aba Assistente com o setor ativo, aparece "As conversas com o assistente não têm setor. Escolha "Todos os setores" para ver esta seção." e a URL mantém o setor. |
+| Mouse sobre as linhas | PASS | `capturas/mouse-linhas-07-12.jpg`. Para cada um dos 9 pontos de "Chamados abertos e resolvidos por dia", o mouse no centro do ponto lê o próprio dia, de `01/12` a `09/12` (ex.: `07/12: 16 abertos, 0 resolvidos`). O `clientX` do ponteiro, medido por um `pointermove` instalado no quadro, bateu com o alvo em até 1 px. É a mesma geometria que a 5.1 reprovou na rodada 1 (D1). |
+| Mouse sobre o mapa de calor | PASS | `capturas/mouse-mapa-de-calor.jpg`. Cinco células (`segunda, 0h às 2h: 3 chamados`, `segunda, 22h às 24h`, `quinta, 10h às 12h`, `domingo, 0h às 2h`, `domingo, 22h às 24h`): a leitura bate com o dia e o bloco esperados e a leitura some ao tirar o mouse do cartão (`[]`). |
+| Sem erro no console | PASS | `read_console_messages` (só erros) depois de cada rodada de carga das quatro abas a 1440 e a 360, do filtro por setor e da troca de aba com o mouse: `No console errors or exceptions found`. A sonda `console.error` dentro do quadro apareceu na leitura, então o método enxerga o console do app. Na primeira leitura do console apareceram 3 exceções de `manifest.webmanifest:0:0` ("A listener indicated an asynchronous response ... message channel closed"), que são da extensão do Chrome e não do app. |
+
+Cuidados do método, para quem repetir: a leitura `aria-live` é atualizada depois do evento (o React agenda a renderização do `pointermove`), então ler o texto no mesmo instante do mouse devolve o ponto anterior; os números acima foram lidos 400 ms depois. As coordenadas dos cliques vêm de uma captura de 1568×756 a 0,8376 do tamanho da página; o quadro das capturas mudou uma vez no meio da conferência (de 1531×784 para 1568×756), e por isso a verificação do mouse foi refeita com o `clientX` real como prova. Estado do navegador do dono depois da conferência: tema de volta para "Sistema", sessão do gestor de teste `e2e` ainda aberta em `localhost:8080`, tutorial da barra marcado como visto.
+
+Achado fora do escopo da tarefa: com as muitas instituições de teste que o e2e real deixa no banco, a lista de setores do filtro tem dezenas de opções; é consequência do ambiente e não do dashboard.

@@ -64,7 +64,7 @@ Antes de tudo: `docker compose up -d postgres mailpit minio`. Para os e2e: `dock
   Prova: `web/e2e/dashboard.spec.ts` novo; `cd web && npx playwright test dashboard` sai 0.
 - [x] 6.2 Em 360×780 e 844×390, nas quatro abas: sem rolagem horizontal, sem texto cortado, gráficos de linhas e colunas com 160 px ou mais, e botões, links e listas com 44 px ou mais. Em 360×780, a lista "Seção" troca de aba. Prova: mesmo comando da 6.1.
 - [x] 6.3 Os e2e antigos de Indicadores passam a afirmar o comportamento novo, sem teste apagado sem substituto. Nenhum teste que passava em `base.md` falha. Prova: o comando da 1.2, com as falhas comparadas a `base.md`.
-- [ ] 6.4 Conferência com o MCP `playwright` contra a API local, com dados fictícios: login de gestor abre Indicadores; as quatro abas em 1440×900 nos temas Claro, Escuro e Preto, e em 360×780 no Claro; filtro por setor; mouse sobre linhas e mapa de calor. Prova: capturas citadas em `verification.md`, sem erro no console.
+- [x] 6.4 Conferência com o MCP `playwright` contra a API local, com dados fictícios: login de gestor abre Indicadores; as quatro abas em 1440×900 nos temas Claro, Escuro e Preto, e em 360×780 no Claro; filtro por setor; mouse sobre linhas e mapa de calor. Prova: capturas citadas em `verification.md`, sem erro no console.
 
 ## 7. Integração
 
