@@ -170,9 +170,9 @@ export function Indicadores() {
   return (
     <Tabs value={aba} onValueChange={escolherAba} className="gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <TabsList className="hidden @3xl/main:inline-flex">
+        <TabsList className="hidden @3xl/main:inline-flex pointer-coarse:h-auto">
           {abas.map(([chave, nome]) => (
-            <TabsTrigger key={chave} value={chave}>
+            <TabsTrigger key={chave} value={chave} className="pointer-coarse:min-h-11">
               {nome}
             </TabsTrigger>
           ))}
@@ -213,7 +213,7 @@ export function Indicadores() {
           {setores.length > 1 && (
             <div className="col-span-2 flex flex-col gap-2 @3xl/main:col-span-1">
               <Label htmlFor="setor">Setor</Label>
-              <NativeSelect id="setor" name="setor" className="w-full min-w-0" value={setor} onChange={(e) => setSetor(e.target.value)}>
+              <NativeSelect id="setor" name="setor" className="w-full min-w-0 @3xl/main:w-56" value={setor} onChange={(e) => setSetor(e.target.value)}>
                 <option value="">Todos os setores</option>
                 {setores.map((s) => (
                   <option key={s.id} value={String(s.id)}>

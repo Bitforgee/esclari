@@ -21,7 +21,7 @@ function EmAtraso({ d, setor }: { d: Detalhe; setor: number | null }) {
   return (
     <Medida rotulo="Em atraso agora" valor={numero(p.emAtrasoAgora)} alerta={<TriangleAlert aria-hidden="true" className="size-5 shrink-0 self-center text-destructive" />}
       nota={p.maisAntigoEmAtrasoDias === null ? undefined : `O mais antigo está atrasado há ${plural(p.maisAntigoEmAtrasoDias, 'dia', 'dias')}`}>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal py-1 text-start max-md:h-auto max-md:min-h-11 pointer-coarse:h-auto pointer-coarse:min-h-11">
         <Link to={`/${slug}/${lista}?atraso=true${setor === null ? '' : `&setor=${setor}`}`}>Ver chamados em atraso</Link>
       </Button>
     </Medida>
