@@ -7,7 +7,7 @@ Antes de tudo: `docker compose up -d postgres mailpit minio`. Para os e2e: `dock
 ## 1. Preparação
 
 - [x] 1.1 O AD-101 (ou o próximo número livre depois de `git pull`) está em `openspec/decisoes.md`, com a regra da tela de entrada, as quatro abas, os cartões, os campos novos da API e o que muda nos AD-037 e AD-060. Prova: `grep -c "dashboard-de-indicadores" openspec/decisoes.md` devolve 1 ou mais.
-- [ ] 1.2 `base.md`, nesta pasta, lista os testes e2e simulados que já falham na base, com o comando e a contagem. Entra a suíte inteira, porque a tela de entrada muda para todos os gestores. Prova: `cd web && npx playwright test $(ls e2e/*.spec.ts | grep -v -- -real)` rodado em `39b9d70`, com a saída final colada no arquivo.
+- [x] 1.2 `base.md`, nesta pasta, lista os testes e2e simulados que já falham na base, com o comando e a contagem. Entra a suíte inteira, porque a tela de entrada muda para todos os gestores. Prova: `cd web && npx playwright test $(ls e2e/*.spec.ts | grep -v -- -real)` rodado em `39b9d70`, com a saída final colada no arquivo.
 
 ## 2. API: detalhe
 
