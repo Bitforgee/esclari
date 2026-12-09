@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { abrir, api, chamado, comTexto, me, type Rota } from '../test/util'
 
 const Aviso =
-  'Sua dúvida vai primeiro para a liderança do seu semestre, formada por estudantes da sua turma. A liderança vê seu nome, curso, semestre e um resumo da dúvida. A conversa com o assistente e os anexos dela não são mostrados.'
+  'Sua dúvida vai primeiro para a liderança do seu semestre, formada por estudantes da sua turma. A liderança vê seu nome, curso, semestre, um resumo da dúvida e a conversa com o assistente. Os anexos da conversa não são mostrados.'
 
 const transferido: Rota = () => [201, { numero: 'ESC-000001', estado: 'ABERTO', setor: 'Líderes ADS' }]
 

@@ -46,7 +46,7 @@ public sealed record DetalheChamado(
         var lider = papel == PermissoesChamado.Lider;
         var vemDaEquipe = equipe || lider;
         var cabecalho = await LerCabecalho(db, c, lider, equipe);
-        var transcricao = lider ? [] : await LerTranscricao(db, c);
+        var transcricao = await LerTranscricao(db, c);
         var daEquipe = vemDaEquipe ? await Equipe(db, c, cabecalho, transcricao, equipe) : DaEquipe.Nada;
         var mensagens = await LerMensagens(db, c, vemDaEquipe);
 

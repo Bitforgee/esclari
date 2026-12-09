@@ -10,7 +10,7 @@ namespace Esclari.Api.Tests;
 public class LiderVisaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 {
     [Fact]
-    public async Task Detalhe_do_lider_sem_transcricao_nem_matricula()
+    public async Task Detalhe_do_lider_com_transcricao_sem_fontes_anexos_nem_matricula()
     {
         var t = await Turma.Criar(f);
         var numero = await t.NaLideranca();
@@ -21,8 +21,9 @@ public class LiderVisaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
 
         var d = await t.Detalhe(t.Lider.Cliente, numero);
 
-        Assert.Equal(JsonValueKind.Array, d.GetProperty("transcricao").ValueKind);
-        Assert.Equal(0, d.GetProperty("transcricao").GetArrayLength());
+        var transcricao = d.GetProperty("transcricao").EnumerateArray().ToList();
+        Assert.Equal([("ALUNO", "preciso de ajuda com a nota"), ("ASSISTENTE", "Pode detalhar?")], transcricao.Select(m => (m.GetProperty("autor").GetString()!, m.GetProperty("texto").GetString()!)));
+        Assert.All(transcricao, m => Assert.Equal(["autor", "criadaEm", "texto"], m.EnumerateObject().Select(p => p.Name).Order()));
         Assert.Equal(JsonValueKind.Null, d.GetProperty("matricula").GetProperty("numero").ValueKind);
         Assert.Equal(JsonValueKind.Null, d.GetProperty("categorias").ValueKind);
         Assert.Equal(JsonValueKind.Null, d.GetProperty("setores").ValueKind);
@@ -38,7 +39,6 @@ public class LiderVisaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var texto = d.GetRawText();
         var numeroDaMatricula = await f.Db(t.I.Id, db => db.Matriculas.Where(m => m.UsuarioId == t.Aluno.Usuario.Id).Select(m => m.Numero).SingleAsync());
         Assert.DoesNotContain(numeroDaMatricula, texto);
-        Assert.DoesNotContain("Pode detalhar?", texto);
 
         var aluno = await t.Detalhe(t.ClienteAluno, numero);
         Assert.Equal(1, aluno.GetProperty("transcricao").EnumerateArray().Count(m => m.GetProperty("texto").GetString() == "preciso de ajuda com a nota"));
@@ -88,7 +88,10 @@ public class LiderVisaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         var numero = (await (await t.ClienteAluno.PostAsJsonAsync($"/api/conversas/{conversa}/transferir", new { })).Json()).GetProperty("numero").GetString()!;
         var anexo = await f.Db(t.I.Id, db => db.AnexosConversa.Select(a => a.Id).SingleAsync());
 
-        Assert.Equal(HttpStatusCode.NotFound, (await t.Lider!.Cliente.GetAsync($"/api/conversas/anexos/{anexo}")).StatusCode);
+        var daConversa = (await t.Detalhe(t.Lider!.Cliente, numero)).GetProperty("transcricao");
+        Assert.Contains("segue o comprovante", daConversa.EnumerateArray().Select(m => m.GetProperty("texto").GetString()));
+        Assert.DoesNotContain("prova.pdf", daConversa.GetRawText());
+        Assert.Equal(HttpStatusCode.NotFound, (await t.Lider.Cliente.GetAsync($"/api/conversas/anexos/{anexo}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await t.ClienteAluno.GetAsync($"/api/conversas/anexos/{anexo}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await t.Lider.Cliente.PostAsJsonAsync($"/api/chamados/{numero}/subir", new { motivo = "É da coordenação" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await t.Coord.Cliente.GetAsync($"/api/conversas/anexos/{anexo}")).StatusCode);

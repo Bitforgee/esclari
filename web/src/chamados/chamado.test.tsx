@@ -288,16 +288,17 @@ describe('chamado', () => {
     await screen.findByText('Atendimento')
     expect(screen.queryByText(/^Etapa \d+ de \d+/)).not.toBeInTheDocument()
   })
-  it('detalhe do líder sem a conversa nem o número de matrícula', async () => {
+  it('detalhe do líder com a conversa e sem o número de matrícula', async () => {
     api({
       'GET /api/auth/me': () => [200, equipe],
       'GET /api/chamados/ESC-000001': () =>
-        [200, daEquipe({ transcricao: [], matricula: { numero: null, curso: 'ADS', semestre: 3 }, categorias: null, setores: null, acoes: ['responder', 'nota', 'assumir', 'resolver', 'subir'], fluxo: { versao: 1, caminho: { ordem: 1, total: 1 }, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE' } })],
+        [200, daEquipe({ matricula: { numero: null, curso: 'ADS', semestre: 3 }, categorias: null, setores: null, acoes: ['responder', 'nota', 'assumir', 'resolver', 'subir'], fluxo: { versao: 1, caminho: { ordem: 1, total: 1 }, etapa: 1, total: 2, destino: 'LIDERANCA_SEMESTRE' } })],
     })
     abrir('/univag/chamados/ESC-000001')
 
     expect(await screen.findByText('Ana · ADS · 3º semestre')).toBeInTheDocument()
-    expect(screen.queryByText('Conversa com o assistente')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Conversa com o assistente/ }))
+    expect(screen.getByText('O boleto fica no portal.')).toBeInTheDocument()
     expect(screen.queryByText(/matrícula/)).not.toBeInTheDocument()
     expect(screen.getByText('Resumo gerado por IA')).toBeInTheDocument()
     expect(screen.getByText('Caminho 1 de 1 · Etapa 1 de 2')).toBeInTheDocument()

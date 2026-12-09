@@ -36,7 +36,7 @@ const AvisoExterno =
 const AvisoResposta = 'Resposta gerada por IA com base nas orientações da instituição.'
 const LimiteDoAluno = 10
 const AvisoLideranca =
-  'Sua dúvida vai primeiro para a liderança do seu semestre, formada por estudantes da sua turma. A liderança vê seu nome, curso, semestre e um resumo da dúvida. A conversa com o assistente e os anexos dela não são mostrados.'
+  'Sua dúvida vai primeiro para a liderança do seu semestre, formada por estudantes da sua turma. A liderança vê seu nome, curso, semestre, um resumo da dúvida e a conversa com o assistente. Os anexos da conversa não são mostrados.'
 
 function situacao(mensagens: Mensagem[], explicar: boolean) {
   const ultima = mensagens.at(-1)

@@ -36,7 +36,7 @@ public class LiderDeSemestreTests(EsclariFactory f) : IClassFixture<EsclariFacto
         Assert.Equal([numero], (await fila.Json()).EnumerateArray().Select(x => x.GetProperty("numero").GetString()));
         Assert.Equal(HttpStatusCode.OK, detalhe.StatusCode);
         var corpo = await detalhe.Content.ReadAsStringAsync();
-        Assert.Equal(0, System.Text.Json.JsonDocument.Parse(corpo).RootElement.GetProperty("transcricao").GetArrayLength());
+        Assert.Equal(["preciso de ajuda com a nota", "Pode detalhar?"], System.Text.Json.JsonDocument.Parse(corpo).RootElement.GetProperty("transcricao").EnumerateArray().Select(m => m.GetProperty("texto").GetString()));
         var matricula = await f.Db(t.I.Id, db => db.Matriculas.Where(m => m.UsuarioId == t.Aluno.Usuario.Id).Select(m => m.Numero).SingleAsync());
         Assert.DoesNotContain(matricula, corpo);
         Assert.DoesNotContain("anexos", corpo);
