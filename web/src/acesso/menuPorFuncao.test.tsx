@@ -1,13 +1,14 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Me } from '../api'
 import { abrir, api, chamado, instituicao, me, rotasDaFila } from '../test/util'
 
 const celular = () =>
   vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media.startsWith('(max-width: 767px)'), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
 
-const comFuncoes = (permissoes: string[], tipo = 'Tipo de teste') => ({
-  'GET /api/auth/me': () => [200, me({ tipo: { id: 9, nome: tipo }, permissoes })] as [number, unknown],
+const comFuncoes = (permissoes: string[], tipo = 'Tipo de teste', sessao: Partial<Me> = {}) => ({
+  'GET /api/auth/me': () => [200, me({ tipo: { id: 9, nome: tipo }, permissoes, ...sessao })] as [number, unknown],
   'GET /api/instituicoes/univag': () => [200, instituicao()] as [number, unknown],
 })
 
@@ -65,7 +66,28 @@ describe('tela de entrada por função', () => {
     api({
       ...comFuncoes(permissoes),
       ...rotasDaFila([]),
-      'POST /api/auth/login': () => [200, { id: 1, nome: 'Ana', tipo: { id: 9, nome: 'Tipo de teste' }, permissoes, deveTrocarSenha: false, instituicao: { slug: 'univag', nome: 'Univag' } }],
+      'POST /api/auth/login': () => [200, { id: 1, nome: 'Ana', tipo: { id: 9, nome: 'Tipo de teste' }, permissoes, deveTrocarSenha: false, soLideranca: false, instituicao: { slug: 'univag', nome: 'Univag' } }],
+    })
+    abrir('/univag')
+    await entrar()
+    expect(await screen.findByRole('heading', { level: 1, name: tela })).toBeInTheDocument()
+  })
+
+  const Gestor = ['fila.atender', 'chamados.ver_todos', 'indicadores.ver', 'conhecimento.gerenciar', 'cadastros.gerenciar', 'usuarios.gerenciar', 'matriculas.importar', 'tipos.gerenciar', 'aparencia.gerenciar', 'integracoes.gerenciar', 'mcp.usar']
+
+  it.each<[string, string[], { soLideranca?: boolean; deveTrocarSenha?: boolean }, string]>([
+    ['as 11 funções do Gestor, com fila.atender', Gestor, {}, 'Indicadores'],
+    ['chamados.ver_todos, indicadores.ver, usuarios.gerenciar', ['chamados.ver_todos', 'indicadores.ver', 'usuarios.gerenciar'], {}, 'Indicadores'],
+    ['as mesmas, só liderança', ['chamados.ver_todos', 'indicadores.ver', 'usuarios.gerenciar'], { soLideranca: true }, 'Chamados'],
+    ['fila.atender, indicadores.ver, mcp.usar', ['fila.atender', 'indicadores.ver', 'mcp.usar'], {}, 'Fila'],
+    ['assistente.usar, chamados.ver_todos, indicadores.ver', ['assistente.usar', 'chamados.ver_todos', 'indicadores.ver'], {}, 'Assistente'],
+    ['chamados.ver_todos, usuarios.gerenciar', ['chamados.ver_todos', 'usuarios.gerenciar'], {}, 'Chamados'],
+    ['as 11 funções, com troca de senha obrigatória', Gestor, { deveTrocarSenha: true }, 'Trocar senha'],
+  ])('entrada de %s', async (_, permissoes, { soLideranca = false, deveTrocarSenha = false }, tela) => {
+    api({
+      ...comFuncoes(permissoes, 'Tipo de teste', { soLideranca, deveTrocarSenha }),
+      ...rotasDaFila([]),
+      'POST /api/auth/login': () => [200, { id: 1, nome: 'Ana', tipo: { id: 9, nome: 'Tipo de teste' }, permissoes, deveTrocarSenha, soLideranca, instituicao: { slug: 'univag', nome: 'Univag' } }],
     })
     abrir('/univag')
     await entrar()

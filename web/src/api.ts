@@ -34,6 +34,7 @@ export type Me = {
   permissoes: string[]
   deveTrocarSenha: boolean
   doisFatores?: boolean
+  soLideranca: boolean
   instituicao: Instituicao
   matriculas: Matricula[]
 }

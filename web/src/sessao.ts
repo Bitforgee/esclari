@@ -19,8 +19,12 @@ const Entrada: [string, string][] = [
   ['integracoes.gerenciar', 'integracoes'],
 ]
 
-export function telaInicial(u: { permissoes: string[]; deveTrocarSenha: boolean }): string {
+const FuncoesDoGestor = ['chamados.ver_todos', 'indicadores.ver']
+
+export function telaInicial(u: { permissoes: string[]; deveTrocarSenha: boolean; soLideranca: boolean }): string {
   if (u.deveTrocarSenha) return 'trocar-senha'
+  const ehGestor = FuncoesDoGestor.every((f) => u.permissoes.includes(f)) && !u.permissoes.includes('assistente.usar') && !u.soLideranca
+  if (ehGestor) return 'indicadores'
   return Entrada.find(([funcao]) => u.permissoes.includes(funcao))?.[1] ?? 'conta'
 }
 

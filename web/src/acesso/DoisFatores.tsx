@@ -14,7 +14,7 @@ import { useConsulta } from '../ui/use-mobile'
 
 export const EntradaExpirada = 'Sua entrada expirou. Entre de novo.'
 
-type Entrou = { permissoes: string[]; deveTrocarSenha: boolean }
+type Entrou = { permissoes: string[]; deveTrocarSenha: boolean; soLideranca: boolean }
 
 export function EtapaDoCodigo({ entrou, expirou, voltar }: { entrou: (u: Entrou) => void; expirou: () => void; voltar: () => void }) {
   const [codigo, setCodigo] = useState('')

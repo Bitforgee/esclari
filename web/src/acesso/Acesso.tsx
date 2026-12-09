@@ -267,6 +267,7 @@ export function Login() {
               etapa?: string
               permissoes: string[]
               deveTrocarSenha: boolean
+              soLideranca: boolean
             }>('/api/auth/login', {
               instituicao: slug,
               ...v,

@@ -87,11 +87,11 @@ describe('acesso', () => {
     for (const [papeis, tela] of [
       [['ALUNO'], 'Assistente'],
       [['ATENDENTE'], 'Fila'],
-      [['ADMINISTRADOR'], 'Chamados'],
+      [['ADMINISTRADOR'], 'Indicadores'],
     ] as const) {
       api({
         ...instituicao,
-        'POST /api/auth/login': () => [200, { id: 1, nome: 'Ana', tipo: me({ papeis: [...papeis] }).tipo, permissoes: me({ papeis: [...papeis] }).permissoes, deveTrocarSenha: false, instituicao: { slug: 'univag', nome: 'Univag' } }],
+        'POST /api/auth/login': () => [200, { id: 1, nome: 'Ana', tipo: me({ papeis: [...papeis] }).tipo, permissoes: me({ papeis: [...papeis] }).permissoes, deveTrocarSenha: false, soLideranca: false, instituicao: { slug: 'univag', nome: 'Univag' } }],
         'GET /api/auth/me': () => [200, me({ papeis: [...papeis] })],
       })
       const { unmount } = abrir('/univag')

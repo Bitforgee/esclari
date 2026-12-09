@@ -102,6 +102,7 @@ export function me({ papeis = ['ALUNO'], ...parcial }: Partial<Me> & { papeis?: 
     tipo: { id: 1, nome: NomeDoPapel.find(([p]) => papeis.includes(p))![1] },
     permissoes: [...new Set(papeis.flatMap((p) => FuncoesDoPapel[p]))].sort(),
     deveTrocarSenha: false,
+    soLideranca: false,
     instituicao: { slug: 'univag', nome: 'Univag', fuso: 'America/Cuiaba' },
     matriculas: [{ id: 1, numero: '2000567890', curso: 'ADS', semestre: 3, situacao: 'ATIVA' }],
     ...parcial,
