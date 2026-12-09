@@ -41,7 +41,7 @@ export function ConversasPorPeriodo({ pontos, granularidade }: { pontos: Ponto[]
     <Quadro titulo={titulo} resumo={resumo} destaque={picoTexto} foco={foco} tabela={tabela}
       leitura={ativo === null ? '' : `${rotulo(granularidade, pontos[ativo].inicio)}: ${plural(valores[ativo], 'conversa', 'conversas')}`}>
       <Eixo maximo={maximo} pontos={pontos}>
-        <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-24" aria-hidden="true">
+        <svg viewBox={`0 0 ${pontos.length} 100`} data-area="" preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-24" aria-hidden="true">
           {valores.map((v, i) => (
             <rect key={pontos[i].inicio} data-coluna x={i + 0.15} width={0.7} y={100 - (v / maximo) * 100} height={(v / maximo) * 100} fill="var(--grafico-1)"
               stroke={ativo === i ? 'var(--foreground)' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -78,7 +78,7 @@ export function ChamadosPorPeriodo({ pontos, granularidade, className }: { ponto
       leitura={ativo === null ? '' : `${rotulo(granularidade, pontos[ativo].inicio)}: ${plural(abertos[ativo], 'aberto', 'abertos')}, ${plural(resolvidos[ativo], 'resolvido', 'resolvidos')}`}>
       <div className="flex flex-col gap-1">
         <Eixo maximo={maximo} pontos={pontos}>
-          <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-24" aria-hidden="true">
+          <svg viewBox={`0 0 ${pontos.length} 100`} data-area="" preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-24" aria-hidden="true">
             <polyline data-linha="resolvidos" points={coordenadas(resolvidos, maximo)} fill="none" stroke="var(--grafico-1)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             <polyline data-linha="abertos" points={coordenadas(abertos, maximo)} fill="none" stroke="var(--grafico-2)" strokeWidth={2} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
           </svg>

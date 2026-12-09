@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { prepararIndicadores, semCarregar } from '../test/indicadores'
+import { prepararIndicadores, principalBase, semCarregar } from '../test/indicadores'
 import { abrir, detalheVazio } from '../test/util'
 
 const Detalhe = 'GET /api/indicadores/detalhe?de=2026-11-01&ate=2026-11-15'
@@ -78,6 +78,20 @@ describe('estados da tela', () => {
     expect(await screen.findByText('Sem atendimentos neste período.')).toBeInTheDocument()
     expect(screen.queryByText('Autoatendimento')).not.toBeInTheDocument()
     expect(screen.queryByText('Roteamento correto')).not.toBeInTheDocument()
+  })
+
+  it('na aba Assistente, com setor escolhido e sem atendimentos, vale o aviso do setor', async () => {
+    prepararIndicadores({}, {}, {
+      setores: [{ id: 1, nome: 'Triagem' }, { id: 2, nome: 'Financeiro' }],
+      rotas: {
+        'GET /api/indicadores?de=2026-11-01&ate=2026-11-15&setorId=2': () => [200, { ...principalBase, semDados: true }],
+        'GET /api/indicadores/detalhe?de=2026-11-01&ate=2026-11-15&setorId=2': () => [200, detalheVazio],
+      },
+    })
+    abrir('/univag/indicadores?aba=assistente&setor=2')
+
+    expect(await screen.findByText('As conversas com o assistente não têm setor. Escolha "Todos os setores" para ver esta seção.')).toBeInTheDocument()
+    expect(screen.queryByText('Sem atendimentos neste período.')).not.toBeInTheDocument()
   })
 
   it('erro em /api/indicadores mostra o aviso com Tentar de novo e nenhum cartão', async () => {

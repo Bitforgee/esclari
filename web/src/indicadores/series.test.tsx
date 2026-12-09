@@ -27,8 +27,11 @@ const cartao = async (nome: string, { extra = {}, busca = '', principal = {} }: 
   return { dentro, regiao: screen.getByRole('region', { name: nome }) }
 }
 const doAssistente = (nome: string, opcoes: Opcoes = {}) => cartao(nome, { ...opcoes, busca: '?aba=assistente' })
+const retangulo = (left: number, width: number) => ({ left, width, top: 0, right: left + width, bottom: 100, height: 100, x: left, y: 0, toJSON: () => ({}) })
 const caixa = (alvo: HTMLElement) => {
-  alvo.getBoundingClientRect = () => ({ left: 100, width: 300, top: 0, right: 400, bottom: 100, height: 100, x: 100, y: 0, toJSON: () => ({}) })
+  alvo.getBoundingClientRect = () => retangulo(70, 330)
+  const area = alvo.querySelector<SVGElement>('[data-area]')!
+  area.getBoundingClientRect = () => retangulo(100, 300)
 }
 const leituraDe = (regiao: HTMLElement) => regiao.querySelector<HTMLElement>('p[aria-live="polite"]')!
 
@@ -176,6 +179,19 @@ describe('séries', () => {
     expect(leitura.textContent).toBe('01/11: 1 aberto, 0 resolvidos')
     fireEvent.pointerLeave(grupo)
     expect(leitura).toBeEmptyDOMElement()
+  })
+
+  it('o mouse no centro de cada ponto lê o próprio ponto, mesmo com a coluna do eixo dentro do grupo', async () => {
+    const quinze: Ponto[] = Array.from({ length: 15 }, (_, i) => ({ inicio: `2026-11-${String(i + 1).padStart(2, '0')}`, conversas: 1, chamadosAbertos: i + 1, chamadosResolvidos: 0 }))
+    const { dentro, regiao } = await cartao(Abertos, { extra: { pontos: quinze } })
+    const grupo = dentro.getByRole('group', { name: /Chamados abertos e resolvidos por dia/ })
+    const leitura = leituraDe(regiao)
+    caixa(grupo)
+
+    for (const i of [0, 1, 6, 7, 14]) {
+      fireEvent.pointerMove(grupo, { clientX: 100 + (300 / 15) * (i + 0.5) })
+      expect(leitura.textContent, `ponto ${i}`).toMatch(new RegExp(`^${String(i + 1).padStart(2, '0')}/11:`))
+    }
   })
 
   it('mouse sobre a coluna lê as conversas do dia e a leitura some quando o ponteiro sai', async () => {

@@ -45,6 +45,15 @@ describe('números-chave da Visão geral', () => {
     expect(await within(medida('Chamados resolvidos')).findByText('Período anterior: 25')).toBeInTheDocument()
   })
 
+  it('conversas e chamados resolvidos têm nota mesmo quando o período anterior não tem dados', async () => {
+    prepararIndicadores({}, { conversas: 50, chamadosResolvidos: 20 })
+    abrir('/univag/indicadores')
+
+    await screen.findByText('Indicador principal', { selector: 'dt' })
+    expect(within(medida('Conversas')).getByText('Conversas com o assistente no período.')).toBeInTheDocument()
+    expect(within(medida('Chamados resolvidos')).getByText('Chamados resolvidos no período.')).toBeInTheDocument()
+  })
+
   it('chamados abertos agora soma os estados do detalhe', async () => {
     prepararIndicadores({ chamadosPorEstado: { ABERTO: 2, EM_ATENDIMENTO: 1, AGUARDANDO_ALUNO: 1, RESOLVIDO: 0 } })
     abrir('/univag/indicadores')

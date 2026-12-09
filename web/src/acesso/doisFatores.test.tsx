@@ -44,6 +44,22 @@ describe('login com verificação em 2 etapas', () => {
     await vi.waitFor(() => expect(chamadas.filter((c) => c.url === '/api/auth/codigo').map((c) => c.corpo)).toEqual([{ codigo: '123456' }]))
   })
 
+  it.each([
+    ['o gestor', false, 'Indicadores'],
+    ['o gestor que só lidera setores', true, 'Chamados'],
+  ])('depois do código, %s abre %s', async (_, soLideranca, tela) => {
+    const gestor = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
+    login({
+      'GET /api/auth/me': () => [200, gestor],
+      'POST /api/auth/codigo': () => [200, { permissoes: gestor.permissoes, deveTrocarSenha: false, soLideranca }],
+    })
+    const campo = await ateACaixaDoCodigo()
+
+    await userEvent.type(campo, '123456')
+
+    expect(await screen.findByRole('heading', { level: 1, name: tela })).toBeInTheDocument()
+  })
+
   it('código de recuperação troca o campo por um de texto', async () => {
     const chamadas = login({ 'POST /api/auth/codigo': () => [200, { permissoes: ['assistente.usar'], deveTrocarSenha: false }] })
     await ateACaixaDoCodigo()

@@ -95,6 +95,20 @@ test.describe('computador', () => {
     expect(foraDaJanela(medidas, 1280, 800), JSON.stringify(medidas)).toEqual([])
   })
 
+  test('1440×900: o mouse no centro de cada ponto das duas séries lê o próprio dia', async ({ page }) => {
+    await abrirPainel(page, 1440, 900)
+    for (const [aba, titulo] of [['visao-geral', 'Chamados abertos e resolvidos por dia'], ['assistente', 'Conversas por dia']] as const) {
+      if (aba !== 'visao-geral') await abrirPainel(page, 1440, 900, { aba })
+      const regiao = page.getByRole('region', { name: titulo })
+      const area = (await regiao.locator('[data-area]').boundingBox())!
+      const leitura = regiao.locator('p[aria-live="polite"]')
+      for (let i = 0; i < 15; i++) {
+        await page.mouse.move(area.x + (area.width * (i + 0.5)) / 15, area.y + area.height / 2)
+        await expect(leitura, `${titulo}: ponto ${i + 1}`).toHaveText(new RegExp(`^${String(i + 1).padStart(2, '0')}/11:`))
+      }
+    }
+  })
+
   test('1280×800: os seis gráficos aparecem na ordem da spec, em 3 colunas', async ({ page }) => {
     await abrirPainel(page, 1280, 800)
     const medidas = await medidasDosCartoes(page, Graficos.map((nome) => ({ nome, localizador: caixaDe(page, nome) })))

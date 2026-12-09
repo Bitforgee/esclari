@@ -42,7 +42,7 @@ export function Medida({ rotulo, valor, variacao, nota, grande, alerta, classNam
   return (
     <Card className={`min-w-0 gap-0.5 px-3 py-2 ${className}`}>
       <dt className="text-sm text-muted-foreground">{rotulo}</dt>
-      <dd className="m-0 flex flex-wrap items-baseline gap-x-3">
+      <dd className="m-0 flex flex-wrap items-baseline gap-x-4">
         {alerta}
         <span className={grande ? 'font-heading text-[40px] leading-tight font-semibold tabular-nums' : 'text-2xl font-semibold tracking-tight tabular-nums'}>{valor}</span>
         {variacao && <DeAnterior texto={variacao} />}

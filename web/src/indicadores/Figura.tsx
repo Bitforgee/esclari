@@ -34,7 +34,7 @@ export function useAtivo(quantos: number, inicial: number, mover?: (atual: numbe
   const ir = (i: number) => setAtivo(Math.min(quantos - 1, Math.max(0, i)))
   const proximo = mover ?? ((atual: number, tecla: string) => (tecla in SetasHorizontais ? atual + SetasHorizontais[tecla] : undefined))
   const lerPonteiro = (e: PointerEvent<HTMLElement>) => {
-    const caixa = e.currentTarget.getBoundingClientRect()
+    const caixa = (e.currentTarget.querySelector('[data-area]') ?? e.currentTarget).getBoundingClientRect()
     if (caixa.width > 0) ir(Math.floor(((e.clientX - caixa.left) / caixa.width) * quantos))
   }
   const foco = {

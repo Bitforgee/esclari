@@ -44,12 +44,12 @@ export function NumerosChave({ c, soAgora }: { c: Contexto; soAgora?: boolean })
         <>
           <Medida grande className="col-span-full @4xl/main:col-span-1" rotulo="Indicador principal" valor={pct(dados.indicadorPrincipal)} variacao={variacao}
             nota="Resolvidas sem reabertura, sobre as conversas com desfecho." />
-          <Medida rotulo="Conversas" valor={numero(dados.conversas ?? 0)} nota={diferenca(comDados?.conversas)} />
+          <Medida rotulo="Conversas" valor={numero(dados.conversas ?? 0)} nota={diferenca(comDados?.conversas) ?? 'Conversas com o assistente no período.'} />
         </>
       )}
       <DoDetalhe c={c}>{(d) => <Medida rotulo="Chamados abertos agora" valor={numero(totalAbertoAgora(d))} nota="Em todos os estados, menos fechado" />}</DoDetalhe>
       <DoDetalhe c={c}>{(d) => <EmAtraso d={d} setor={c.setor} />}</DoDetalhe>
-      {!soAgora && <Medida rotulo="Chamados resolvidos" valor={numero(dados.chamadosResolvidos)} nota={diferenca(comDados?.chamadosResolvidos)} />}
+      {!soAgora && <Medida rotulo="Chamados resolvidos" valor={numero(dados.chamadosResolvidos)} nota={diferenca(comDados?.chamadosResolvidos) ?? 'Chamados resolvidos no período.'} />}
     </dl>
   )
 }

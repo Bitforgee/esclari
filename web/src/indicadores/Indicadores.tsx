@@ -134,6 +134,7 @@ function EsqueletoDoPainel() {
 
 function Painel({ aba, c }: { aba: Aba; c: Contexto }) {
   if (aba === 'visao-geral') return <VisaoGeral c={c} />
+  if (aba === 'assistente' && c.setor !== null) return <AbaAssistente c={c} />
   if (c.dados.semDados) return <SemAtendimentos />
   return aba === 'assistente' ? <AbaAssistente c={c} /> : <AbaEquipe c={c} />
 }
