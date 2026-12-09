@@ -18,7 +18,7 @@ const Indicadores = [
   'Chamados abertos e resolvidos por dia', 'Ver como tabela', 'No período: 3 abertos e 1 resolvidos. Se a linha tracejada fica acima da contínua, a fila cresce.', 'Abertos · 2', 'Resolvidos · 1', '01/11', '02/11',
   'Desfechos das conversas', 'de 30 conversas com desfecho', ' · 1 ainda sem desfecho',
   `Resolvida pelo assistente · 20 · 66,7${NB}%`, `Transferida a um atendente · 5 · 16,7${NB}%`, `Abandonada · 3 · 10${NB}%`, `Encerrada pelo aluno · 2 · 6,7${NB}%`,
-  'Prazos da equipe', 'O traço marca a meta. A faixa clara vai até 9 em cada 10 chamados.', 'Primeira resposta', `80${NB}% dentro da meta`, `mediana 1,5${NB}h`, `9 em 10 em até 4${NB}h`, `meta 24${NB}h`,
+  'Prazos da equipe', 'O traço marca a meta. A faixa vai até 9 em 10.', 'Primeira resposta', `80${NB}% dentro da meta`, `mediana 1,5${NB}h`, `9 em 10 em até 4${NB}h`, `meta 24${NB}h`,
   'Resolução', `meta 120${NB}h`, '—',
   'Chamados esperando a equipe, por idade', 'O mais antigo espera há 9 dias', 'Sem contar os que aguardam o aluno.', 'até 1 dia', '2 a 3 dias', '4 a 7 dias', 'mais de 7 dias',
   'Chamados por dia e hora', 'Pico: segunda, 8h às 10h (12 chamados)', '0h', '6h', '12h', '18h', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom', 'menos', 'mais',

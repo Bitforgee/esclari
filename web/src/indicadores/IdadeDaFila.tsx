@@ -35,7 +35,7 @@ export function IdadeDaFila({ detalhe, className }: { detalhe: Detalhe; classNam
       <div className="grid grid-cols-4 gap-3">
         {Faixas.map(([rotulo], i) => (
           <div key={rotulo} className="flex flex-col items-center gap-1 text-xs">
-            <div className="flex h-40 w-full flex-col items-center justify-end gap-0.5 border-b @4xl/main:h-28">
+            <div className="flex h-40 w-full flex-col items-center justify-end gap-0.5 border-b @4xl/main:h-24">
               <span className="tabular-nums">{numero(valores[i])}</span>
               <i data-coluna="" className="block w-3/4 rounded-t-xs" style={{ height: `${(valores[i] / maior) * 75}%`, background: 'var(--grafico-1)', outline: ativo === i ? '2px solid var(--foreground)' : 'none' }} />
             </div>

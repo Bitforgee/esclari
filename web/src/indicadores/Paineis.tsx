@@ -57,7 +57,7 @@ export function VisaoGeral({ c }: { c: Contexto }) {
     <div className="flex flex-col gap-3">
       <NumerosChave c={c} />
       <ErroDoDetalhe c={c} />
-      <div className={`${Colunas} @4xl/main:grid-cols-3`}>
+      <div className={`${Colunas} @4xl/main:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]`}>
         <DoDetalhe c={c} esqueletos={sem ? 4 : 5}>
           {(d) => (
             <>

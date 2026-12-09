@@ -40,7 +40,7 @@ export const DeAnterior = ({ texto }: { texto: string }) => (
 
 export function Medida({ rotulo, valor, variacao, nota, grande, alerta, className = '', children }: { rotulo: string; valor: string; variacao?: string; nota?: string; grande?: boolean; alerta?: ReactNode; className?: string; children?: ReactNode }) {
   return (
-    <Card className={`min-w-0 gap-0.5 p-3 ${className}`}>
+    <Card className={`min-w-0 gap-0.5 px-3 py-2 ${className}`}>
       <dt className="text-sm text-muted-foreground">{rotulo}</dt>
       <dd className="m-0 flex flex-wrap items-baseline gap-x-3">
         {alerta}

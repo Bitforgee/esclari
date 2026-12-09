@@ -223,7 +223,7 @@ describe('séries', () => {
   it('os gráficos da Visão geral ficam em uma coluna no celular e em três a partir de um main de 896 px', async () => {
     const { regiao } = await cartao(Abertos)
 
-    expect(regiao.parentElement).toHaveClass('grid-cols-1', '@4xl/main:grid-cols-3')
+    expect(regiao.parentElement).toHaveClass('grid-cols-1', '@4xl/main:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]')
   })
 
   it('as medidas da Visão geral ficam em duas colunas e, a partir de um main de 896 px, numa fileira de cinco', async () => {

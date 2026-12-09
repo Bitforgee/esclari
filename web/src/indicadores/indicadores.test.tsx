@@ -197,7 +197,7 @@ describe('indicadores', () => {
 
       expect(titulosDosCartoes()).toEqual(seis.filter((t) => t !== 'Desfechos das conversas'))
       expect(screen.getByRole('region', { name: 'Chamados abertos e resolvidos por dia' })).toHaveClass('@3xl/main:col-span-2')
-      expect(screen.getByRole('region', { name: 'Categorias com mais chamados' }).parentElement).toHaveClass('grid-cols-1', '@4xl/main:grid-cols-3')
+      expect(screen.getByRole('region', { name: 'Categorias com mais chamados' }).parentElement).toHaveClass('grid-cols-1', '@4xl/main:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]')
     })
 
     it('Categorias com mais chamados usa porChamados', async () => {

@@ -32,7 +32,7 @@ function TabelaRanking({ linhas }: { linhas: Linha[] }) {
         {tabela.getHeaderGroups().map((grupo) => (
           <TableRow key={grupo.id}>
             {grupo.headers.map((h) => (
-              <TableHead key={h.id} className="last:text-end">
+              <TableHead key={h.id} className="h-8 last:text-end">
                 {flexRender(h.column.columnDef.header, h.getContext())}
               </TableHead>
             ))}
@@ -48,10 +48,10 @@ function TabelaRanking({ linhas }: { linhas: Linha[] }) {
         {tabela.getRowModel().rows.map((linha) => (
           <TableRow key={linha.id}>
             {linha.getVisibleCells().map((celula) => (
-              <TableCell key={celula.id} className="first:w-full first:whitespace-normal first:[overflow-wrap:anywhere] last:text-end last:tabular-nums">
+              <TableCell key={celula.id} className="py-1 first:w-full first:whitespace-normal first:[overflow-wrap:anywhere] last:text-end last:tabular-nums">
                 {flexRender(celula.column.columnDef.cell, celula.getContext())}
                 {celula.column.id === 'categoria' && (
-                  <div data-barra aria-hidden="true" className="mt-1 h-1.5 rounded-xs bg-grafico-1" style={{ width: maior > 0 ? `${(linha.original.total / maior) * 100}%` : '0%' }} />
+                  <div data-barra aria-hidden="true" className="mt-0.5 h-1 rounded-xs bg-grafico-1" style={{ width: maior > 0 ? `${(linha.original.total / maior) * 100}%` : '0%' }} />
                 )}
               </TableCell>
             ))}

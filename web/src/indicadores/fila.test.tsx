@@ -46,7 +46,7 @@ describe('fila e tempos', () => {
     const { dentro, regiao } = await prazos()
 
     expect(dentro.getAllByText('—')).toHaveLength(2)
-    expect(dentro.queryByText(/9 em 10/)).not.toBeInTheDocument()
+    expect(dentro.queryByText(/9 em 10 em até/)).not.toBeInTheDocument()
     expect(dentro.queryByText(/mediana/)).not.toBeInTheDocument()
     expect(medida(regiao, 'Primeira resposta').getByText(comTexto('meta 24 h'))).toBeInTheDocument()
     expect(medida(regiao, 'Resolução').getByText(comTexto('meta 120 h'))).toBeInTheDocument()

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 
 const TituloLongo = 'Boleto'.repeat(20)
 const EmailLongo = 'e'.repeat(46) + '@univag.edu.br'
@@ -86,6 +86,7 @@ export async function trocaObrigatoria(page: Page, papeis: string[]) {
         cpfMascarado: '***.456.789-**',
         ...comoUsuario(papeis),
         deveTrocarSenha: true,
+        soLideranca: false,
         instituicao: { slug: 'univag', nome: 'Centro Universitário de Várzea Grande', fuso: 'America/Cuiaba' },
         matriculas: [],
       }),
@@ -100,6 +101,105 @@ export const InstituicoesDaBusca = [
   { slug: 'ufmt', nome: 'Universidade Federal de Mato Grosso', nomeCurto: null },
   { slug: 'unirondon', nome: 'Centro Universitário Cândido Rondon', nomeCurto: 'Unirondon' },
 ]
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0')
+const hoje = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`
+}
+
+const PorIdadeDoPiorCaso = { ate1Dia: 41, de2a3Dias: 96, de4a7Dias: 62, maisDe7Dias: 22 }
+
+const PesoPorHora = [0, 0, 0, 0, 0, 0, 1, 1, 4, 3, 6, 5, 4, 3, 4, 4, 5, 5, 3, 2, 2, 1, 1, 0]
+const FatorPorDia = [1.2, 1, 0.9, 0.8, 0.7, 0.15, 0.05]
+const MapaDoPiorCaso = FatorPorDia.flatMap((fator, d) =>
+  PesoPorHora.flatMap((peso, hora) => (Math.round(peso * fator) > 0 ? [{ diaDaSemana: d + 1, hora, chamados: Math.round(peso * fator) }] : [])),
+)
+
+const CategoriasDoPiorCaso = [
+  { categoria: 'Financeiro > Boletos e mensalidades', total: 300 },
+  { categoria: 'Acadêmico > Notas e frequência', total: 214 },
+  { categoria: 'Acadêmico > Trancamento de matrícula', total: 122 },
+  { categoria: 'Secretaria > Declarações e históricos', total: 87 },
+  { categoria: 'Estágio > Termo de compromisso', total: 41 },
+]
+const CorrigidasDoPiorCaso = [
+  { categoria: 'Financeiro > Boletos e mensalidades', total: 18 },
+  { categoria: 'Acadêmico > Trancamento de matrícula', total: 11 },
+  { categoria: 'Secretaria > Declarações e históricos', total: 7 },
+  { categoria: 'Estágio > Termo de compromisso', total: 4 },
+  { categoria: 'Acadêmico > Notas e frequência', total: 2 },
+]
+
+const principalDoPiorCaso = {
+  semDados: false, alunosAtivos: 1234, conversas: 5678, taxaAutoatendimento: 0.6543, taxaEscalonamento: 0.2, taxaAbandono: 0.1457, taxaPerguntasSemArtigo: 0.12,
+  chamadosAbertos: 321, chamadosResolvidos: 1200, tempoPrimeiraRespostaHoras: 12.75, tempoResolucaoHoras: 123.25, roteamentoCorreto: 0.91, taxaReabertura: 0.05,
+  principaisCategorias: { porConversas: CategoriasDoPiorCaso, porChamados: CategoriasDoPiorCaso },
+  indicadorPrincipal: 0.7123,
+  classificacaoNaAbertura: {
+    mantida: 0.874,
+    porOrigem: [
+      { origem: 'IA', chamados: 520, mantida: 0.9 },
+      { origem: 'ALUNO', chamados: 310, mantida: 0.82 },
+      { origem: 'ARTIGO', chamados: 140, mantida: 0.95 },
+      { origem: 'PADRAO', chamados: 230, mantida: 0.78 },
+    ],
+    maisCorrigidas: CorrigidasDoPiorCaso,
+  },
+}
+
+const detalheDoPiorCaso = {
+  granularidade: 'dia',
+  pontos: Array.from({ length: 15 }, (_, i) => ({ inicio: `2026-11-${doisDigitos(i + 1)}`, conversas: 300 + ((i * 37) % 120), chamadosAbertos: 4 + ((i * 5) % 9), chamadosResolvidos: 3 + ((i * 7) % 9) })),
+  desfechos: { resolvidas: 3700, transferidas: 1200, abandonadas: 400, encerradas: 300, semDesfecho: 78 },
+  chamadosPorEstado: { ABERTO: 41, EM_ATENDIMENTO: 180, AGUARDANDO_ALUNO: 70, RESOLVIDO: 30 },
+  maisAntigoDias: 17,
+  tempos: { primeiraRespostaMedianaHoras: 3.5, primeiraRespostaP90Horas: 28.25, resolucaoMedianaHoras: 40.5, resolucaoP90Horas: 190.75 },
+  prazos: { primeiraRespostaMetaHoras: 24, resolucaoMetaHoras: 120, primeiraRespostaNoPrazo: 0.8234, resolucaoNoPrazo: 0.7412, emAtrasoAgora: 3, maisAntigoEmAtrasoDias: 5 },
+  porIdade: PorIdadeDoPiorCaso,
+  porDiaEHora: MapaDoPiorCaso,
+}
+
+export type DadosDeIndicadores = {
+  principal: object
+  principalAnterior: object
+  detalhe: object
+  detalheAnterior: object
+  validade: object
+  setores: { id: number; nome: string }[]
+}
+
+export const IndicadoresDePiorCaso: DadosDeIndicadores = {
+  principal: principalDoPiorCaso,
+  principalAnterior: { ...principalDoPiorCaso, conversas: 5102, chamadosResolvidos: 1134, indicadorPrincipal: 0.67, taxaAutoatendimento: 0.61, taxaEscalonamento: 0.24, taxaAbandono: 0.15, taxaPerguntasSemArtigo: 0.14, roteamentoCorreto: 0.89, taxaReabertura: 0.07 },
+  detalhe: detalheDoPiorCaso,
+  detalheAnterior: { ...detalheDoPiorCaso, prazos: { ...detalheDoPiorCaso.prazos, primeiraRespostaNoPrazo: 0.78, resolucaoNoPrazo: 0.7 } },
+  validade: { artigos: { vigentes: 120, venceEm30Dias: 14, vencidos: 3 }, documentos: { vigentes: 40, venceEm30Dias: 2, vencidos: 1 } },
+  setores: [
+    { id: 2, nome: 'Financeiro' },
+    { id: 1, nome: 'Triagem' },
+  ],
+}
+
+const semDadosDeConversas = { alunosAtivos: null, conversas: null, taxaAutoatendimento: null, taxaEscalonamento: null, taxaAbandono: null, taxaPerguntasSemArtigo: null, indicadorPrincipal: null }
+const semConversasNoDetalhe = (d: typeof detalheDoPiorCaso) => ({ ...d, desfechos: null, pontos: d.pontos.map((p) => ({ ...p, conversas: null })) })
+
+export const IndicadoresSemConversas: DadosDeIndicadores = {
+  ...IndicadoresDePiorCaso,
+  principal: { ...principalDoPiorCaso, ...semDadosDeConversas, principaisCategorias: { porConversas: null, porChamados: CategoriasDoPiorCaso } },
+  principalAnterior: { ...IndicadoresDePiorCaso.principalAnterior, ...semDadosDeConversas, principaisCategorias: { porConversas: null, porChamados: CategoriasDoPiorCaso } },
+  detalhe: semConversasNoDetalhe(detalheDoPiorCaso),
+  detalheAnterior: semConversasNoDetalhe(IndicadoresDePiorCaso.detalheAnterior as typeof detalheDoPiorCaso),
+}
+
+export async function simularIndicadores(page: Page, dados: DadosDeIndicadores = IndicadoresDePiorCaso, ateAtual = hoje()) {
+  const json = (rota: Route, corpo: unknown) => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) })
+  const atual = (rota: Route) => new URL(rota.request().url()).searchParams.get('ate') === ateAtual
+  await page.route(/\/api\/indicadores(\?|$)/, (rota) => json(rota, atual(rota) ? dados.principal : dados.principalAnterior))
+  await page.route(/\/api\/indicadores\/detalhe(\?|$)/, (rota) => json(rota, atual(rota) ? dados.detalhe : dados.detalheAnterior))
+  await page.route(/\/api\/conhecimento\/validade$/, (rota) => json(rota, dados.validade))
+  await page.route(/\/api\/chamados\/filtros(\?|$)/, (rota) => json(rota, { setores: dados.setores, categorias: [] }))
+}
 
 export async function simularApi(page: Page, papeis = ['ALUNO', 'ATENDENTE', 'ADMINISTRADOR'], extremos = false, aparencia: object = semAparencia) {
   const mais = <T,>(linhas: T[], extra: T) => (extremos ? [...linhas, extra] : linhas)
@@ -119,6 +219,7 @@ export async function simularApi(page: Page, papeis = ['ALUNO', 'ATENDENTE', 'AD
         cpfMascarado: '***.456.789-**',
         ...comoUsuario(papeis),
         deveTrocarSenha: false,
+        soLideranca: false,
         instituicao: { slug: 'univag', nome: 'Centro Universitário de Várzea Grande', fuso: 'America/Cuiaba' },
         matriculas: [],
       })
@@ -166,6 +267,8 @@ export async function simularApi(page: Page, papeis = ['ALUNO', 'ATENDENTE', 'AD
         maisAntigoDias: 17,
         tempos: { primeiraRespostaMedianaHoras: 3.5, primeiraRespostaP90Horas: 28.25, resolucaoMedianaHoras: 40.5, resolucaoP90Horas: 190.75 },
         prazos: { primeiraRespostaMetaHoras: 24, resolucaoMetaHoras: 120, primeiraRespostaNoPrazo: 0.8234, resolucaoNoPrazo: 0.7412, emAtrasoAgora: 3, maisAntigoEmAtrasoDias: 5 },
+        porIdade: PorIdadeDoPiorCaso,
+        porDiaEHora: MapaDoPiorCaso,
       })
     if (caminho === '/api/indicadores')
       return json(200, {

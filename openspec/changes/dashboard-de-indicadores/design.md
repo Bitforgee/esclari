@@ -104,8 +104,21 @@ O protótipo orienta o arranjo. Os textos e valores que valem são os da spec.
 - Abas e filtros dividem a mesma linha quando cabem; senão, as abas ficam em cima.
 - 3 colunas a partir de 896 px de conteúdo, 2 a partir de 768 px e 1 abaixo disso.
 - Sem dados de conversas, "Abertos × resolvidos" ocupa duas colunas e a grade fecha sem buraco.
-- A área de linhas e colunas tem 160 px de altura até 896 px de conteúdo. Acima disso, acompanha a altura do cartão, com mínimo de 112 px.
+- A área de linhas e colunas tem 160 px de altura até 896 px de conteúdo. Acima disso, tem 96 px (era 112 px no protótipo; ver "Densidade medida" abaixo).
+- Acima de 896 px de conteúdo, a 1ª coluna das duas fileiras de gráficos é 1,25 vez mais larga que as outras (`1.25fr 1fr 1fr`), para que o título longo e o botão "Ver como tabela" caibam na mesma linha.
 - O número do "Indicador principal" continua em Source Serif 4 de 40 px (AD-034). Os outros têm 24 px.
+
+### Densidade medida (tarefa 6.1)
+
+A implementação com a API simulada no pior caso passou de 1.008 px de altura em 1440×900 (108 px a mais que a janela). O dono do projeto escolheu compactar a densidade em vez de afrouxar o critério. Ajustes, sem mudar conteúdo nem texto de spec:
+
+- cartões de número com `py-2` (eram `p-3`), botão "Ver chamados em atraso" em `text-xs` e de uma linha;
+- linhas do ranking de `py-1`, barra de 4 px, cabeçalho de 32 px;
+- legenda de "Prazos da equipe" em `text-xs` e dica encurtada para "O traço marca a meta. A faixa vai até 9 em 10.";
+- mapa de calor com células de 12 px e vãos de 4 px; `figure` dos gráficos com vão de 4 px;
+- gráficos de linhas e colunas com 96 px acima de 896 px de conteúdo.
+
+Resultado medido (Chromium, `web/e2e/dashboard.spec.ts`): números-chave 152 px, 1ª fileira 266 px, 2ª fileira 261 px, página com 874 px de conteúdo em 1440×900.
 
 ## Impact
 

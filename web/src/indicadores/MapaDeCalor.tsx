@@ -55,8 +55,8 @@ export function MapaDeCalor({ detalhe, className }: { detalhe: Detalhe; classNam
     <Quadro titulo={titulo} destaque={picoTexto} resumo={resumo} tabela={tabela} className={className}
       foco={{ ...foco, onPointerDown: undefined, onPointerMove: undefined }}
       leitura={ativo === null ? '' : `${nome(ativo)}: ${plural(plano[ativo], 'chamado', 'chamados')}`}>
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] items-center gap-0.5 text-[11px] leading-4 text-muted-foreground">
+      <div className="flex flex-col gap-1">
+        <div className="grid grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] items-center gap-0.5 text-[11px] leading-3 text-muted-foreground">
           <span />
           {Array.from({ length: Blocos }, (_, b) => (
             <span key={b}>{Marcas.includes(b) ? `${b * 2}h` : ''}</span>
@@ -85,7 +85,7 @@ function MapaLinha({ dia, valores, maximo, ativo, definir }: { dia: number; valo
         const i = dia * Blocos + b
         const nivel = nivelDoMapa(v, maximo)
         return (
-          <i key={b} data-celula="" data-dia={dia + 1} data-bloco={b} data-nivel={nivel} className="block h-4 rounded-xs"
+          <i key={b} data-celula="" data-dia={dia + 1} data-bloco={b} data-nivel={nivel} className="block h-3 rounded-xs"
             style={{ background: tomDoMapa(nivel), outline: ativo === i ? '2px solid var(--foreground)' : 'none', outlineOffset: -1 }}
             onPointerEnter={() => definir(i)} onPointerDown={() => definir(i)} />
         )

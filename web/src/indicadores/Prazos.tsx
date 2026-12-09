@@ -33,7 +33,7 @@ function Bullet({ m }: { m: Medicao }) {
         {m.mediana !== null && <i data-mediana="" className="absolute inset-y-1 left-0 rounded-xs" style={{ width: posicao(m.mediana, escala), background: CoresDosPrazos.atual }} />}
         <i data-meta="" className="absolute -inset-y-0.5 w-0.5" style={{ left: posicao(m.meta, escala), background: CoresDosPrazos.meta }} />
       </div>
-      <p className="m-0 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+      <p className="m-0 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
         {m.mediana !== null && <span>{`mediana ${comUnidade(m.mediana, 'h')}`}</span>}
         {m.p90 !== null && <span>{`9 em 10 em até ${comUnidade(m.p90, 'h')}`}</span>}
         <span>{`meta ${comUnidade(m.meta, 'h')}`}</span>
@@ -52,7 +52,7 @@ export function PrazosDaEquipe({ detalhe, className }: { detalhe: Detalhe; class
     linhas: lista.map((m) => [m.rotulo, pct(m.atual), horas(m.mediana), horas(m.p90), comUnidade(m.meta, 'h')]),
   }
   return (
-    <Quadro titulo={titulo} destaque="O traço marca a meta. A faixa clara vai até 9 em cada 10 chamados." resumo={resumo} tabela={tabela} className={className}>
+    <Quadro titulo={titulo} destaque="O traço marca a meta. A faixa vai até 9 em 10." resumo={resumo} tabela={tabela} className={className}>
       <div className="flex flex-col gap-4">
         {lista.map((m) => (
           <Bullet key={m.rotulo} m={m} />

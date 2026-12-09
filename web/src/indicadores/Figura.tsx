@@ -114,7 +114,7 @@ export function Quadro({ titulo, resumo, destaque, leitura, tabela, foco, classN
       {comoTabela && tabela ? (
         <TabelaDoQuadro tabela={tabela} titulo={titulo} />
       ) : (
-        <figure className="m-0 flex min-w-0 flex-col gap-2">
+        <figure className="m-0 flex min-w-0 flex-col gap-1">
           {foco ? (
             <div role="group" aria-label={`${titulo}. Use as setas para ver cada valor.`} className="rounded-sm" {...foco}>
               {grafico}
