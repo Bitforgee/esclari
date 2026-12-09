@@ -380,6 +380,22 @@ describe('acesso', () => {
     expect(await screen.findByRole('heading', { name: 'Assistente' })).toBeInTheDocument()
     expect(chamadas.find((c) => c.url === '/api/auth/senha')?.corpo).toEqual({ senhaAtual: 'temporaria-1', novaSenha: 'senha-boa-123' })
   })
+
+  it('trocada a senha temporária, o gestor abre Indicadores', async () => {
+    let trocou = false
+    api({
+      'GET /api/auth/me': () => [200, me({ papeis: ['ADMINISTRADOR'], deveTrocarSenha: !trocou })],
+      'POST /api/auth/senha': () => {
+        trocou = true
+        return [204, undefined]
+      },
+    })
+    abrir('/univag/trocar-senha')
+    await userEvent.type(await screen.findByLabelText('Senha atual'), 'temporaria-1')
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'senha-boa-123')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Indicadores' })).toBeInTheDocument()
+  })
 })
 
 const montarTema = () =>

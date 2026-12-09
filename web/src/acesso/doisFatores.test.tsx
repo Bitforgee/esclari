@@ -45,9 +45,9 @@ describe('login com verificação em 2 etapas', () => {
   })
 
   it.each([
-    ['o gestor', false, 'Indicadores'],
-    ['o gestor que só lidera setores', true, 'Chamados'],
-  ])('depois do código, %s abre %s', async (_, soLideranca, tela) => {
+    ['o gestor abre Indicadores', false, 'Indicadores'],
+    ['o gestor que só lidera setores abre Chamados', true, 'Chamados'],
+  ])('depois do código, %s', async (_, soLideranca, tela) => {
     const gestor = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
     login({
       'GET /api/auth/me': () => [200, gestor],
