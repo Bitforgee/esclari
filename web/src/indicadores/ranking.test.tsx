@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { abrir, api, me } from '../test/util'
+import { cartaoDe, prepararIndicadores, principalBase, semCarregar } from '../test/indicadores'
+import { abrir } from '../test/util'
 import { Ranking } from './Indicadores'
 
 afterEach(() => {
@@ -31,7 +33,8 @@ describe('ranking', () => {
     expect(linhas.map((l) => within(l).getAllByRole('cell').map((c) => c.textContent))).toEqual([['Boleto', '8'], ['Matrícula', '2']])
     expect(linhas.map((l) => (l.querySelector('[data-barra]') as HTMLElement).style.width)).toEqual(['100%', '25%'])
     expect(linhas[0].querySelector('[data-barra]')).toHaveClass('bg-grafico-1')
-    expect(screen.getByRole('heading', { level: 3, name: 'Categorias por chamados' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Categorias por chamados' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Categorias por chamados' })).toBeInTheDocument()
   })
 
   it('ranking vazio mostra traço e nenhuma barra', () => {
@@ -40,24 +43,17 @@ describe('ranking', () => {
     expect(screen.getByText('—')).toBeInTheDocument()
     expect(document.querySelectorAll('[data-barra]')).toHaveLength(0)
   })
-  const vazios = {
-    semDados: false, alunosAtivos: null, conversas: null, taxaAutoatendimento: null, taxaEscalonamento: null, taxaAbandono: null, taxaPerguntasSemArtigo: null,
-    chamadosAbertos: 0, chamadosResolvidos: 0, tempoPrimeiraRespostaHoras: null, tempoResolucaoHoras: null, roteamentoCorreto: null, taxaReabertura: null,
-    indicadorPrincipal: null,
-  }
 
   it('ranking vazio e ausente', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 0, 9, 10, 0))
-    const dados = { ...vazios, principaisCategorias: { porConversas: [], porChamados: null } }
-    api({
-      'GET /api/auth/me': () => [200, me({ papeis: ['ADMINISTRADOR'], matriculas: [] })],
-      'GET /api/indicadores?de=2026-01-01&ate=2026-01-09': () => [200, dados],
-    })
+    prepararIndicadores({}, { ...principalBase, principaisCategorias: { porConversas: [], porChamados: null } })
     abrir('/univag/indicadores')
-    const secao = (await screen.findByText('Categorias por conversas')).closest('section') as HTMLElement
-    expect(within(secao).getByText('—')).toBeInTheDocument()
-    expect(secao.querySelectorAll('[data-barra]')).toHaveLength(0)
-    expect(screen.queryByText('Categorias por chamados')).not.toBeInTheDocument()
+    await cartaoDe('Prazos da equipe')
+    await semCarregar()
+    expect(screen.queryByRole('region', { name: 'Categorias com mais chamados' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Assistente' }))
+    const secao = await cartaoDe('Categorias por conversas')
+    expect(secao.getByText('—')).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-barra]')).toHaveLength(0)
   })
 })

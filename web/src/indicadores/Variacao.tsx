@@ -1,4 +1,7 @@
-import { decimalFixo } from '../formatos'
+import type { ReactNode } from 'react'
+import { decimalFixo, porcentagem } from '../formatos'
+import { Card } from '../ui/card'
+import type { Contexto } from './tipos'
 import type { Indicadores } from './tipos'
 
 export const MinimoDeCasos = 10
@@ -35,15 +38,32 @@ export const DeAnterior = ({ texto }: { texto: string }) => (
   </span>
 )
 
-export function Medida({ rotulo, valor, variacao, nota }: { rotulo: string; valor: string; variacao?: string; nota?: string }) {
+export function Medida({ rotulo, valor, variacao, nota, grande, alerta, className = '', children }: { rotulo: string; valor: string; variacao?: string; nota?: string; grande?: boolean; alerta?: ReactNode; className?: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b py-3">
+    <Card className={`min-w-0 gap-0.5 p-3 ${className}`}>
       <dt className="text-sm text-muted-foreground">{rotulo}</dt>
       <dd className="m-0 flex flex-wrap items-baseline gap-x-3">
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{valor}</span>
+        {alerta}
+        <span className={grande ? 'font-heading text-[40px] leading-tight font-semibold tabular-nums' : 'text-2xl font-semibold tracking-tight tabular-nums'}>{valor}</span>
         {variacao && <DeAnterior texto={variacao} />}
       </dd>
       {nota && <dd className="m-0 text-sm text-muted-foreground">{nota}</dd>}
-    </div>
+      {children && <dd className="m-0 text-sm">{children}</dd>}
+    </Card>
   )
+}
+
+const Notas: Record<string, string> = {
+  Autoatendimento: 'Resolvidas pelo assistente, sobre as conversas com desfecho.',
+  Escalonamento: 'Transferidas a um atendente, sobre as conversas com desfecho.',
+  Abandono: 'Conversas abandonadas, sobre as conversas com desfecho.',
+  'Perguntas sem artigo': 'Conversas em que o assistente não achou fonte publicada.',
+  'Roteamento correto': 'Resolvidos sem encaminhamento entre setores.',
+  Reabertura: 'Resolvidos que o aluno reabriu.',
+}
+
+export function CartaoDaTaxa({ rotulo, c }: { rotulo: string; c: Pick<Contexto, 'dados' | 'anterior'> }) {
+  const taxa = Taxas.find((t) => t.rotulo === rotulo)!
+  const valor = c.dados[taxa.chave] as number | null
+  return <Medida rotulo={rotulo} valor={valor === null ? '—' : porcentagem(valor)} variacao={variacaoDaTaxa(taxa, c.dados, c.anterior)} nota={Notas[rotulo]} />
 }

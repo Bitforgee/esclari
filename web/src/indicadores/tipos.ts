@@ -1,3 +1,5 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+
 export type Linha = { categoria: string; total: number }
 export type Ranking = Linha[] | null
 
@@ -42,6 +44,8 @@ export type Prazos = {
   emAtrasoAgora: number
   maisAntigoEmAtrasoDias: number | null
 }
+export type PorIdade = { ate1Dia: number; de2a3Dias: number; de4a7Dias: number; maisDe7Dias: number }
+export type ChamadoNaHora = { diaDaSemana: number; hora: number; chamados: number }
 export type Detalhe = {
   granularidade: 'dia' | 'semana'
   pontos: Ponto[]
@@ -50,4 +54,9 @@ export type Detalhe = {
   maisAntigoDias: number | null
   tempos: Tempos
   prazos: Prazos
+  porIdade: PorIdade
+  porDiaEHora: ChamadoNaHora[]
 }
+
+export type Contexto = { dados: Indicadores; anterior?: Indicadores; detalhe: UseQueryResult<Detalhe>; detalheAnterior?: Detalhe; setor: number | null }
+export type Opcoes = { setores: { id: number; nome: string }[] }

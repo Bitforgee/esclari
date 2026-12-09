@@ -41,7 +41,7 @@ export function ConversasPorPeriodo({ pontos, granularidade }: { pontos: Ponto[]
     <Quadro titulo={titulo} resumo={resumo} destaque={picoTexto} foco={foco} tabela={tabela}
       leitura={ativo === null ? '' : `${rotulo(granularidade, pontos[ativo].inicio)}: ${plural(valores[ativo], 'conversa', 'conversas')}`}>
       <Eixo maximo={maximo} pontos={pontos}>
-        <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full" aria-hidden="true">
+        <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-28" aria-hidden="true">
           {valores.map((v, i) => (
             <rect key={pontos[i].inicio} data-coluna x={i + 0.15} width={0.7} y={100 - (v / maximo) * 100} height={(v / maximo) * 100} fill="var(--grafico-1)"
               stroke={ativo === i ? 'var(--foreground)' : 'none'} strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -63,7 +63,7 @@ const coordenadas = (valores: number[], maximo: number) =>
     .map(([x, v]) => `${x},${100 - (v / maximo) * 100}`)
     .join(' ')
 
-export function ChamadosPorPeriodo({ pontos, granularidade }: { pontos: Ponto[]; granularidade: Granularidade }) {
+export function ChamadosPorPeriodo({ pontos, granularidade, className }: { pontos: Ponto[]; granularidade: Granularidade; className?: string }) {
   const [abertos, resolvidos] = [pontos.map((p) => p.chamadosAbertos), pontos.map((p) => p.chamadosResolvidos)]
   const pico = indiceDoMaior(abertos)
   const { ativo, foco } = useAtivo(pontos.length, pico)
@@ -73,17 +73,17 @@ export function ChamadosPorPeriodo({ pontos, granularidade }: { pontos: Ponto[];
   const tabela = { colunas: [granularidade === 'dia' ? 'Dia' : 'Semana', 'Abertos', 'Resolvidos'], linhas: pontos.map((p, i) => [rotulo(granularidade, p.inicio), numero(abertos[i]), numero(resolvidos[i])]) }
   const ultimo = pontos.length - 1
   return (
-    <Quadro titulo={titulo} resumo={resumo} foco={foco} tabela={tabela}
+    <Quadro titulo={titulo} resumo={resumo} foco={foco} tabela={tabela} className={className}
       destaque={`No período: ${numero(soma(abertos))} abertos e ${numero(soma(resolvidos))} resolvidos. Se a linha tracejada fica acima da contínua, a fila cresce.`}
       leitura={ativo === null ? '' : `${rotulo(granularidade, pontos[ativo].inicio)}: ${plural(abertos[ativo], 'aberto', 'abertos')}, ${plural(resolvidos[ativo], 'resolvido', 'resolvidos')}`}>
-      <div className="flex flex-col gap-2 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-col gap-2">
         <Eixo maximo={maximo} pontos={pontos}>
-          <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full" aria-hidden="true">
+          <svg viewBox={`0 0 ${pontos.length} 100`} preserveAspectRatio="none" className="h-40 w-full @4xl/main:h-28" aria-hidden="true">
             <polyline data-linha="resolvidos" points={coordenadas(resolvidos, maximo)} fill="none" stroke="var(--grafico-1)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             <polyline data-linha="abertos" points={coordenadas(abertos, maximo)} fill="none" stroke="var(--grafico-2)" strokeWidth={2} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
           </svg>
         </Eixo>
-        <ul role="list" className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+        <ul role="list" className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
           <li className="flex items-center gap-2"><Traco tracejada />{`Abertos · ${numero(abertos[ultimo])}`}</li>
           <li className="flex items-center gap-2"><Traco />{`Resolvidos · ${numero(resolvidos[ultimo])}`}</li>
         </ul>

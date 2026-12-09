@@ -1,102 +1,118 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { abrir, api, detalheVazio, me, type Rota } from '../test/util'
-import type { Prazos } from './tipos'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cartaoDe, prepararIndicadores } from '../test/indicadores'
+import { abrir, detalheVazio } from '../test/util'
+import type { Prazos, Tempos } from './tipos'
 
-const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
-const dados = {
-  semDados: false, alunosAtivos: 12, conversas: 20, taxaAutoatendimento: 0.5, taxaEscalonamento: 0.2, taxaAbandono: 0.1, taxaPerguntasSemArtigo: 0.1,
-  chamadosAbertos: 4, chamadosResolvidos: 12, tempoPrimeiraRespostaHoras: 3, tempoResolucaoHoras: 30, roteamentoCorreto: 0.9, taxaReabertura: 0.1,
-  principaisCategorias: { porConversas: [], porChamados: [] }, indicadorPrincipal: 0.5,
-}
-const Atual = 'GET /api/indicadores/detalhe?de=2026-11-01&ate=2026-11-15'
 const Anterior = 'GET /api/indicadores/detalhe?de=2026-10-17&ate=2026-10-31'
-const prazos = (p: Partial<Prazos>) => ({ ...detalheVazio, prazos: { ...detalheVazio.prazos, ...p } })
+const prazos = (p: Partial<Prazos>, t: Partial<Tempos> = {}) => ({ prazos: { ...detalheVazio.prazos, ...p }, tempos: { ...detalheVazio.tempos, ...t } })
+const anterior = (p: Partial<Prazos>) => ({ [Anterior]: () => [200, { ...detalheVazio, ...prazos(p) }] as [number, unknown] })
+const largura = (el: Element | null) => parseFloat((el as HTMLElement).style.width)
+const esquerda = (el: Element | null) => parseFloat((el as HTMLElement).style.left)
 
-function abrirPainel(rotas: Record<string, Rota>) {
-  api({ 'GET /api/auth/me': () => [200, admin], 'GET /api/indicadores?de=2026-11-01&ate=2026-11-15': () => [200, dados], ...rotas })
-  return abrir('/univag/indicadores')
-}
+describe('prazos da equipe', () => {
+  afterEach(() => vi.useRealTimers())
 
-const secao = async () => (await screen.findByRole('heading', { name: 'A equipe responde a tempo?' })).closest('section') as HTMLElement
+  it('meta 24, mediana 3,5, p90 28,25 e 0,8234 no prazo escrevem os números e põem as marcas na escala de 31,075 h', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.8234 }, { primeiraRespostaMedianaHoras: 3.5, primeiraRespostaP90Horas: 28.25 }))
+    abrir('/univag/indicadores')
 
-describe('prazos no painel', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 10, 15, 10, 0))
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
+    const cartao = await cartaoDe('Prazos da equipe')
+    const primeira = document.querySelector('[data-prazo="Primeira resposta"]') as HTMLElement
 
-  it('meta e percentual', async () => {
-    const melhor = abrirPainel({ [Atual]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.82, resolucaoNoPrazo: null })], [Anterior]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.75, resolucaoNoPrazo: 0.5 })] })
-    const s = await secao()
-
-    expect(await within(s).findByText('Meta: primeira resposta em 24 h; resolução em 120 h')).toBeInTheDocument()
-    const primeira = (await within(s).findByText('82 % dentro da meta')).closest('dd')!
-    expect(await within(primeira).findByText(/melhor/)).toHaveTextContent('▲ 7,0 pts · melhor')
-    const resolucao = within(s).getByText('Resolução', { selector: 'dt' }).nextElementSibling!
-    expect(resolucao).toHaveTextContent('—')
-    expect(within(s).getAllByText(/dentro da meta/)).toHaveLength(1)
-    melhor.unmount()
-
-    abrirPainel({ [Atual]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.82 })], [Anterior]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.9 })] })
-    const outra = await secao()
-    const pior = (await within(outra).findByText('82 % dentro da meta')).closest('dd')!
-    expect(await within(pior).findByText(/pior/)).toHaveTextContent('▼ 8,0 pts · pior')
+    expect(within(primeira).getByText('82,3 % dentro da meta')).toBeInTheDocument()
+    expect(within(primeira).getByText('mediana 3,5 h')).toBeInTheDocument()
+    expect(within(primeira).getByText('9 em 10 em até 28,25 h')).toBeInTheDocument()
+    expect(within(primeira).getByText('meta 24 h')).toBeInTheDocument()
+    expect(largura(primeira.querySelector('[data-mediana]'))).toBeCloseTo(11.3, 1)
+    expect(esquerda(primeira.querySelector('[data-meta]'))).toBeCloseTo(77.2, 1)
+    expect(largura(primeira.querySelector('[data-faixa]'))).toBeCloseTo(90.9, 1)
+    expect(cartao.getByRole('img').getAttribute('aria-label')).toMatch(/^Gráfico de barras com meta\./)
   })
 
-  it('em atraso agora', async () => {
-    const com = abrirPainel({ [Atual]: () => [200, prazos({ emAtrasoAgora: 3, maisAntigoEmAtrasoDias: 5 })] })
-    const s = await secao()
+  it('sem p90 a escala vai até 1,1 da meta e a faixa e a mediana ficam de fora', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.5 }))
+    abrir('/univag/indicadores')
+    await cartaoDe('Prazos da equipe')
 
-    expect(await within(s).findByText('Em atraso agora: 3')).toBeInTheDocument()
-    expect(within(s).getByText('O mais antigo está atrasado há 5 dias')).toBeInTheDocument()
-    expect(within(s).getByRole('link', { name: 'Ver chamados em atraso' })).toHaveAttribute('href', '/univag/chamados?atraso=true')
-    expect(within(s).queryByText('Nenhum chamado em atraso')).not.toBeInTheDocument()
-    com.unmount()
-
-    abrirPainel({ [Atual]: () => [200, prazos({ emAtrasoAgora: 0, maisAntigoEmAtrasoDias: null })] })
-    const sem = await secao()
-    expect(await within(sem).findByText('Nenhum chamado em atraso')).toBeInTheDocument()
-    expect(within(sem).queryByText(/Em atraso agora/)).not.toBeInTheDocument()
-    expect(within(sem).queryByRole('link', { name: 'Ver chamados em atraso' })).not.toBeInTheDocument()
+    const primeira = document.querySelector('[data-prazo="Primeira resposta"]') as HTMLElement
+    expect(primeira.querySelector('[data-faixa]')).toBeNull()
+    expect(primeira.querySelector('[data-mediana]')).toBeNull()
+    expect(esquerda(primeira.querySelector('[data-meta]'))).toBeCloseTo(100 / 1.1, 1)
+    expect(within(primeira).queryByText(/^mediana/)).not.toBeInTheDocument()
+    expect(within(primeira).getByText('meta 24 h')).toBeInTheDocument()
   })
 
-  it('carregando e erro', async () => {
-    const carregando = abrirPainel({ [Atual]: () => new Promise(() => {}) })
-    const s = await secao()
-    expect(s.querySelector('[data-esqueleto="prazos"]')).toBeInTheDocument()
-    expect(within(s).queryByText(/^Meta:/)).not.toBeInTheDocument()
-    carregando.unmount()
+  it('percentual nulo mostra o travessão', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: null, resolucaoNoPrazo: 0.74 }))
+    abrir('/univag/indicadores')
+    await cartaoDe('Prazos da equipe')
 
-    let vez = 0
-    abrirPainel({ [Atual]: () => (vez++ === 0 ? [500, { status: 500, detail: 'falhou' }] : [200, prazos({ emAtrasoAgora: 2, maisAntigoEmAtrasoDias: 1 })]) })
-    const comErro = await secao()
-    const tentar = await within(comErro).findByRole('button', { name: 'Tentar de novo' })
-    expect(within(comErro).getByText(/Não foi possível carregar/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Qualidade do atendimento' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Resumo' })).toBeInTheDocument()
-    await userEvent.click(tentar)
-    expect(await within(comErro).findByText('Em atraso agora: 2')).toBeInTheDocument()
+    const primeira = document.querySelector('[data-prazo="Primeira resposta"]') as HTMLElement
+    const resolucao = document.querySelector('[data-prazo="Resolução"]') as HTMLElement
+    expect(within(primeira).getByText('—')).toBeInTheDocument()
+    expect(within(primeira).queryByText(/dentro da meta/)).not.toBeInTheDocument()
+    expect(within(resolucao).getByText('74 % dentro da meta')).toBeInTheDocument()
   })
 
-  it('ver como tabela', async () => {
-    abrirPainel({ [Atual]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.82, resolucaoNoPrazo: 0.74 })], [Anterior]: () => [200, prazos({ primeiraRespostaNoPrazo: 0.75, resolucaoNoPrazo: null })] })
-    const s = await secao()
-    await within(s).findByText('82 % dentro da meta')
+  it('ver como tabela troca o gráfico pela tabela e volta', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.8234, resolucaoNoPrazo: null }, { primeiraRespostaMedianaHoras: 3.5, primeiraRespostaP90Horas: 28.25 }))
+    abrir('/univag/indicadores')
+    const cartao = await cartaoDe('Prazos da equipe')
 
-    await userEvent.click(within(s).getByRole('button', { name: 'Ver como tabela: Dentro da meta, por período' }))
+    await userEvent.click(cartao.getByRole('button', { name: 'Ver como tabela' }))
 
-    const tabela = within(s).getByRole('table', { name: 'Dentro da meta, por período' })
-    const linhas = within(tabela).getAllByRole('row').map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))
+    const linhas = cartao.getAllByRole('row').map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))
+    expect(linhas).toEqual([
+      ['Medida', 'Dentro da meta', 'Mediana', '9 em 10 em até', 'Meta'],
+      ['Primeira resposta', '82,3 %', '3,5 h', '28,25 h', '24 h'],
+      ['Resolução', '—', 'sem dados', 'sem dados', '120 h'],
+    ])
+    expect(cartao.queryByRole('img')).not.toBeInTheDocument()
+    await userEvent.click(cartao.getByRole('button', { name: 'Ver como gráfico' }))
+    expect(cartao.getByRole('img')).toBeInTheDocument()
+  })
+})
+
+describe('dentro da meta, por período', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('mostra a variação contra o período anterior, melhor e pior', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.82, resolucaoNoPrazo: 0.5 }), {}, { rotas: anterior({ primeiraRespostaNoPrazo: 0.75, resolucaoNoPrazo: 0.6 }) })
+    abrir('/univag/indicadores?aba=equipe')
+
+    const cartao = await cartaoDe('Dentro da meta, por período')
+
+    expect(await cartao.findByText('▲ 7,0 pts · melhor')).toBeInTheDocument()
+    expect(cartao.getByText('▼ 10,0 pts · pior')).toBeInTheDocument()
+    expect(cartao.getAllByText('Este período')).toHaveLength(2)
+  })
+
+  it('sem número no período anterior não mostra variação e a barra anterior fica com o travessão', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.82, resolucaoNoPrazo: 0.74 }), {}, { rotas: anterior({ primeiraRespostaNoPrazo: 0.75, resolucaoNoPrazo: null }) })
+    abrir('/univag/indicadores?aba=equipe')
+    const cartao = await cartaoDe('Dentro da meta, por período')
+    await cartao.findByText('▲ 7,0 pts · melhor')
+
+    expect(cartao.getAllByText(/pts/)).toHaveLength(1)
+    expect(cartao.getAllByText('—')).toHaveLength(1)
+  })
+
+  it('ver como tabela lista a meta e os dois períodos', async () => {
+    prepararIndicadores(prazos({ primeiraRespostaNoPrazo: 0.82, resolucaoNoPrazo: 0.74 }), {}, { rotas: anterior({ primeiraRespostaNoPrazo: 0.75, resolucaoNoPrazo: null }) })
+    abrir('/univag/indicadores?aba=equipe')
+    const cartao = await cartaoDe('Dentro da meta, por período')
+    await cartao.findByText('▲ 7,0 pts · melhor')
+
+    await userEvent.click(cartao.getByRole('button', { name: 'Ver como tabela' }))
+
+    const linhas = cartao.getAllByRole('row').map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))
     expect(linhas).toEqual([
       ['Medida', 'Meta', 'Período anterior', 'Este período'],
-      ['Primeira resposta', '24\u00a0h', '75\u00a0%', '82\u00a0%'],
-      ['Resolução', '120\u00a0h', '—', '74\u00a0%'],
+      ['Primeira resposta', '24 h', '75 %', '82 %'],
+      ['Resolução', '120 h', '—', '74 %'],
     ])
-    expect(within(s).getByRole('img', { name: /Gráfico de barras\. Dentro da meta, por período\./ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Dentro da meta, por período' })).toContainElement(cartao.getByRole('button', { name: 'Ver como gráfico' }))
   })
 })

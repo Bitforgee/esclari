@@ -63,10 +63,11 @@ describe('tamanho, unidade e plural', () => {
       chamadosAbertos: 4, chamadosResolvidos: 2, tempoPrimeiraRespostaHoras: 1, tempoResolucaoHoras: 12, roteamentoCorreto: 0.5, taxaReabertura: 0.1,
       principaisCategorias: { porConversas: null, porChamados: null }, indicadorPrincipal: 0.7,
     }
-    api({ 'GET /api/auth/me': () => [200, admin], 'GET /api/indicadores?de=2026-11-01&ate=2026-11-05': () => [200, dados], 'GET /api/indicadores/detalhe?de=2026-11-01&ate=2026-11-05': () => [200, { ...detalheVazio, tempos: { ...detalheVazio.tempos, resolucaoMedianaHoras: 12 } }] })
+    api({ 'GET /api/auth/me': () => [200, admin], 'GET /api/indicadores?de=2026-11-01&ate=2026-11-05': () => [200, dados], 'GET /api/indicadores/detalhe?de=2026-11-01&ate=2026-11-05': () => [200, { ...detalheVazio, tempos: { ...detalheVazio.tempos, primeiraRespostaMedianaHoras: 12 } }] })
     abrir('/univag/indicadores')
-    const termo = await screen.findByText('Tempo de resolução', { selector: 'dt' })
-    expect(termo.nextElementSibling!.textContent).toBe(`mediana 12${NB}h`)
+    const prazos = within(await screen.findByRole('region', { name: 'Prazos da equipe' }))
+    const mediana = await prazos.findByText(/^mediana 12 h$/)
+    expect(mediana.textContent).toBe(`mediana 12${NB}h`)
     vi.useRealTimers()
   })
 

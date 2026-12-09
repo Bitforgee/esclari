@@ -13,7 +13,7 @@ const com = (principal: number | null, extra: object = {}) => ({ ...base, indica
 const Atual = 'GET /api/indicadores?de=2026-11-01&ate=2026-11-05'
 const Anterior = 'GET /api/indicadores?de=2026-10-27&ate=2026-10-31'
 const admin = me({ papeis: ['ADMINISTRADOR'], matriculas: [] })
-const resumo = () => within(screen.getByRole('region', { name: 'Resumo' }))
+const principal = () => within(screen.getByText('Indicador principal', { selector: 'dt' }).parentElement as HTMLElement)
 const pausa = () => new Promise((r) => setTimeout(r, 30))
 const leituras = (chamadas: { url: string }[]) => chamadas.filter((c) => c.url.startsWith('/api/indicadores?')).map((c) => c.url)
 
@@ -61,8 +61,8 @@ describe('indicadores com período anterior', () => {
       const { unmount } = abrir('/univag/indicadores')
       expect(await screen.findByText('71,2 %')).toBeInTheDocument()
       await screen.findByText('71,2 %')
-      expect(await resumo().findByText(texto), texto).toBeInTheDocument()
-      expect(resumo().getByText('vs. período anterior')).toBeInTheDocument()
+      expect(await principal().findByText(texto), texto).toBeInTheDocument()
+      expect(principal().getByText('vs. período anterior')).toBeInTheDocument()
       unmount()
     }
   })
@@ -79,7 +79,7 @@ describe('indicadores com período anterior', () => {
       expect(await screen.findByText('71,2 %')).toBeInTheDocument()
       await waitFor(() => expect(leituras(chamadas)).toHaveLength(2))
       await pausa()
-      for (const texto of [/▲/, /▼/, 'sem variação', 'vs. período anterior']) expect(resumo().queryByText(texto), `${rotulo} ${texto}`).not.toBeInTheDocument()
+      for (const texto of [/▲/, /▼/, 'sem variação', 'vs. período anterior']) expect(principal().queryByText(texto), `${rotulo} ${texto}`).not.toBeInTheDocument()
       expect(screen.queryByRole('alert'), rotulo).not.toBeInTheDocument()
       unmount()
     }
@@ -94,7 +94,7 @@ describe('indicadores com período anterior', () => {
       abrirCom(com(0.7123), () => [200, com(anterior)])
       const { unmount } = abrir('/univag/indicadores')
       await screen.findByText('71,2 %')
-      expect(await resumo().findByText(texto), texto).toBeInTheDocument()
+      expect(await principal().findByText(texto), texto).toBeInTheDocument()
       unmount()
     }
   })

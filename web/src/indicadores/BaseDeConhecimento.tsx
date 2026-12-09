@@ -5,6 +5,7 @@ import { Carregando } from '../Carregando'
 import { ErroDe } from '../ErroDe'
 import { numero, plural } from '../formatos'
 import { Skeleton } from '../ui/skeleton'
+import { BarraEmpilhada } from './Figura'
 import { Medida } from './Variacao'
 
 type Contagem = { vigentes: number; venceEm30Dias: number; vencidos: number }
@@ -22,26 +23,37 @@ const vazia = (r: ResumoDaValidade) => Grupos.every(([, chave]) => r.artigos[cha
 
 const Atalho = 'inline-flex min-h-11 items-center text-sm underline underline-offset-4'
 
+function BarraDoConteudo({ titulo, itens }: { titulo: string; itens: Contagem }) {
+  const total = itens.vigentes + itens.venceEm30Dias + itens.vencidos
+  const segmentos = Grupos.map(([nome, chave], i) => ({ nome, valor: itens[chave], tom: (i + 1) as 1 | 2 | 3 }))
+  const resumo = `Barra empilhada de ${titulo.toLowerCase()} por validade. ${segmentos.map((s) => `${s.nome}: ${s.valor}`).join('. ')}. Total ${total}.`
+  return <BarraEmpilhada titulo={titulo} destaque={`Total: ${numero(total)}`} resumo={resumo} segmentos={segmentos} base={total} />
+}
+
 export function BaseDeConhecimento() {
   const { slug } = useParams()
   const { data, error, refetch } = useQuery({ queryKey: ['validade-do-conhecimento'], queryFn: () => api<ResumoDaValidade>('/api/conhecimento/validade') })
   if (error) return <ErroDe erro={error} oque="a validade da base de conhecimento" tentar={() => void refetch()} />
   if (!data)
     return (
-      <Carregando className="flex flex-col gap-2">
+      <Carregando className="grid grid-cols-1 gap-3 @3xl/main:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
+          <Skeleton key={i} data-esqueleto="" className="h-24 w-full" />
         ))}
       </Carregando>
     )
   if (vazia(data)) return <p className="m-0 text-sm text-muted-foreground">Nenhum conteúdo publicado ainda</p>
   return (
-    <>
-      <dl className="m-0 grid grid-cols-1 @3xl/main:grid-cols-3 @3xl/main:gap-x-10">
+    <div className="flex flex-col gap-3">
+      <dl className="m-0 grid grid-cols-1 gap-3 @3xl/main:grid-cols-3">
         {Grupos.map(([rotulo, chave]) => (
           <Medida key={chave} rotulo={rotulo} valor={numero(data.artigos[chave] + data.documentos[chave])} nota={nota(data, chave)} />
         ))}
       </dl>
+      <div className="grid grid-cols-1 gap-3 @3xl/main:grid-cols-2">
+        <BarraDoConteudo titulo="Artigos" itens={data.artigos} />
+        <BarraDoConteudo titulo="Documentos" itens={data.documentos} />
+      </div>
       <div className="flex flex-wrap gap-x-6">
         <Link className={Atalho} to={`/${slug}/artigos?validade=vencidos`}>
           Ver vencidos
@@ -50,6 +62,6 @@ export function BaseDeConhecimento() {
           Ver documentos vencidos
         </Link>
       </div>
-    </>
+    </div>
   )
 }

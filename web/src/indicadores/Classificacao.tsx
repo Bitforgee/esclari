@@ -1,46 +1,30 @@
-import { useId } from 'react'
-import { numero, porcentagem } from '../formatos'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
+import { numero, plural, porcentagem } from '../formatos'
+import { Quadro } from './Figura'
 import type { ClassificacaoNaAbertura } from './tipos'
-import { Medida } from './Variacao'
 
 const Origens = { IA: 'IA', ALUNO: 'Aluno', ARTIGO: 'Artigo', PADRAO: 'Padrão' }
 
 const pct = (v: number | null) => (v === null ? '—' : porcentagem(v))
 
-export function CategoriaCerta({ c }: { c: ClassificacaoNaAbertura }) {
+export function PorOrigem({ c, className }: { c: ClassificacaoNaAbertura; className?: string }) {
+  const titulo = 'Categoria mantida, por origem'
+  const resumo = `Gráfico de barras. ${titulo}. ${c.porOrigem.map((o) => `${Origens[o.origem]}: ${pct(o.mantida)} de ${plural(o.chamados, 'chamado', 'chamados')}`).join('. ')}.`
+  const tabela = { colunas: ['Origem', 'Chamados', 'Mantida'], linhas: c.porOrigem.map((o) => [Origens[o.origem], numero(o.chamados), pct(o.mantida)]) }
   return (
-    <dl className="m-0">
-      <Medida rotulo="Categoria certa na abertura" valor={pct(c.mantida)} nota="Chamados do período que não precisaram mudar de categoria." />
-    </dl>
-  )
-}
-
-export function PorOrigem({ c }: { c: ClassificacaoNaAbertura }) {
-  const id = useId()
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h3 id={id} className="m-0 text-sm font-medium">
-        Por origem
-      </h3>
-      <Table aria-labelledby={id}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Origem</TableHead>
-            <TableHead className="text-end">Chamados</TableHead>
-            <TableHead className="text-end">Mantida</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {c.porOrigem.map((o) => (
-            <TableRow key={o.origem}>
-              <TableCell>{Origens[o.origem]}</TableCell>
-              <TableCell className="text-end tabular-nums">{numero(o.chamados)}</TableCell>
-              <TableCell className="text-end tabular-nums">{pct(o.mantida)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </section>
+    <Quadro titulo={titulo} destaque="Chamados cuja categoria não mudou depois da abertura." resumo={resumo} tabela={tabela} className={className}>
+      <div className="flex flex-col gap-3">
+        {c.porOrigem.map((o) => (
+          <div key={o.origem} className="flex flex-col gap-1 text-sm">
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <span>{`${Origens[o.origem]} · ${plural(o.chamados, 'chamado', 'chamados')}`}</span>
+              <span className="tabular-nums">{pct(o.mantida)}</span>
+            </div>
+            <div className="h-3 rounded-xs bg-muted">
+              <div data-barra="" className="h-3 rounded-xs" style={{ width: `${(o.mantida ?? 0) * 100}%`, background: 'var(--grafico-1)' }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Quadro>
   )
 }

@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { MisturasDoMapa } from './MapaDeCalor'
 
 type Lab = [number, number, number]
 
@@ -71,33 +72,59 @@ const cenarios = [
   { nome: 'claro com marca no limite', tema: tema('claro'), marca: marcaNoLimite },
 ]
 
+const Fundos = ['--background', '--card']
+const Series = ['--grafico-1', '--grafico-2', '--grafico-3', '--grafico-4']
+const Textos = ['--foreground', '--muted-foreground']
+
+const misturar = (a: Lab, b: Lab, parteDeA: number) => [0, 1, 2].map((i) => a[i] * parteDeA + b[i] * (1 - parteDeA)) as Lab
+
 describe('contraste dos gráficos', () => {
-  it('contraste de graficos', () => {
+  it('séries com 3:1 e texto com 4,5:1 contra o fundo e o cartão, em todos os temas', () => {
     expect(cenarios).toHaveLength(4)
-    for (const { nome, tema: valor, marca } of cenarios) {
-      const fundo = ler(valor('--background'), marca)
-      for (const token of ['--grafico-1', '--grafico-2', '--grafico-3', '--grafico-4'])
-        expect(contraste(ler(valor(token), marca), fundo), `${nome} ${token}`).toBeGreaterThanOrEqual(3)
-      for (const token of ['--foreground', '--muted-foreground'])
-        expect(contraste(ler(valor(token), marca), fundo), `${nome} ${token}`).toBeGreaterThanOrEqual(4.5)
-    }
+    for (const { nome, tema: valor, marca } of cenarios)
+      for (const fundo of Fundos) {
+        const base = ler(valor(fundo), marca)
+        for (const token of Series) expect(contraste(ler(valor(token), marca), base), `${nome} ${token} sobre ${fundo}`).toBeGreaterThanOrEqual(3)
+        for (const token of Textos) expect(contraste(ler(valor(token), marca), base), `${nome} ${token} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5)
+      }
   })
 
-  it('prazos nos 4 temas', () => {
+  it('prazos usam só os tokens testados, e a marca da meta fica no contraste de texto', () => {
     const fonte = readFileSync('src/indicadores/Prazos.tsx', 'utf8')
     const tokens = [...new Set([...fonte.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))]
-    expect(tokens.sort()).toEqual(['--grafico-1', '--grafico-2'])
-    expect(cenarios).toHaveLength(4)
-    for (const { nome, tema: valor, marca } of cenarios) {
-      const fundo = ler(valor('--background'), marca)
-      for (const token of tokens) expect(contraste(ler(valor(token), marca), fundo), `${nome} ${token}`).toBeGreaterThanOrEqual(3)
-    }
+    expect(tokens.sort()).toEqual(['--card', '--foreground', '--grafico-1', '--grafico-2'])
+    for (const { nome, tema: valor, marca } of cenarios)
+      for (const fundo of Fundos) {
+        const base = ler(valor(fundo), marca)
+        for (const token of ['--grafico-1', '--grafico-2']) expect(contraste(ler(valor(token), marca), base), `${nome} ${token} sobre ${fundo}`).toBeGreaterThanOrEqual(3)
+        expect(contraste(ler(valor('--foreground'), marca), base), `${nome} meta sobre ${fundo}`).toBeGreaterThanOrEqual(4.5)
+      }
   })
 
   it('tons de cinza distintos', () => {
     for (const nome of ['claro', 'escuro'] as const) {
-      const luz = ['--grafico-1', '--grafico-2', '--grafico-3', '--grafico-4'].map((t) => ler(tema(nome)(t), marcaPadrao)[0] * 100).sort((a, b) => a - b)
+      const luz = Series.map((t) => ler(tema(nome)(t), marcaPadrao)[0] * 100).sort((a, b) => a - b)
       for (let i = 1; i < luz.length; i++) expect(luz[i] - luz[i - 1], `${nome} ${luz.join(' ')}`).toBeGreaterThanOrEqual(10)
     }
+  })
+
+  it('os cinco níveis do mapa de calor têm luminosidade em ordem, com 0,04 entre vizinhos, nos temas claro, escuro e preto', () => {
+    expect(MisturasDoMapa).toEqual([45, 65, 85, 100])
+    for (const { nome, tema: valor, marca } of cenarios.slice(0, 3)) {
+      const [vazio, serie, cartao] = [valor('--muted'), valor('--grafico-1'), valor('--card')].map((v) => ler(v, marca))
+      const niveis = [vazio, ...MisturasDoMapa.map((p) => misturar(serie, cartao, p / 100))].map(luminancia)
+      const passos = niveis.slice(1).map((l, i) => l - niveis[i])
+      const sinal = Math.sign(passos[passos.length - 1])
+      for (const [i, passo] of passos.entries()) {
+        expect(Math.sign(passo), `${nome} nível ${i} → ${i + 1}: ${niveis.map((n) => n.toFixed(3)).join(' ')}`).toBe(sinal)
+        expect(Math.abs(passo), `${nome} nível ${i} → ${i + 1}: ${niveis.map((n) => n.toFixed(3)).join(' ')}`).toBeGreaterThanOrEqual(0.04)
+      }
+    }
+  })
+
+  it('nenhum arquivo da tela usa pizza, rosca ou medidor', () => {
+    const arquivos = readdirSync('src/indicadores').filter((a) => /\.tsx?$/.test(a) && !/\.test\./.test(a))
+    expect(arquivos.length).toBeGreaterThan(10)
+    for (const arquivo of arquivos) expect(readFileSync(`src/indicadores/${arquivo}`, 'utf8'), arquivo).not.toMatch(/pizza|rosca|donut|medidor|gauge|conic-gradient|<PieChart|arc\(/i)
   })
 })

@@ -17,6 +17,8 @@ export const detalheVazio = {
   maisAntigoDias: null,
   tempos: { primeiraRespostaMedianaHoras: null, primeiraRespostaP90Horas: null, resolucaoMedianaHoras: null, resolucaoP90Horas: null },
   prazos: { primeiraRespostaMetaHoras: 24, resolucaoMetaHoras: 120, primeiraRespostaNoPrazo: null, resolucaoNoPrazo: null, emAtrasoAgora: 0, maisAntigoEmAtrasoDias: null },
+  porIdade: { ate1Dia: 0, de2a3Dias: 0, de4a7Dias: 0, maisDe7Dias: 0 },
+  porDiaEHora: [],
 }
 
 export const validadeVazia = { artigos: { vigentes: 0, venceEm30Dias: 0, vencidos: 0 }, documentos: { vigentes: 0, venceEm30Dias: 0, vencidos: 0 } }
