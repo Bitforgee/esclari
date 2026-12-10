@@ -68,6 +68,17 @@ Risco: são quatro features em dois dias. A ordem acima é a de corte: se faltar
 | 20/11/2026 (qui) | Aplicação para a banca | todos os slices P1 funcionando de ponta a ponta, hospedados, com os dados da Univag |
 | 27/11/2026 (sex) | Entrega final | P2 que couber, documento ABNT atualizado, relatório de verificação |
 
+## Atualização de 09/12/2026
+
+| Entrega | Estado |
+|---|---|
+| Marca da Univag (`marca-univag-na-producao`) | Aplicada em produção: cor, logo, ícone, foto e textos do login. Falta a conferência no navegador (4.3), a troca da senha do servidor pelo dono (5.2) e a verificação independente |
+| Fluxo aluno > líder do semestre > coordenação (`fluxo-lider-coordenacao-ti`) | Configurado em produção. Falta o ensaio de ponta a ponta com o assistente real e a verificação independente |
+| Líder vê a conversa do aluno (`lider-ve-a-conversa`, AD-103) | Publicado. Falta a verificação independente |
+| Acesso de demonstração (`acesso-do-avaliador`, AD-104) | Publicado, com verificação independente **aprovada** na rodada 2. Três botões (aluno, líder de semestre e gestor) numa instituição separada, só com dados fictícios. **Provisório:** sai do ar quando a avaliação terminar |
+
+Riscos aceitos enquanto o acesso de demonstração estiver no ar: ver `openspec/changes/acesso-do-avaliador/verification.md`.
+
 ## Onde estamos (18/11/2026)
 
 O código do MVP inteiro (P1, P2 e P3) e o RAG ficaram prontos bem antes das datas. O que falta

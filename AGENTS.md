@@ -82,6 +82,7 @@ Mudança de comportamento: proposta aprovada por um humano → tarefas com prova
 - Sem camadas Domain/Application/Infrastructure, sem repositório sobre o EF Core, sem `Common`/`Utils`; compartilhe só no terceiro uso.
 - Multi-instituição (AD-008): toda tabela tem `instituicao_id` não nulo e query filter global. `IgnoreQueryFilters` só nas
   classes `ITarefaAgendada`. Tabelas e colunas em snake_case; datas `timestamptz`.
+- Acesso de demonstração (AD-104, provisório): `POST /api/auth/demonstracao` abre sessão sem senha só nas instituições de `Demonstracao:Instituicoes`, que não enviam e-mail e só podem ter dados fictícios. Nunca inclua ali uma instituição com pessoas reais.
 - Erros como ProblemDetails. Relógio sempre por `TimeProvider`, nunca `DateTime.Now`.
 - IA por instituição (AD-089): `Llm:*` é só o padrão da plataforma (OpenAI) e só `Assistente/Busca/ProvedorDeIa` o lê; chat, embeddings e indexação recebem o `ConfigDeIa` resolvido da instituição (Google opcional, chave cifrada em `configuracao_ia`), nunca `IConfiguration` direto. Sem fallback entre provedores.
 - Regras testadas em `Esclari.Api.Tests/ArquiteturaTests.cs`: mudou a regra, mude o AD primeiro.

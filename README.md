@@ -22,6 +22,7 @@
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
 - [Como rodar](#como-rodar)
+- [Acesso de demonstração](#acesso-de-demonstração)
 - [Testes](#testes)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Como trabalhamos](#como-trabalhamos)
@@ -71,6 +72,7 @@ Capturas feitas com o Playwright sobre uma instituição fictícia (nomes, CPFs 
 - Fluxos de atendimento configuráveis por categoria e abrangência, com simulador e editor visual.
 - Prazos de primeira resposta e de resolução, com marca de atraso.
 - Transformar a resposta de um chamado resolvido em rascunho de artigo.
+- Liderança do semestre como primeira etapa do fluxo, com a conversa do aluno com o assistente no chamado; se não resolver, o chamado sobe para a coordenação do curso.
 
 **Gestão**
 - Artigos e documentos (PDF) com versões, validade e renovação; indexação em segundo plano.
@@ -135,6 +137,24 @@ O link para criar a senha chega ao Mailpit em http://localhost:8025. Depois, ace
 docker compose up -d --build   # app em http://localhost:8080
 ```
 
+## Acesso de demonstração
+
+Provisório, para a avaliação do projeto (AD-104). Numa instituição de demonstração, a tela de login mostra um aviso e três botões, que abrem a sessão sem CPF e senha:
+
+| Botão | Perfil | Usuário que precisa existir | Tela inicial |
+| --- | --- | --- | --- |
+| Entrar como aluno | `aluno` | `aluno@avaliador.invalid` | Assistente |
+| Entrar como líder de semestre | `lider` | `lider@avaliador.invalid` | Assistente |
+| Entrar como gestor | `gestor` | `gestor@avaliador.invalid` | Indicadores |
+
+- **Onde vale:** só nas instituições listadas em `Demonstracao:Instituicoes`, no `Esclari.Api/appsettings.json` (hoje, `apresentacao`). Nas demais, o login não muda e a rota `POST /api/auth/demonstracao` responde 404.
+- **Só dados fictícios:** qualquer visitante entra, inclusive como gestor, que vê o CPF completo dos usuários. Nunca inclua na lista uma instituição com pessoas reais.
+- **Sem e-mail:** o sistema não envia e-mail dessas instituições.
+- **Como montar:** crie a instituição com `instituicao criar`, usando `gestor@avaliador.invalid` como administrador, carregue os dados com `instituicao carga` e cadastre o aluno e o líder no mesmo curso e semestre, sem senha temporária.
+- **Como encerrar:** reverta o commit da funcionalidade, publique e desative a instituição no console da plataforma.
+
+Detalhes em [`openspec/changes/acesso-do-avaliador/`](openspec/changes/acesso-do-avaliador/).
+
 ## Testes
 
 | O quê | Comando |
@@ -166,7 +186,7 @@ Commits seguem Conventional Commits, em inglês (`feat(chamados): ...`), direto 
 
 ## Roadmap
 
-Estado, etapas e riscos estão no [`ROADMAP.md`](ROADMAP.md). Em resumo: o código do MVP está pronto e verificado, e o que falta é a preparação para a banca e o piloto com a Univag (dados reais, hospedagem e ensaio de ponta a ponta).
+Estado, etapas e riscos estão no [`ROADMAP.md`](ROADMAP.md). Em resumo: o código do MVP está pronto e verificado, e o sistema está hospedado, com a marca da Univag aplicada e um acesso de demonstração provisório para a avaliação. Falta o piloto com a Univag (dados reais e ensaio de ponta a ponta).
 
 ## Licença
 
