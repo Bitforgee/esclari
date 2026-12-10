@@ -37,7 +37,8 @@ public class DemonstracaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
     [InlineData("gestor", "usuarios.gerenciar", "assistente.usar")]
     public async Task Perfil_entra_sem_senha_com_as_proprias_funcoes(string perfil, string tem, string naoTem)
     {
-        await Apresentacao();
+        var i = await Apresentacao();
+        var esperado = await f.Db(i.Id, db => db.Usuarios.Where(x => x.Email == perfil + "@avaliador.invalid").Select(x => x.Id).SingleAsync());
         var c = f.Cliente();
 
         var r = await Entrar(c, Slug, perfil);
@@ -49,7 +50,11 @@ public class DemonstracaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
         Assert.Contains(tem, permissoes);
         Assert.DoesNotContain(naoTem, permissoes);
         Assert.False(corpo.GetProperty("deveTrocarSenha").GetBoolean());
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(esperado, corpo.GetProperty("id").GetInt64());
+        Assert.Equal(Slug, corpo.GetProperty("instituicao").GetProperty("slug").GetString());
+        var eu = await c.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.OK, eu.StatusCode);
+        Assert.Equal(esperado, (await eu.Json()).GetProperty("id").GetInt64());
     }
 
     [Fact]
@@ -92,6 +97,26 @@ public class DemonstracaoTests(EsclariFactory f) : IClassFixture<EsclariFactory>
             Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
             Assert.False(r.Headers.Contains("Set-Cookie"));
         }
+    }
+
+    [Fact]
+    public async Task Nao_alcanca_usuario_de_outra_instituicao_nem_instituicao_inativa()
+    {
+        await using var propria = new EsclariFactory();
+        await propria.InitializeAsync();
+        var i = await propria.Instituicao(slug: Slug);
+        var outra = await propria.Instituicao();
+        await propria.Usuario(outra, [Papeis.Administrador], senha: null, email: "gestor@avaliador.invalid");
+        var deOutra = await Entrar(propria.Cliente(), Slug, "gestor");
+        Assert.Equal(HttpStatusCode.NotFound, deOutra.StatusCode);
+        Assert.False(deOutra.Headers.Contains("Set-Cookie"));
+
+        await propria.Usuario(i, [Papeis.Aluno], senha: null, email: "aluno@avaliador.invalid");
+        Assert.Equal(HttpStatusCode.OK, (await Entrar(propria.Cliente(), Slug, "aluno")).StatusCode);
+        await propria.Db(null, db => db.Instituicoes.Where(x => x.Id == i.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Ativa, false)));
+        var inativa = await Entrar(propria.Cliente(), Slug, "aluno");
+        Assert.Equal(HttpStatusCode.NotFound, inativa.StatusCode);
+        Assert.False(inativa.Headers.Contains("Set-Cookie"));
     }
 
     [Fact]
