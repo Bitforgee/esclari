@@ -8,12 +8,12 @@
 ## 2. Web
 
 - [x] 2.1 Com `demonstracao` verdadeiro o login mostra o aviso e os três botões, e cada um envia o perfil certo e navega para a tela inicial; com falso, nada disso aparece. Prova: `npm --prefix web test -- src/acesso/demonstracao.test.tsx`.
-- [ ] 2.2 Em 360×780, 844×390 e 1280×800 a tela não tem rolagem horizontal. Prova: navegador real, `document.documentElement.scrollWidth <= window.innerWidth`.
+- [x] 2.2 Em 360×780, 844×390 e 1280×800 a tela não tem rolagem horizontal. Prova: navegador real, `document.documentElement.scrollWidth <= window.innerWidth`.
 
 ## 3. Fechamento local
 
 - [x] 3.1 Build, tipos e suítes completas saem com 0. Prova: `dotnet build Esclari.slnx`, `dotnet test Esclari.Api.Tests`, `npx tsc --noEmit`, `npm --prefix web test`.
-- [ ] 3.2 Verificação independente (`spec-reviewer`) em `verification.md` com PASS nas tarefas 1.1 a 3.1.
+- [x] 3.2 Verificação independente (`spec-reviewer`) em `verification.md` com PASS nas tarefas 1.1 a 3.1.
 
 ## 4. Produção (só com o "ok" explícito do dono)
 
