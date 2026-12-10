@@ -17,7 +17,7 @@
 
 ## 4. Produção (só com o "ok" explícito do dono)
 
-- [ ] 4.1 Antes de publicar há cópia do banco e a imagem anterior fica guardada para voltar. Prova: arquivo de `pg_dump` com tamanho maior que 0 e `docker image ls` com a etiqueta anterior.
-- [ ] 4.2 A versão nova está no ar e `POST /api/auth/demonstracao` com `univag` responde 404. Prova: `curl`.
-- [ ] 4.3 A `apresentacao` existe, criada pelo CLI `instituicao criar` e pelas rotas `/api/admin/*`, com 3 perfis fictícios, curso, semestre, setores, fluxo, marca e artigos publicados. Prova: os três perfis respondem 200 e o simulador de fluxo devolve liderança e depois coordenação.
-- [ ] 4.4 No navegador, os três botões abrem a tela certa e `/univag` segue sem botões. Prova: capturas conferidas a olho.
+- [x] 4.1 Antes de publicar há cópia do banco e a imagem anterior fica guardada para voltar. Prova: arquivo de `pg_dump` com tamanho maior que 0 e `docker image ls` com a etiqueta anterior.
+- [x] 4.2 A versão nova está no ar e `POST /api/auth/demonstracao` com `univag` responde 404. Prova: `curl`.
+- [x] 4.3 A `apresentacao` existe, criada pelo CLI `instituicao criar` e pelas rotas `/api/admin/*`, com 3 perfis fictícios, curso, semestre, setores, fluxo, marca e artigos publicados. Prova: os três perfis respondem 200 e o simulador de fluxo devolve liderança e depois coordenação.
+- [x] 4.4 No navegador, os três botões abrem a tela certa e `/univag` segue sem botões. Prova: capturas conferidas a olho.
