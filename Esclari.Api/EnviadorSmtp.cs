@@ -27,6 +27,7 @@ public partial class EnviadorSmtp(IConfiguration cfg, Armazenamento armazenament
 
     public async Task Enviar(EsclariDb db, Instituicao instituicao, string para, string assunto, string corpo, string? titulo = null, AcaoDoEmail? acao = null)
     {
+        if (cfg.EhDemonstracao(instituicao.Slug)) return;
         var propria = await Logo(db, instituicao.Id);
         var logo = propria ?? (LogoDoEsclari(), "image/png");
         var msg = new MimeMessage();

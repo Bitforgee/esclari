@@ -16,7 +16,7 @@ export type Aparencia = {
   contato: { horario: string | null; telefone: string | null; email: string | null }
   imagens: Imagens
 }
-export type InstituicaoPublica = Aparencia & { nome: string; iconeTipo?: string | null }
+export type InstituicaoPublica = Aparencia & { nome: string; iconeTipo?: string | null; demonstracao?: boolean }
 
 const Padrao: Aparencia = {
   nomeCurto: null,

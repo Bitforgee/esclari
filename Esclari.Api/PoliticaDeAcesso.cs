@@ -6,6 +6,9 @@ namespace Esclari.Api;
 
 public static class PoliticaDeAcesso
 {
+    public static bool EhDemonstracao(this IConfiguration cfg, string? slug) =>
+        slug is not null && (cfg.GetSection("Demonstracao:Instituicoes").Get<string[]>() ?? []).Contains(slug);
+
     public static IQueryable<Usuario> ComTipo(this IQueryable<Usuario> usuarios) =>
         usuarios.Include(u => u.Tipo).ThenInclude(t => t!.Funcoes).Include(u => u.Setores);
 

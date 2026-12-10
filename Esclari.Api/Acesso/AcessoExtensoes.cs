@@ -33,6 +33,7 @@ public static class AcessoExtensoes
     public static void MapAcesso(this RouteGroupBuilder api)
     {
         Login.Mapear(api);
+        EntrarNaDemonstracao.Mapear(api);
         PrimeiroAcesso.Mapear(api);
         DefinirSenha.Mapear(api);
         Logout.Mapear(api);

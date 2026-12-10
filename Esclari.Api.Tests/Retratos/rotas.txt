@@ -1,5 +1,6 @@
 POST /api/mcp/{slug}/ anonimo=False autorizacao=True limite=mcp
 POST /api/auth/login anonimo=True autorizacao=True limite=auth
+POST /api/auth/demonstracao anonimo=True autorizacao=True limite=auth
 POST /api/auth/primeiro-acesso anonimo=True autorizacao=True limite=auth
 POST /api/auth/definir-senha anonimo=True autorizacao=True limite=auth
 POST /api/auth/logout anonimo=True autorizacao=True limite=-

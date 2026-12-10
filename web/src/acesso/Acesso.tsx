@@ -204,6 +204,29 @@ function Formulario<T extends FieldValues>({ schema, enviar, botao, className, c
   )
 }
 
+type Entrou = { permissoes: string[]; deveTrocarSenha: boolean; soLideranca: boolean }
+
+const PerfisDeDemonstracao = [
+  ['aluno', 'Entrar como aluno'],
+  ['lider', 'Entrar como líder de semestre'],
+  ['gestor', 'Entrar como gestor'],
+] as const
+
+function Demonstracao({ slug, entrou }: { slug?: string; entrou: (u: Entrou) => void }) {
+  const m = useMutation({ mutationFn: (perfil: string) => api<Entrou>('/api/auth/demonstracao', { instituicao: slug, perfil }), onSuccess: entrou })
+  return (
+    <section aria-label="Acesso de demonstração" className="flex flex-col gap-3">
+      <Alert>Versão de apresentação, no ar provisoriamente. Você entra como instrutor e visualizador do projeto: os dados são fictícios e nenhum e-mail é enviado.</Alert>
+      {PerfisDeDemonstracao.map(([perfil, rotulo]) => (
+        <BotaoAcao key={perfil} type="button" variant="outline" className="h-11 w-full" pendente={m.isPending && m.variables === perfil} disabled={m.isPending} onClick={() => m.mutate(perfil)}>
+          {rotulo}
+        </BotaoAcao>
+      ))}
+      <ErroDe erro={m.error} />
+    </section>
+  )
+}
+
 const schemaLogin = z.object({ cpf: obrigatorio, senha: obrigatorio })
 
 const VoltaDoMoodle: Record<string, string> = {
@@ -216,7 +239,7 @@ export function Login() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [busca] = useSearchParams()
-  const { isError, isPending, error, refetch } = useInstituicao(slug)
+  const { data: d, isError, isPending, error, refetch } = useInstituicao(slug)
   const motivo = Object.hasOwn(VoltaDoMoodle, busca.get('moodle') ?? '') ? VoltaDoMoodle[busca.get('moodle')!] : undefined
   const [pedeCodigo, setPedeCodigo] = useState(false)
   const [aviso, setAviso] = useState<string>()
@@ -247,6 +270,7 @@ export function Login() {
     <Entrada tela={pedeCodigo ? 'Verificação em 2 etapas' : undefined}>
       {motivo && <Alert>{motivo}</Alert>}
       {aviso && <Alert>{aviso}</Alert>}
+      {d.demonstracao && !pedeCodigo && <Demonstracao slug={slug} entrou={(u) => navigate(`/${slug}/${telaInicial(u)}`)} />}
       {pedeCodigo ? (
         <EtapaDoCodigo
           entrou={(u) => navigate(`/${slug}/${telaInicial(u)}`)}
